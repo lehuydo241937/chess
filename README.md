@@ -15,6 +15,7 @@ computer. Made with Godot 4.6.
 | Abilities, cards, decks | `data/skills.json`, `data/cards.json` |
 | Rules engine (no graphics) | `scripts/core/`, `scripts/movements.gd` |
 | Match on screen | `scenes/world.tscn`, `scripts/match_monitor.gd`, `scripts/piece.gd`, `scripts/view/` |
+| Transformation scenes | `scripts/view/entrance.gd`, `scripts/ui/title_card.gd`, `scr/shader/transform.gdshader` |
 | Menus and HUD | `scripts/menu.gd`, `scripts/ui.gd`, `scripts/ui/` |
 | Models (made by script) | `tools/blender/*.py`, output in `scr/model/` |
 | Sounds and music (made by script) | `tools/audio/make_audio.py`, output in `scr/audio/` |
@@ -23,8 +24,9 @@ Changing a number in the JSON files is enough to rebalance the game. The texts o
 are in the same files, so change both.
 
 `occupy` lists the squares a hero covers as `[sideways, forward]`, starting with `[0,0]`.
-Knight heroes use 1x2 and rook heroes 2x2. The models are built for those sizes, so if you
-change one, rebuild its model too (`big_plinth` in `tools/blender/kit.py`).
+The models are built for their sizes, so if you change one, change its model too: the
+`plinth(k)` or `big_plinth(k, wide, long)` call in that faction's script, and the body on
+top. `test_models` checks that every model fits its squares.
 
 ## Checks
 

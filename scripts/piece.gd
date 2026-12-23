@@ -14,6 +14,8 @@ static var _shapes := {}
 var info: UnitState
 var height := 2.0
 var selected := false
+## The transformation scene moves the body itself while this is on.
+var posing := false
 var _look := ""
 var _body := Node3D.new()
 var _spin: Array[Node3D] = []
@@ -25,6 +27,8 @@ func _init() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if posing:
+		return
 	_body.position.y = 0.10 + 0.07 * sin(_time * 4.0) if selected else move_toward(_body.position.y, 0.0, delta)
 	for n in _spin:
 		n.rotation.y += delta * 1.4
@@ -58,6 +62,20 @@ func middle() -> Vector3:
 	for o in info.offsets:
 		sum += Vector3(-2 * o.x, 0, 2 * o.y)
 	return sum / info.offsets.size()
+
+## Moves the model around its own middle, away from its resting place.
+func pose(shift: Vector3, turn := Vector3.ZERO, size := Vector3.ONE) -> void:
+	var mid := middle()
+	var b := Basis.from_euler(turn) * Basis.from_scale(size.max(Vector3.ONE * 0.001))
+	_body.transform = Transform3D(b, mid + shift - b * mid)
+
+func stop_posing() -> void:
+	posing = false
+	_body.transform = Transform3D.IDENTITY
+
+## Every visible part of the model.
+func meshes() -> Array:
+	return _body.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.mesh != null and not m.is_queued_for_deletion())
 
 ## Where a ray touches the model itself, or null if it passes by.
 func touched_by(from: Vector3, way: Vector3) -> Variant:
@@ -179,6 +197,7 @@ static func _team(side: int) -> Material:
 	if not _materials.has(key):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = TEAM[side]
+		m.vertex_color_use_as_albedo = true  # shadows baked by the Blender scripts
 		m.roughness = 0.5
 		m.metallic = 0.0 if side == 0 else 0.25
 		m.rim_enabled = true

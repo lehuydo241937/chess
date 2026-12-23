@@ -15,15 +15,19 @@ func _init() -> void:
 	_slider(col, "Music", Session.music, 0.0, 1.0, Sound.set_music)
 	_slider(col, "Sounds", Session.effects, 0.0, 1.0, func(v): Session.effects = v)
 	_slider(col, "Animation speed", Session.speed, 0.5, 3.0, func(v): Session.speed = v)
-	var full := CheckButton.new()
-	full.text = "Fullscreen"
-	full.focus_mode = Control.FOCUS_NONE
-	full.button_pressed = Session.fullscreen
-	full.toggled.connect(func(on): Session.show_fullscreen(on))
-	col.add_child(full)
+	_switch(col, "Fullscreen", Session.fullscreen, func(on): Session.show_fullscreen(on))
+	_switch(col, "Transformation scenes", Session.scenes, func(on): Session.scenes = on)
 	col.add_child(Look.button("Back", func():
 		Session.save()
 		closed.emit(), 26))
+
+func _switch(col: Control, text: String, on: bool, changed: Callable) -> void:
+	var b := CheckButton.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.button_pressed = on
+	b.toggled.connect(changed)
+	col.add_child(b)
 
 func _slider(col: Control, text: String, value: float, low: float, high: float, changed: Callable) -> void:
 	var row := HBoxContainer.new()

@@ -25,6 +25,8 @@ var selected := 0
 var tool := {}
 var busy := false
 
+var entrance := Entrance.new()
+
 var _choices: Dictionary = {}  ## square -> action
 var _thread: Thread
 var _hover_cell := Vector2i(999, 999)
@@ -42,6 +44,8 @@ var _salt := randi() % 100000
 
 func _ready() -> void:
 	ui.setup(self)
+	entrance.setup(self)
+	add_child(entrance)
 	var match_seed: int = Session.match_seed if Session.match_seed != 0 else randi()
 	load_state(GameState.new_match(Session.factions, Session.styles, match_seed))
 	Sound.play("turn")
@@ -55,6 +59,7 @@ func _exit_tree() -> void:
 func load_state(s: GameState) -> void:
 	state = s
 	busy = false
+	entrance.forget()
 	for id in pieces:
 		pieces[id].queue_free()
 	pieces.clear()
@@ -424,16 +429,15 @@ func _show_event(e: Dictionary) -> void:
 			effects.burst(p.foot(), Look.GOLD, 12, 2.2, 2.0)
 			await _wait(0.12)
 		"transform":
-			await _show_change(e.id, "%s rises.", "transform", Look.FACTIONS[p.info.faction].color)
+			await _show_entrance(e.id, "%s rises.", "transform", Look.FACTIONS[p.info.faction].color)
 		"promote":
-			await _show_change(e.id, "%s is crowned.", "transform", Look.GOLD)
+			await _show_entrance(e.id, "%s is crowned.", "transform", Look.GOLD)
 		"evolve":
 			await _show_change(e.id, "%s evolves.", "mech", Color("53f0ff"))
 		"egg":
-			await _show_change(e.id, "%s: guard it until it hatches.", "transform", Color("ff8a2b"))
+			await _show_entrance(e.id, "%s: guard it until it hatches.", "transform", Color("ff8a2b"))
 		"hatch":
-			camera.shake(0.9)
-			await _show_change(e.id, "%s hatches!", "roar", Color("ff8a2b"))
+			await _show_entrance(e.id, "%s hatches!", "roar", Color("ff8a2b"))
 		"reshape":
 			_rebuild(e.id)
 		"part_lost":
@@ -451,8 +455,7 @@ func _show_event(e: Dictionary) -> void:
 					pieces[id].fly_into(p.chest() + Vector3(0, 1, 0))
 					pieces.erase(id)
 			await _wait(0.4)
-			camera.shake(0.7)
-			await _show_change(e.id, "%s assembled!", "mech", Color("53f0ff"))
+			await _show_entrance(e.id, "%s assembled!", "mech", Color("53f0ff"))
 		"join":
 			for id in e.absorbed:
 				if pieces.has(id):
@@ -510,6 +513,16 @@ func _show_turn(side: int) -> void:
 	ui.say("Turn %d, %s." % [state.turn_number, Look.SIDE_NAME[side]], side)
 	ui.announce("%s to move" % Look.SIDE_NAME[side] if is_computer(side) else "Your turn", side)
 	await _wait(0.45)
+
+## A piece becomes something new: a scene the first time, a short version after that.
+func _show_entrance(id: int, text: String, sound: String, color: Color) -> void:
+	var u: UnitState = state.units.get(id)
+	var p := pieces[id] as ChessPiece
+	if Session.instant or u == null or Entrance.key(u) == Entrance.key(p.info):
+		await _show_change(id, text, sound, color)
+		return
+	ui.say(text % u.title(), u.side)
+	await entrance.play(p, u, sound, color)
 
 func _show_change(id: int, text: String, sound: String, color: Color) -> void:
 	var p := pieces[id] as ChessPiece
@@ -673,6 +686,12 @@ func _show_landing(c: Vector2i) -> void:
 	var cells: Array = []
 	if u != null and a.get("t", "") == "move" and MoveFunctions.strikes_with_body(u):
 		cells = u.offsets.map(func(o): return a.to + o)
+	elif a.get("t", "") == "card" and GameData.cards[a.card].target == "ally_rite":
+		var t := state.unit_at(c)
+		var shape := GameData.shape(t.faction, t.base, GameData.cards[a.card].role, t.side)
+		if shape.size() > 1:
+			var at: Vector2i = state.room_for(t, shape).at
+			cells = shape.map(func(o): return at + o)
 	if cells != board.marked("hover"):
 		board.mark("hover", cells)
 

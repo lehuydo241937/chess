@@ -7,6 +7,7 @@ signal curtain_closed
 const SECTIONS := ["home", "left", "right", "back"]
 
 var overlay := Overlay.new()
+var title_card := TitleCard.new()
 
 var _world: MatchMonitor
 var _root := Control.new()
@@ -47,6 +48,7 @@ func setup(world: MatchMonitor) -> void:
 	_build_hand()
 	_build_sections()
 	_build_messages()
+	_root.add_child(title_card)
 	_build_curtain()
 
 # --- Building ------------------------------------------------------------
@@ -243,6 +245,10 @@ func _show_hint(u: UnitState, action: Dictionary) -> void:
 			_hint.text = GameData.skills[action.skill].name
 		"card":
 			_hint.text = "%d mana" % CardRules.cost(action.card, u)
+			if u != null and GameData.cards[action.card].target == "ally_rite":
+				var role: String = GameData.cards[action.card].role
+				var size := GameData.size_text(GameData.shape(u.faction, u.base, role, u.side))
+				_hint.text = "%s%s, %s" % [GameData.hero(u.faction, u.base, role).name, "" if size == "" else ", %s squares" % size, _hint.text]
 
 func _process(_delta: float) -> void:
 	if _hint.text != "":
@@ -335,9 +341,13 @@ func _conditions(s: GameState, u: UnitState) -> Array:
 			out.append(["A living structure. It cannot move.", Look.SPORE])
 	elif u.form == "normal" and u.base != "King":
 		out.append(["Dies to any hit. A hero rite makes it stronger.", Look.MUTED])
-		var size := GameData.size_text(GameData.shape(u.faction, u.base, "Fighter", u.side))
-		if size != "":
-			out.append(["As a hero it needs %s squares. Your pieces step aside, enemies do not." % size, Look.MUTED])
+		var sizes: Array[String] = []
+		for role in GameData.pieces[u.faction][u.base]:
+			var size := GameData.size_text(GameData.shape(u.faction, u.base, role, u.side))
+			if size != "":
+				sizes.append("%s %s" % [role, size])
+		if not sizes.is_empty():
+			out.append(["Big heroes: %s squares. Your pieces step aside, enemies do not." % ", ".join(sizes), Look.MUTED])
 	if u.side == s.turn and u.acted and u.form != "egg":
 		out.append(["Already moved this turn", Look.MUTED])
 	return out
@@ -408,6 +418,14 @@ func announce(text: String, side: int) -> void:
 	t.tween_property(_announce, "modulate:a", 1.0, 0.15)
 	t.tween_interval(0.55)
 	t.tween_property(_announce, "modulate:a", 0.0, 0.35)
+
+## Puts the title of a transformation scene up and the rest away; 0 is normal, 1 the scene.
+func show_title(amount: float) -> void:
+	title_card.show_up(amount)
+	for n: Control in [overlay, _hand, _end, _unit_panel, _log, _turn, _warning, _hint] + _plates:
+		n.modulate.a = 1.0 - amount
+	if amount == 0.0:
+		refresh()
 
 ## Shows a card at the side of the board for a moment.
 func show_card(card: String, faction: String, face_down: bool) -> void:

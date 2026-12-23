@@ -60,6 +60,7 @@ for key, fn in todo.items():
     k = kit.Kit()
     fn(k)
     ob = k.build(key)
+    show_shade()
     ob.rotation_euler = (0, 0, math.radians(-26 if name != "tiles" else 38))
     bpy.context.view_layer.update()
     pts = [inv @ (ob.matrix_world @ v.co) for v in ob.data.vertices]

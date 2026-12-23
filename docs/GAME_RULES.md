@@ -47,11 +47,12 @@ bigger boards make room for high-level heroes. The sizes and all rules here are 
 
 Piece | Squares
 ---|---
-Knight heroes | 1x2, the second square behind the first
-Rook heroes | 2x2
+Buildings, tanks, giants: Breacher Tank, Bunker Crawler, Hive Tower, Siege Abomination, Chitin Den, Brood Mother, Womb of Stone, Temple Keeper, Mountain Guardian, Recycler Unit, Piston Golem | 2x2
 Elder Dragon, MegaMech | 2x2
+Wide bodies and wings: Bone Bastion, Drake Breaker, Phoenix Empress, Bulkhead Golem | 2x1, side by side
+Mounts, beasts, vehicles: Scout Engineer, Outrider Gunner, Hussar Walker, Iron Cavalier, Supply Hauler, Siege Cannon, Brood Burrow, Spine Stalker, Rabid Hunter, Queen of Maggots, Wind Rider, Comet Lancer, Drake Rider, Jade Charger, Rail Strider, Rocket Strider, Magnet Strider | 1x2, one behind the other
 Helling flock | 2 to 6, any shape
-Everything else | 1x1
+Everyone who stands on two feet, slim towers (Bile Obelisk, Flame Pagoda, Missile Tower), the Courier Strider and every King | 1x1
 
 - Hero sizes come from `occupy` in `scripts/piece_config.json`: a list of
   `[sideways, forward]` squares starting with `[0,0]`. Black's are turned around.
@@ -68,6 +69,14 @@ Everything else | 1x1
 - A big piece can be hit on any of its squares, but only once per attack.
 - A big hero that becomes a Thrall shrinks to one square. A returning Virus host waits
   until its body fits at home. Royal Switch and castling need pieces of one square.
+
+## Transformation scene
+**[mine]** The first time in a match that a hero appears, on either side, it gets a scene
+of about 3 seconds: the chess piece leaves in its own way, the new model is put together in
+the style of its faction, and its class shows itself. The Egg, the Dragon, the Dragon-Eyed
+and the MegaMech have one too. After that the same hero gets a short version (0.6 seconds).
+A click or any key skips a scene, and *Settings > Transformation scenes* turns them off. It
+changes nothing in the rules.
 
 ## Factions
 - **Iron Sovereignty**: Scholars Research (tiers 1-3 at 3, 7 and 12 points: +1 HP,

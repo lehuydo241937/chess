@@ -24,6 +24,13 @@ var _home_yaw := -90.0
 const REST_PITCH := 7.0
 const REST_SHIFT := 2.4
 
+## Close-up: 0 is the player's own view, 1 looks at `focus_at` only.
+var focus := 0.0
+var focus_at := Vector3.ZERO
+var focus_zoom := 0.3
+var focus_turn := 0.0
+const FOCUS_PITCH := -9.0
+
 var _yaw := -90.0
 var _pitch := REST_PITCH
 var _zoom := 0.9
@@ -50,8 +57,10 @@ func _process(delta: float) -> void:
 
 func _apply() -> void:
 	# Yaw around the board, then pitch around the pivot's own z axis.
-	basis = Basis(Vector3.UP, deg_to_rad(_yaw)) * Basis(Vector3.BACK, deg_to_rad(-_pitch))
-	camera.position = _cam_rest * _zoom + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.25
+	basis = Basis(Vector3.UP, deg_to_rad(_yaw + focus_turn * focus)) * Basis(Vector3.BACK, deg_to_rad(-lerpf(_pitch, FOCUS_PITCH, focus)))
+	# The resting view looks a little past the pivot; the close-up looks straight at its subject.
+	var close := camera.basis.z * _cam_rest.length() * focus_zoom + basis.inverse() * (focus_at - position)
+	camera.position = (_cam_rest * _zoom).lerp(close, focus) + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.25
 
 ## True while a drag is turning the view, so releasing the button is not a click.
 func was_dragged() -> bool:

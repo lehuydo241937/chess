@@ -65,5 +65,5 @@ func test_big_heroes_have_room_in_the_menu_scene() -> void:
 			no(taken.has(c), "%s and %s share %s" % [u.title(), taken.get(c, ""), c])
 			yes(c.x >= 0 and c.x < 8 and c.y >= 0 and c.y < 8, "%s stands on the board at %s" % [u.title(), c])
 			taken[c] = u.title()
-	eq(big, 7, "four rooks and three knights")
+	eq(big, 9, "every faction shows some")
 	close(m)

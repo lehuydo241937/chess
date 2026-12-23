@@ -41,14 +41,14 @@ static func shape(faction: String, base: String, role: String, side: int) -> Arr
 static func dragon_shape(side: int) -> Array:
 	return _shapes.dragon[side]
 
-## "2x2" for a body of four squares; empty for a single square.
+## Width by depth, so "1x2" is long and "2x1" is wide; empty for a single square.
 static func size_text(offsets: Array) -> String:
 	if offsets.size() < 2:
 		return ""
 	var box := Rect2i(offsets[0], Vector2i.ONE)
 	for o in offsets:
 		box = box.merge(Rect2i(o, Vector2i.ONE))
-	return "%dx%d" % [mini(box.size.x, box.size.y), maxi(box.size.x, box.size.y)]
+	return "%dx%d" % [box.size.x, box.size.y]
 
 static func hero(faction: String, base: String, role: String) -> Dictionary:
 	return pieces[faction][base][role]

@@ -37,10 +37,10 @@ func _build_scene() -> void:
 		s.tiles[c] = {"env": GameData.FACTIONS[quarter], "level": 1, "owner": 0 if c.y < 4 else 1}
 	board.sync(s)
 	var cast := [
-		[0, "King", "Fighter", Vector2i(1, 1)], [0, "Rook", "Archer", Vector2i(3, 0)], [0, "Knight", "Tanker", Vector2i(0, 2)], [0, "Bishop", "Supporter", Vector2i(2, 2)],
-		[1, "Queen", "Supporter", Vector2i(6, 1)], [1, "Knight", "Fighter", Vector2i(5, 2)], [1, "Rook", "Tanker", Vector2i(7, 2)], [1, "Bishop", "Archer", Vector2i(4, 1)],
-		[2, "King", "Tanker", Vector2i(1, 5)], [2, "Queen", "Fighter", Vector2i(3, 5)], [2, "Rook", "Archer", Vector2i(0, 7)], [2, "Bishop", "Supporter", Vector2i(2, 7)],
-		[3, "Queen", "Archer", Vector2i(6, 6)], [3, "Rook", "Fighter", Vector2i(4, 7)], [3, "Knight", "Supporter", Vector2i(7, 5)], [3, "King", "Fighter", Vector2i(5, 5)],
+		[0, "King", "Fighter", Vector2i(1, 1)], [0, "Rook", "Fighter", Vector2i(3, 0)], [0, "Knight", "Tanker", Vector2i(0, 2)], [0, "Bishop", "Supporter", Vector2i(2, 2)],
+		[1, "Queen", "Supporter", Vector2i(7, 0)], [1, "Knight", "Fighter", Vector2i(5, 2)], [1, "Rook", "Tanker", Vector2i(7, 2)], [1, "Bishop", "Archer", Vector2i(4, 1)],
+		[2, "King", "Tanker", Vector2i(1, 5)], [2, "Queen", "Archer", Vector2i(2, 5)], [2, "Rook", "Tanker", Vector2i(0, 7)], [2, "Bishop", "Supporter", Vector2i(2, 7)],
+		[3, "Queen", "Archer", Vector2i(6, 6)], [3, "Rook", "Fighter", Vector2i(4, 7)], [3, "Knight", "Fighter", Vector2i(7, 5)], [3, "King", "Fighter", Vector2i(5, 5)],
 	]
 	for c in cast:
 		var u := UnitState.new()

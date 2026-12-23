@@ -18,6 +18,8 @@ var speed := 1.0
 var music := 0.5
 var effects := 0.8
 var fullscreen := false
+## Show the full scene the first time a hero appears in a match.
+var scenes := true
 
 func _ready() -> void:
 	var f := ConfigFile.new()
@@ -26,6 +28,7 @@ func _ready() -> void:
 		music = f.get_value("settings", "music", music)
 		effects = f.get_value("settings", "effects", effects)
 		fullscreen = f.get_value("settings", "fullscreen", fullscreen)
+		scenes = f.get_value("settings", "scenes", scenes)
 	if fullscreen and DisplayServer.get_name() != "headless":
 		show_fullscreen(true)
 
@@ -35,6 +38,7 @@ func save() -> void:
 	f.set_value("settings", "music", music)
 	f.set_value("settings", "effects", effects)
 	f.set_value("settings", "fullscreen", fullscreen)
+	f.set_value("settings", "scenes", scenes)
 	f.save(FILE)
 
 func show_fullscreen(on: bool) -> void:

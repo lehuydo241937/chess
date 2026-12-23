@@ -3,17 +3,25 @@
 Conventions: Z up, one board square is 2x2, a piece stands on z=0 and faces -Y.
 Each model becomes one mesh; colours come from named materials so the game can
 recolour "Team" and "Ring" for White and Black.
+
+Every shape is a "part". Its centre and a random number are stored in the two UV maps
+(there are no textures), so the game can fly a model together from its parts. Soft
+shadows are baked into the vertex colours.
 """
 import math
+import random
 import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 # name: (rgb, metallic, roughness, emission strength)
 MATS = {
     "Team": ((.86, .82, .72), .0, .55, 0),
     "Ring": ((.25, .6, 1.0), .0, .4, 1.2),
     "Dark": ((.09, .09, .11), .3, .6, 0),
+    "Leather": ((.24, .13, .08), .0, .7, 0),
+    "Steel": ((.62, .67, .72), .75, .32, 0),
     "Bone": ((.80, .74, .58), .0, .7, 0),
     "Stone": ((.42, .43, .46), .0, .9, 0),
     "Gold": ((.83, .58, .16), .8, .35, 0),
@@ -22,16 +30,22 @@ MATS = {
     "Red": ((.75, .09, .08), .0, .5, 0),
     "Glass": ((.35, .70, .85), .1, .15, .3),
     "IronMain": ((.33, .40, .48), .55, .45, 0),
+    "IronDeep": ((.17, .21, .27), .5, .5, 0),
     "IronAccent": ((.90, .42, .08), .1, .5, 0),
     "IronGlow": ((1.0, .65, .20), .0, .4, 1.6),
     "EldMain": ((.27, .12, .33), .0, .45, 0),
+    "EldDeep": ((.15, .06, .20), .0, .4, 0),
+    "EldFlesh": ((.70, .33, .46), .0, .4, 0),
     "EldAccent": ((.52, .20, .42), .0, .5, 0),
     "EldGlow": ((.45, 1.0, .20), .0, .4, 1.6),
     "DragonMain": ((.58, .06, .07), .1, .5, 0),
+    "DragonDeep": ((.30, .03, .05), .1, .55, 0),
     "DragonAccent": ((.87, .60, .15), .75, .35, 0),
     "DragonGlow": ((1.0, .35, .06), .0, .4, 1.6),
+    "Fire": ((.95, .16, .03), .0, .45, 1.0),
     "Jade": ((.10, .55, .38), .1, .3, 0),
     "AetherMain": ((.66, .38, .20), .7, .38, 0),
+    "AetherDeep": ((.33, .19, .11), .6, .45, 0),
     "AetherAccent": ((.08, .42, .46), .3, .45, 0),
     "TileTop": ((.55, .55, .55), .0, .75, 0),
     "TileSide": ((.20, .20, .24), .0, .85, 0),
@@ -69,6 +83,9 @@ class Kit:
         self.bm = bmesh.new()
         self.mats = []
         self.stack = [Matrix.Identity(4)]
+        self.part = self.bm.faces.layers.int.new("part")
+        self.parts = 0
+        self.held = 0
 
     # --- transforms: with k.at((x, y, z), rx, ry, rz, scale): ...
     def at(self, loc=(0, 0, 0), rx=0, ry=0, rz=0, s=1.0):
@@ -82,6 +99,20 @@ class Kit:
 
             def __exit__(self, *_):
                 kit.stack.pop()
+        return Ctx()
+
+    def whole(self):
+        """Everything built inside counts as one part."""
+        kit = self
+
+        class Ctx:
+            def __enter__(self):
+                if kit.held == 0:
+                    kit.parts += 1
+                kit.held += 1
+
+            def __exit__(self, *_):
+                kit.held -= 1
         return Ctx()
 
     def both(self, fn):
@@ -102,8 +133,11 @@ class Kit:
             self.mats.append(mat)
         idx = self.mats.index(mat)
         faces = {f for v in verts for f in v.link_faces}
+        if self.held == 0:
+            self.parts += 1
         for f in faces:
             f.material_index = idx
+            f[self.part] = self.parts
         if m.determinant() < 0:
             bmesh.ops.reverse_faces(self.bm, faces=list(faces))
 
@@ -119,19 +153,22 @@ class Kit:
 
     def cyl(self, r1, r2, h, loc=(0, 0, 0), mat="Team", r=(0, 0, 0), seg=8, bevel=0.0):
         """Cylinder or cone standing on loc."""
+        seg = fine(seg)
         v = bmesh.ops.create_cone(self.bm, cap_ends=True, segments=seg, radius1=max(r1, .001), radius2=max(r2, .001), depth=h)["verts"]
         bmesh.ops.translate(self.bm, vec=(0, 0, h / 2), verts=v)
         bmesh.ops.rotate(self.bm, matrix=rot(0, 0, 180 / seg).to_3x3(), verts=v)
         self._finish(v, mat, loc, r, bevel)
 
     def ball(self, rad, loc=(0, 0, 0), mat="Team", sub=1, s=(1, 1, 1), r=(0, 0, 0)):
-        v = bmesh.ops.create_icosphere(self.bm, subdivisions=sub + 1, radius=1)["verts"]
+        big = rad * max(s) * max(self.stack[-1].to_scale())
+        v = bmesh.ops.create_icosphere(self.bm, subdivisions=sub + 1 + (1 if sub and big > .16 else 0), radius=1)["verts"]
         for p in v:
             p.co = Vector((p.co.x * rad * s[0], p.co.y * rad * s[1], p.co.z * rad * s[2]))
         self._finish(v, mat, loc, r)
 
     def lathe(self, profile, mat="Team", loc=(0, 0, 0), r=(0, 0, 0), seg=10):
         """Turns [(radius, z), ...] around Z."""
+        seg = fine(seg)
         rings = []
         for rad, z in profile:
             rings.append([self.bm.verts.new((math.cos(a) * max(rad, .002), math.sin(a) * max(rad, .002), z))
@@ -161,6 +198,9 @@ class Kit:
         pts = [Vector(p) for p in pts]
         if not isinstance(radii, (list, tuple)):
             radii = [radii] * len(pts)
+        if len(pts) > 3:
+            pts, radii = curve(pts, radii)
+        seg = fine(seg)
         rings = []
         for i, p in enumerate(pts):
             d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
@@ -179,7 +219,8 @@ class Kit:
     def ring(self, rad, thick, loc=(0, 0, 0), mat="Team", r=(0, 0, 0), seg=12, arc=360, h=None):
         """Square-section ring or arc in the XY plane."""
         h = h or thick
-        n = seg if arc < 360 else seg
+        seg = fine(seg)
+        n = seg
         cols = []
         for i in range(n + (1 if arc < 360 else 0)):
             a = math.radians(arc * i / n)
@@ -202,24 +243,188 @@ class Kit:
             pts.append((math.cos(a) * q, math.sin(a) * q))
         self.plate(pts, thick, mat, loc, r)
 
+    def drape(self, rows, mat="Team", thick=.05, inward=(0, 0, 0)):
+        """Cloth or plating through a grid of points. The back side lies `thick` further
+        along the surface normal; `inward` pushes the middle columns for folds."""
+        g = [[Vector(p) for p in row] for row in rows]
+        n, m = len(g), len(g[0])
+        for row in g:
+            for j in range(1, m - 1):
+                row[j] += Vector(inward) * (1 if j % 2 else -1)
+        back = []
+        for i in range(n):
+            line = []
+            for j in range(m):
+                u = g[min(i + 1, n - 1)][j] - g[max(i - 1, 0)][j]
+                v = g[i][min(j + 1, m - 1)] - g[i][max(j - 1, 0)]
+                q = u.cross(v)
+                line.append(g[i][j] + (q.normalized() if q.length > 1e-6 else Vector((0, 1, 0))) * thick)
+            back.append(line)
+        a = [[self.bm.verts.new(p) for p in row] for row in g]
+        b = [[self.bm.verts.new(p) for p in row] for row in back]
+        for i in range(n - 1):
+            for j in range(m - 1):
+                self.bm.faces.new((a[i][j], a[i][j + 1], a[i + 1][j + 1], a[i + 1][j]))
+                self.bm.faces.new((b[i][j], b[i + 1][j], b[i + 1][j + 1], b[i][j + 1]))
+        rim = [(i, 0) for i in range(n)] + [(n - 1, j) for j in range(1, m)] + [(i, m - 1) for i in range(n - 2, -1, -1)] + [(0, j) for j in range(m - 2, 0, -1)]
+        for (i, j), (p, q) in zip(rim, rim[1:] + rim[:1]):
+            self.bm.faces.new((a[i][j], a[p][q], b[p][q], b[i][j]))
+        self._finish([v for row in a + b for v in row], mat, (0, 0, 0), (0, 0, 0))
+
     # --- output
     def build(self, name):
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        self.bm.faces.ensure_lookup_table()
+        centre = {}
+        for f in self.bm.faces:
+            c = centre.setdefault(f[self.part], [Vector(), 0.0])
+            c[0] += f.calc_center_median() * f.calc_area()
+            c[1] += f.calc_area()
+        part_of = [f[self.part] for f in self.bm.faces]
+        tree = BVHTree.FromBMesh(self.bm)
         me = bpy.data.meshes.new(name)
         self.bm.to_mesh(me)
         self.bm.free()
         for m in self.mats:
             me.materials.append(material(m))
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+        me.set_sharp_from_angle(angle=math.radians(38))
+        dice = random.Random(name)
+        luck = {p: dice.random() for p in sorted(centre)}
+        first, second = me.uv_layers.new(name="Part"), me.uv_layers.new(name="Order")
+        a, b = [], []
+        for poly in me.polygons:
+            p = part_of[poly.index]
+            c = centre[p][0] / max(centre[p][1], 1e-9)
+            # In the game's axes: x right, y up, z towards the viewer. V is flipped on export.
+            a += [c.x, 1 - c.z] * poly.loop_total
+            b += [-c.y, 1 - luck[p]] * poly.loop_total
+        first.data.foreach_set("uv", a)
+        second.data.foreach_set("uv", b)
+        shade(me, tree)
         ob = bpy.data.objects.new(name, me)
         bpy.context.scene.collection.objects.link(ob)
         return ob
 
 
+def fine(seg):
+    """Round things are drawn round; anything with up to 6 sides keeps its edges."""
+    return seg if seg < 7 else min(seg * 2, 28)
+
+
+def curve(pts, radii, steps=3):
+    """Catmull-Rom through the points, so bent tubes look grown and not folded."""
+    out, rad = [], []
+    for i in range(len(pts) - 1):
+        p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
+        for j in range(steps):
+            t = j / steps
+            out.append(.5 * ((2 * p1) + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+            rad.append(radii[i] + (radii[i + 1] - radii[i]) * t)
+    return out + [pts[-1]], rad + [radii[-1]]
+
+
+RAYS = []
+for _i in range(18):
+    _u, _v = (_i + .5) / 18, _i * .618034 % 1
+    RAYS.append((math.sqrt(_u) * math.cos(math.tau * _v), math.sqrt(_u) * math.sin(math.tau * _v), math.sqrt(1 - _u)))
+
+
+def shade(me, tree, reach=.85):
+    """Bakes soft contact shadows into the vertex colours."""
+    top = max((v.co.z for v in me.vertices), default=1) or 1
+    seen, out = {}, []
+    normals = me.corner_normals
+    for i, loop in enumerate(me.loops):
+        n = normals[i].vector
+        key = (loop.vertex_index, round(n.x, 1), round(n.y, 1), round(n.z, 1))
+        light = seen.get(key)
+        if light is None:
+            p = me.vertices[loop.vertex_index].co + n * .012
+            side = n.orthogonal().normalized()
+            up = n.cross(side)
+            hidden = 0.0
+            for x, y, z in RAYS:
+                d = side * x + up * y + n * z
+                hit = tree.ray_cast(p, d, reach)[3]
+                if hit is None and d.z < -.05 and p.z / -d.z < reach:
+                    hit = p.z / -d.z
+                if hit is not None:
+                    hidden += 1 - hit / reach * .6
+            light = max(.34, 1 - .95 * hidden / len(RAYS)) * (.86 + .14 * min(1, p.z / top))
+            seen[key] = light
+        out += [light, light, light, 1]
+    layer = me.color_attributes.new("Shade", "BYTE_COLOR", "CORNER")
+    layer.data.foreach_set("color", out)
+    me.color_attributes.active_color = layer
+    me.color_attributes.render_color_index = 0
+
+
+def show_shade():
+    """Links the baked shadows into the materials for pictures made in Blender. Only
+    after exporting: the game multiplies the vertex colours itself."""
+    for m in bpy.data.materials:
+        if not m.node_tree or "Shade" in m.node_tree.nodes:
+            continue
+        b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if b is None:
+            continue
+        a = m.node_tree.nodes.new("ShaderNodeVertexColor")
+        a.name = "Shade"
+        a.layer_name = "Shade"
+        mix = m.node_tree.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "MULTIPLY"
+        mix.inputs[0].default_value = 1
+        mix.inputs[6].default_value = b.inputs["Base Color"].default_value
+        m.node_tree.links.new(a.outputs[0], mix.inputs[7])
+        m.node_tree.links.new(mix.outputs[2], b.inputs["Base Color"])
+
+
+THEME = "normal"  # set by the faction scripts; decides how plinths are trimmed
+
+
+def stud_places(rad, wide, long):
+    """Points along the rim of a plinth: (x, y, angle)."""
+    if rad:
+        return [(math.cos(a) * rad, math.sin(a) * rad, math.degrees(a)) for a in (math.tau * i / 12 for i in range(12))]
+    x, y = wide - .24, long - .24
+    out = []
+    for side, along, ang in ((x, y, 0), (-x, y, 180)):
+        n = round(along * 2.4)
+        out += [(side, (i + .5) / n * 2 * (along - .3) - along + .3, ang) for i in range(n)]
+    for side, along, ang in ((y, x, 90), (-y, x, -90)):
+        n = round(along * 2.4)
+        out += [((i + .5) / n * 2 * (along - .3) - along + .3, side, ang) for i in range(n)]
+    return out
+
+
+def trim(k, h, rad=0, wide=0, long=0):
+    """Small ornaments along the rim in the style of the faction."""
+    places = stud_places(rad, wide, long)
+    with k.whole():
+        for i, (x, y, a) in enumerate(places):
+            if THEME == "iron":
+                k.box((.05, .13, .11), (x, y, h * .30), "IronDeep", (0, 0, a), .015)
+                if i % 3 == 0:
+                    k.box((.06, .07, .05), (x, y, h * .30), "IronAccent", (0, 0, a), .01)
+            elif THEME == "aether":
+                k.box((.09, .10, .10), (x, y, h * .28), "AetherMain", (0, 0, a), .02)
+            elif THEME == "dragon":
+                k.ball(.045, (x, y, h * .30), "DragonAccent", 0)
+            elif THEME == "eldritch" and i % 2 == 0:
+                r = math.radians(a)
+                k.tube([(x + math.cos(r) * .05, y + math.sin(r) * .05, 0), (x + math.cos(r) * .04, y + math.sin(r) * .04, h * .7), (x - math.cos(r) * .16, y - math.sin(r) * .16, h * 1.12)], [.07, .05, .01], "EldDeep")
+
+
 def plinth(k, rad=.74, h=.24):
     """The base every piece stands on, with the coloured side ring."""
-    k.cyl(rad, rad * .94, h * .55, mat="Team", seg=12)
-    k.cyl(rad * .97, rad * .97, h * .22, (0, 0, h * .42), "Ring", seg=12)
-    k.cyl(rad * .90, rad * .74, h * .45, (0, 0, h * .6), "Team", seg=12)
+    with k.whole():
+        k.lathe([(rad * .97, 0), (rad, h * .08), (rad, h * .40), (rad * .96, h * .48)], "Team", seg=14)
+        k.lathe([(rad * .95, h * .44), (rad * .985, h * .50), (rad * .985, h * .62), (rad * .94, h * .68)], "Ring", seg=14)
+        k.lathe([(rad * .92, h * .62), (rad * .92, h * .78), (rad * .86, h * .92), (rad * .60, h * 1.05)], "Team", seg=14)
+    if THEME != "normal":
+        trim(k, h, rad=rad)
     return h
 
 
@@ -241,9 +446,12 @@ def slab(k, hx, hy, z0, z1, mat, inset=0.0, cut=.34):
 def big_plinth(k, wide, long, h=.24):
     """plinth() for a piece that covers wide x long squares of 2 m."""
     x, y = wide - .24, long - .24
-    slab(k, x, y, 0, h * .55, "Team", .04)
-    slab(k, x - .02, y - .02, h * .42, h * .64, "Ring")
-    slab(k, x - .07, y - .07, h * .6, h * 1.05, "Team", .16)
+    with k.whole():
+        slab(k, x, y, 0, h * .46, "Team", .03)
+        slab(k, x - .02, y - .02, h * .42, h * .64, "Ring", .01)
+        slab(k, x - .07, y - .07, h * .6, h * .92, "Team", .06)
+        slab(k, x - .16, y - .16, h * .86, h * 1.05, "Team", .10)
+    trim(k, h, wide=wide, long=long)
     return h
 
 
@@ -268,11 +476,12 @@ def export(ob, path):
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True)
     bpy.context.view_layer.objects.active = ob
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_animations=False, export_yup=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_animations=False, export_yup=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False)
 
 
 def sheet(obs, path, cols=6, cell=2.6, px=230, top=3.6, bg=(.045, .05, .065), angle=20, az=-28):
     """Contact sheet: lays objects out on a grid and renders them with Eevee."""
+    show_shade()
     sc = bpy.context.scene
     rows = math.ceil(len(obs) / cols)
     v = top + .5

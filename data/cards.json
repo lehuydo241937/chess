@@ -21,10 +21,10 @@
 		"counter_sigil": {"name": "Counter Sigil", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "", "text": "Cancels the next attack on this hero."},
 		"royal_switch": {"name": "Royal Switch", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "", "text": "If your King is attacked within 2 squares, this hero trades places and takes the hit. Not for big heroes."},
 
-		"rite_supporter": {"name": "Supporter Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Supporter", "text": "Turn a piece into its Supporter hero. Knights grow to 1x2 squares, Rooks to 2x2."},
-		"rite_archer": {"name": "Archer Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Archer", "text": "Turn a piece into its Archer hero. Knights grow to 1x2 squares, Rooks to 2x2."},
-		"rite_fighter": {"name": "Fighter Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Fighter", "text": "Turn a piece into its Fighter hero. Knights grow to 1x2 squares, Rooks to 2x2."},
-		"rite_tanker": {"name": "Tanker Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Tanker", "text": "Turn a piece into its Tanker hero. Knights grow to 1x2 squares, Rooks to 2x2."},
+		"rite_supporter": {"name": "Supporter Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Supporter", "text": "Turn a piece into its Supporter hero. Some cover 2 or 4 squares."},
+		"rite_archer": {"name": "Archer Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Archer", "text": "Turn a piece into its Archer hero. Some cover 2 or 4 squares."},
+		"rite_fighter": {"name": "Fighter Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Fighter", "text": "Turn a piece into its Fighter hero. Some cover 2 or 4 squares."},
+		"rite_tanker": {"name": "Tanker Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Tanker", "text": "Turn a piece into its Tanker hero. Some cover 2 or 4 squares."},
 
 		"dimension": {"name": "Dimension Shift", "type": "Dimension", "cost": 3, "target": "section", "faction": "", "text": "Turn your half into your land. If it already is, add an 8x8 board beside or behind it."},
 

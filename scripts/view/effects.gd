@@ -67,6 +67,32 @@ func ring(at: Vector3, color: Color, size := 1.6) -> void:
 	tw.tween_property(m, "albedo_color:a", 0.0, 0.45)
 	tw.chain().tween_callback(r.queue_free)
 
+## Half a bubble that swells over a piece and fades.
+func dome(at: Vector3, color: Color, size := 1.8) -> void:
+	if Session.instant:
+		return
+	var d := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 1.0
+	s.height = 2.0
+	s.radial_segments = 24
+	s.rings = 12
+	d.mesh = s
+	var m := _glow(color, 1.4)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_FRONT
+	m.albedo_color.a = 0.34
+	d.material_override = m
+	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	d.position = at
+	d.scale = Vector3.ONE * 0.3
+	add_child(d)
+	var tw := create_tween().set_parallel().set_speed_scale(Session.speed)
+	tw.tween_property(d, "scale", Vector3.ONE * size, 0.30).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.45).set_delay(0.30)
+	tw.chain().tween_callback(d.queue_free)
+
 func beam(from: Vector3, to: Vector3, color: Color, width := 0.12) -> void:
 	if Session.instant:
 		return

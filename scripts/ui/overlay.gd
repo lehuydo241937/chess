@@ -24,12 +24,18 @@ func float_text(at: Vector3, text: String, color: Color, size := 34) -> void:
 			stack += 1
 	_floats.append({"at": at, "text": text, "color": color, "size": size, "age": -0.07 * stack, "row": stack})
 
+## Whether a piece gets its bar: not while it transforms, and not when it stands beside or
+## behind the camera, where screen positions mean nothing.
+func shows(p: ChessPiece) -> bool:
+	var cam := world.camera.camera
+	return p.visible and not p.posing and (cam.global_transform.affine_inverse() * p.head()).z < -1.0
+
 func _draw() -> void:
 	if world == null or world.camera == null:
 		return
 	var cam := world.camera.camera
 	for p: ChessPiece in world.pieces.values():
-		if not cam.is_position_behind(p.global_position):
+		if shows(p):
 			_draw_piece(p, cam.unproject_position(p.head()))
 	var font := Look.title_font()
 	for f in _floats:

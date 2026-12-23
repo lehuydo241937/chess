@@ -153,7 +153,7 @@
 			"Supporter": {
 				"name": "Supply Hauler",
 				"model": "res://scr/model/character/iron/rook_supporter.glb",
-				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "rook",
@@ -165,7 +165,7 @@
 			"Archer": {
 				"name": "Siege Cannon",
 				"model": "res://scr/model/character/iron/rook_archer.glb",
-				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "rook",
@@ -467,7 +467,7 @@
 			"Archer": {
 				"name": "Bile Obelisk",
 				"model": "res://scr/model/character/eldritch/rook_archer.glb",
-				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
+				"occupy": [[0,0]],
 				"hp": 2,
 				"damage": 1,
 				"move": "rook",
@@ -491,7 +491,7 @@
 			"Tanker": {
 				"name": "Bone Bastion",
 				"model": "res://scr/model/character/eldritch/rook_tanker.glb",
-				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
+				"occupy": [[0,0], [1,0]],
 				"hp": 5,
 				"damage": 1,
 				"move": "none",
@@ -541,7 +541,7 @@
 			"Tanker": {
 				"name": "Chitin Den",
 				"model": "res://scr/model/character/eldritch/knight_tanker.glb",
-				"occupy": [[0,0], [0,-1]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 5,
 				"damage": 1,
 				"move": "none",
@@ -605,7 +605,7 @@
 			"Supporter": {
 				"name": "Brood Mother",
 				"model": "res://scr/model/character/eldritch/queen_supporter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "none",
@@ -629,7 +629,7 @@
 			"Fighter": {
 				"name": "Queen of Maggots",
 				"model": "res://scr/model/character/eldritch/queen_fighter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 2,
 				"damage": 2,
 				"move": "queen",
@@ -641,7 +641,7 @@
 			"Tanker": {
 				"name": "Womb of Stone",
 				"model": "res://scr/model/character/eldritch/queen_tanker.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 5,
 				"damage": 1,
 				"move": "none",
@@ -769,7 +769,7 @@
 			"Archer": {
 				"name": "Flame Pagoda",
 				"model": "res://scr/model/character/dragon/rook_archer.glb",
-				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
+				"occupy": [[0,0]],
 				"hp": 3,
 				"damage": 1,
 				"move": "rook",
@@ -781,7 +781,7 @@
 			"Fighter": {
 				"name": "Drake Breaker",
 				"model": "res://scr/model/character/dragon/rook_fighter.glb",
-				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
+				"occupy": [[0,0], [1,0]],
 				"hp": 4,
 				"damage": 2,
 				"move": "rook",
@@ -919,7 +919,7 @@
 			"Archer": {
 				"name": "Phoenix Empress",
 				"model": "res://scr/model/character/dragon/queen_archer.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0]],
 				"hp": 3,
 				"damage": 1,
 				"move": "queen",
@@ -1071,7 +1071,7 @@
 			"Archer": {
 				"name": "Missile Tower",
 				"model": "res://scr/model/character/aether/rook_archer.glb",
-				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
+				"occupy": [[0,0]],
 				"hp": 3,
 				"damage": 1,
 				"move": "rook",
@@ -1095,7 +1095,7 @@
 			"Tanker": {
 				"name": "Bulkhead Golem",
 				"model": "res://scr/model/character/aether/rook_tanker.glb",
-				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
+				"occupy": [[0,0], [1,0]],
 				"hp": 5,
 				"damage": 1,
 				"move": "rook",
@@ -1109,7 +1109,7 @@
 			"Supporter": {
 				"name": "Courier Strider",
 				"model": "res://scr/model/character/aether/knight_supporter.glb",
-				"occupy": [[0,0], [0,-1]],
+				"occupy": [[0,0]],
 				"hp": 3,
 				"damage": 1,
 				"move": "knight",

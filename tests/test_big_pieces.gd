@@ -20,6 +20,38 @@ func test_the_config_says_how_big_a_hero_is() -> void:
 	eq(names(GameData.shape(IRON, "Knight", "Fighter", 1).map(func(o): return o + sq("d4"))), "d4 d5", "Black faces the other way")
 	eq(GameData.shape(IRON, "Queen", "Fighter", 0), [Vector2i.ZERO], "others stay 1x1")
 
+## Which hero has which size is a design decision: see docs/GAME_RULES.md.
+func test_every_hero_has_its_own_size() -> void:
+	var want := {
+		"2x2": ["Breacher Tank", "Bunker Crawler", "Hive Tower", "Siege Abomination", "Chitin Den", "Brood Mother", "Womb of Stone",
+			"Temple Keeper", "Mountain Guardian", "Recycler Unit", "Piston Golem"],
+		"2x1": ["Bone Bastion", "Drake Breaker", "Phoenix Empress", "Bulkhead Golem"],
+		"1x2": ["Scout Engineer", "Outrider Gunner", "Hussar Walker", "Iron Cavalier", "Supply Hauler", "Siege Cannon",
+			"Brood Burrow", "Spine Stalker", "Rabid Hunter", "Queen of Maggots", "Wind Rider", "Comet Lancer", "Drake Rider", "Jade Charger",
+			"Rail Strider", "Rocket Strider", "Magnet Strider"],
+	}
+	var big := 0
+	for faction in GameData.FACTIONS:
+		for base in GameData.pieces[faction]:
+			for role in GameData.pieces[faction][base]:
+				var hero: String = GameData.pieces[faction][base][role].name
+				var size := GameData.size_text(GameData.shape(faction, base, role, 0))
+				big += int(size != "")
+				yes(size == "" or hero in want.get(size, []), "%s is %s" % [hero, size if size != "" else "1x1"])
+				eq(GameData.size_text(GameData.shape(faction, base, role, 1)), size, hero + " for Black")
+				if base == "King":
+					eq(size, "", hero + " must stay small, he is easier to take otherwise")
+	eq(big, 32, "how many heroes are big")
+
+func test_a_wide_hero_stands_side_by_side() -> void:
+	var s := duel(ELD)
+	var r := s.add_hero(0, "Rook", "Tanker", sq("d4"))
+	eq(body(s, r), "d4 e4", "two squares wide")
+	s = duel(DRG)
+	var q := s.add_piece(0, "Queen", sq("h4"))
+	yes(play(s, "rite_archer", sq("h4")), "at the edge there is room on the other side")
+	eq(body(s, q), "g4 h4", "Phoenix Empress")
+
 func test_a_rite_makes_the_piece_grow() -> void:
 	var s := duel()
 	var r := s.add_piece(0, "Rook", sq("d4"))
@@ -115,20 +147,20 @@ func test_a_knight_hero_jumps_with_two_squares() -> void:
 func test_big_archers_shoot_from_any_square_without_moving() -> void:
 	var s := duel()
 	var r := s.add_hero(0, "Rook", "Archer", sq("d4"))
-	s.add_piece(1, "Pawn", sq("e7"))
+	s.add_piece(1, "Pawn", sq("d7"))
 	s.add_piece(1, "Pawn", sq("a3"))
-	eq(hits(s, "d4"), "a3 e7", "the squares it can hit")
-	go(s, "d4", "e7")
-	eq(body(s, r), "d3 d4 e3 e4", "stays")
-	yes(s.unit_at(sq("e7")) == null, "shot")
+	eq(hits(s, "d4"), "a3 d7", "the squares it can hit")
+	go(s, "d4", "a3")
+	eq(body(s, r), "d3 d4", "stays")
+	yes(s.unit_at(sq("a3")) == null, "shot")
 
 func test_a_big_structure_bites_whatever_touches_it() -> void:
 	var s := duel(ELD)
 	s.add_hero(0, "Rook", "Tanker", sq("d4"))
-	s.add_piece(1, "Pawn", sq("f2"))
+	s.add_piece(1, "Pawn", sq("f3"))
 	s.add_piece(1, "Pawn", sq("d5"))
 	eq(moves(s, "d4"), "", "rooted")
-	eq(hits(s, "d4"), "d5 f2", "neighbours of all four squares")
+	eq(hits(s, "d4"), "d5 f3", "neighbours of both squares")
 
 func test_winged_boots_on_a_big_archer_do_not_break_its_aim() -> void:
 	var s := duel()
