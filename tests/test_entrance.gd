@@ -192,9 +192,12 @@ func test_the_scene_can_be_switched_off() -> void:
 func test_special_forms_have_their_scene_too() -> void:
 	var s := duel(DRG, IRON)
 	s.players[0].hand = ["egg_wings", "incubate", "incubate", "incubate", "incubate"]
+	s.players[0].mana = 99
 	s.players[0].ap = 9
 	var w := live([DRG, IRON], s)
 	await rite(w, "egg_wings", "a1")
+	s = w.state
+	s.king_of(0).timer = 4
 	for i in 4:
 		await rite(w, "incubate", "a1")
 	eq(_shown, ["Dragon Egg full", "Elder Dragon full"], "scenes")

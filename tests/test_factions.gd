@@ -136,6 +136,41 @@ func test_kings_cannot_be_infected() -> void:
 	var s := duel(ELD)
 	no(play(s, "infest", sq("h8")), "not a target")
 
+func dragon(s: GameState, side: int) -> UnitState:
+	var k := s.king_of(side)
+	k.form = "egg"
+	k.egg_kind = "wings"
+	s.hatch(k)
+	return k
+
+func test_infection_eats_dragon_scales() -> void:
+	var s := duel(ELD, DRG)
+	var k := dragon(s, 1)
+	var scales := k.armor
+	yes(play(s, "infest", k.pos), "a target while it has scales")
+	eq(k.armor, scales - 1, "one scale less")
+	eq(k.infection, 0, "but never on its way to change sides")
+
+func test_infection_never_harms_the_king_under_the_scales() -> void:
+	var s := duel(ELD, DRG)
+	var k := dragon(s, 1)
+	k.armor = 1
+	s.infect(k, 3, 0)
+	eq([k.armor, k.hp, k.side, k.form], [0, 1, 1, "dragon"], "only the scale is gone")
+	s.infect(k, 3, 0)
+	eq([k.hp, k.side, s.winner], [1, 1, -1], "nothing more happens")
+	no(play(s, "infest", k.pos), "no target without scales")
+
+func test_an_egg_shell_rots_too_but_not_on_its_own_side() -> void:
+	var s := duel(ELD, DRG)
+	var k := s.king_of(1)
+	k.form = "egg"
+	k.armor = 2
+	s.infect(k, 1, 1)
+	eq(k.armor, 2, "not by its own side")
+	s.infect(k, 1, 0)
+	eq(k.armor, 1, "by the enemy")
+
 func test_creep_infects_enemies_and_level_two_grows_hellings() -> void:
 	var s := duel(ELD)
 	play(s, "dimension", null, "home")
@@ -155,12 +190,13 @@ func test_egg_of_wings_hatches_a_dragon_with_scales() -> void:
 	var k := s.unit_at(sq("a1"))
 	yes(play(s, "egg_wings", sq("a1")), "egg")
 	eq(moves(s, "a1"), "", "cannot move")
-	pass_turns(s, 6)
-	eq(k.form, "egg", "3 turns is not enough")
+	pass_turns(s, 10)
+	eq(k.form, "egg", "5 turns is not enough")
 	pass_turns(s, 2)
 	eq(k.form, "dragon", "hatched")
 	eq(k.hp, 1, "king hp stays 1")
-	yes(k.armor > 0, "has scales")
+	eq(k.armor, 4, "scales")
+	eq(s.damage_of(k), 2, "bite")
 
 func test_scales_soak_attacks_before_the_king_dies() -> void:
 	var s := duel(IRON, DRG)
@@ -190,7 +226,7 @@ func test_blessing_speeds_up_the_egg() -> void:
 	play(s, "egg_wings", sq("a1"))
 	var h := s.add_hero(0, "Pawn", "Supporter", sq("b2"))
 	yes(use(s, h, "blessing", sq("a1")), "bless")
-	eq(s.unit_at(sq("a1")).timer, 3, "4 - 1")
+	eq(s.unit_at(sq("a1")).timer, 5, "6 - 1")
 
 func test_roar_pushes_but_not_kings() -> void:
 	var s := duel(DRG)

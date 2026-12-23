@@ -312,7 +312,10 @@ func _numbers(s: GameState, u: UnitState) -> String:
 func _conditions(s: GameState, u: UnitState) -> Array:
 	var out: Array = []
 	if u.armor > 0:
-		out.append(["%s: %d left" % ["Shell" if u.form == "egg" else "Scales", u.armor], Look.GOLD])
+		var line := "%s: %d left" % ["Shell" if u.form == "egg" else "Scales", u.armor]
+		if s.players[1 - u.side].faction == "Eldritch Pact":
+			line += ". Infection eats them too."
+		out.append([line, Look.GOLD])
 	for part in u.parts:
 		var line := "%s part: %d of %d HP" % [part.role, part.hp, part.max]
 		if part.trap != "" and u.side == _world.viewer:

@@ -339,9 +339,7 @@ func damage_of(u: UnitState) -> int:
 					d += 1
 		"helling":
 			d = 1 + u.offsets.size() / 2
-		"dragon":
-			d = 3
-		"dragoneye", "megamech":
+		"dragon", "dragoneye", "megamech":
 			d = 2
 	d += u.next_bonus + u.items.count("iron_sword") + u.slots.count("rune_might")
 	if p.war_cry:
@@ -764,7 +762,12 @@ func gain_mana(side: int, n: int) -> void:
 	else:
 		p.momentum += n
 
+## Kings never change sides, but the infection eats the scales or shell that protect them.
 func infect(t: UnitState, n: int, by_side: int) -> void:
+	if t.armor > 0 and t.side != by_side:
+		t.armor = maxi(0, t.armor - n)
+		ev({"e": "damage", "id": t.id, "n": n, "at": t.pos})
+		return
 	if t.side == by_side or t.base == "King" or t.is_token() or t.form == "thrall" or not units.has(t.id):
 		return
 	t.infection += n
@@ -841,7 +844,7 @@ func hatch(k: UnitState) -> void:
 	k.role = ""
 	if k.egg_kind == "wings":
 		k.form = "dragon"
-		k.armor = 5
+		k.armor = 4
 		grow(k, GameData.dragon_shape(k.side))
 	else:
 		k.form = "dragoneye"

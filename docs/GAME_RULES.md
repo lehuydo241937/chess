@@ -21,6 +21,8 @@ tuned without touching code.
 - Hero: 2 item slots, 2 trap/rune slots, 3-5 HP, one ability.
 - An attack that does not kill leaves the attacker where it was.
 - King: always 1 HP. Dragon scales and MegaMech parts are armour on top.
+- **[mine]** Infection cannot turn a King, but each point of it eats one dragon scale or one
+  point of the egg's shell.
 - **[mine]** Only an attack can take a King. Abilities, spells and traps cannot,
   and cannot move or infect one either.
 
@@ -87,7 +89,8 @@ changes nothing in the rules.
   killed them (2) and whoever helped (1). A plain piece flips at 3, a hero at 5, and
   becomes a weakened Thrall. No cure. 3x the dimension cards, which can also upgrade land.
 - **Dragon Soul**: the King becomes an egg. It hatches into a Dragon (Wings and
-  Claws, 4 turns) or a Dragon-Eyed human who turns every hero into a dragon (3 turns).
+  Claws, 6 turns; 4 scales, damage 2) or a Dragon-Eyed human who turns every hero into a
+  dragon (3 turns; 2 scales, damage 2). The numbers are **[mine]**.
 - **Aether-Mech**: a fallen piece leaves 1 Scrap and a fallen hero 2; 3 Scrap evolves a hero. With 3
   different hero roles in play the King assembles the 2x2 MegaMech. Each part
   has its own HP, ability and trap slot; when all are gone the King pops out.

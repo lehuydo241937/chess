@@ -67,6 +67,8 @@ static func sections(s: GameState, side: int) -> Array:
 
 static func _fits(s: GameState, u: UnitState, target: String, card: String, side: int) -> bool:
 	if target == "enemy_body":
+		if u.side != side and card == "infest" and u.armor > 0:
+			return true
 		if u.side == side or u.base == "King":
 			return false
 		return card != "infest" or not (u.is_token() or u.form == "thrall")
@@ -240,7 +242,7 @@ static func _spell(s: GameState, card: String, u: UnitState, to: Vector2i) -> vo
 		"egg_wings", "egg_eye":
 			u.form = "egg"
 			u.egg_kind = "wings" if card == "egg_wings" else "eye"
-			u.timer = 4 if card == "egg_wings" else 3
+			u.timer = 6 if card == "egg_wings" else 3
 			u.armor = 2
 			u.role = ""
 			s.ev({"e": "egg", "id": u.id})

@@ -34,13 +34,13 @@
 		"jump_jets": {"name": "Jump Jets", "type": "Item", "cost": 2, "target": "ally_item", "faction": "Iron Sovereignty", "text": "Can also jump like a Knight."},
 		"minefield": {"name": "Minefield", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "Iron Sovereignty", "text": "When attacked, the attacker and enemies beside it take 2 damage first."},
 
-		"infest": {"name": "Infest", "type": "Spell", "cost": 3, "target": "enemy_body", "faction": "Eldritch Pact", "text": "Infect an enemy piece (not the King) by 1."},
+		"infest": {"name": "Infest", "type": "Spell", "cost": 3, "target": "enemy_body", "faction": "Eldritch Pact", "text": "Infect an enemy piece by 1. A King loses 1 scale instead."},
 		"brood_surge": {"name": "Brood Surge", "type": "Spell", "cost": 3, "target": "none", "faction": "Eldritch Pact", "text": "Two Hellings hatch, beside your structures if you have any."},
 		"dark_rebirth": {"name": "Dark Rebirth", "type": "Spell", "cost": 1, "target": "dead_host", "faction": "Eldritch Pact", "text": "Your dead Virus hosts return at once."},
 		"parasite_crown": {"name": "Parasite Crown", "type": "Item", "cost": 2, "target": "ally_item", "faction": "Eldritch Pact", "text": "Attacks also infect by 1."},
 		"spore_sac": {"name": "Spore Sac", "type": "Trap", "cost": 1, "target": "ally_trap", "faction": "Eldritch Pact", "text": "When this hero is attacked, infect the attacker by 2."},
 
-		"egg_wings": {"name": "Egg of Wings", "type": "Spell", "cost": 3, "target": "king_egg", "faction": "Dragon Soul", "text": "Your King becomes an egg that cannot move. After 4 turns a Dragon hatches."},
+		"egg_wings": {"name": "Egg of Wings", "type": "Spell", "cost": 3, "target": "king_egg", "faction": "Dragon Soul", "text": "Your King becomes an egg that cannot move. After 6 turns a Dragon hatches."},
 		"egg_eye": {"name": "Egg of the Eye", "type": "Spell", "cost": 3, "target": "king_egg", "faction": "Dragon Soul", "text": "Your King becomes an egg that cannot move. After 3 turns the Dragon-Eyed hatches and all your heroes turn into dragons."},
 		"incubate": {"name": "Incubate", "type": "Spell", "cost": 1, "target": "none", "faction": "Dragon Soul", "text": "Your egg hatches 1 turn sooner. Draw a card."},
 		"wyrmfire": {"name": "Wyrmfire", "type": "Spell", "cost": 3, "target": "enemy_body", "faction": "Dragon Soul", "text": "Deal 2 damage to an enemy piece (not the King)."},
