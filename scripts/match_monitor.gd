@@ -1,118 +1,658 @@
+## Runs a match on screen. The rules live in GameState; this scene turns clicks into
+## actions, hands them to the rules, then plays back the events they produced.
+class_name MatchMonitor
 extends Node3D
 
-var squares = {} 
-var is_white_turn = true
-const PLACEHOLDER_PIECE_SCENE = preload("res://scenes/piece.tscn")
-const PLACEHOLDER_SQUARE_SCENE = preload("res://scenes/white_square.tscn")
+## An action has been played back completely.
+signal settled
 
-@onready var P1Board: Node3D = $Board/P1Board
-@onready var P2Board: Node3D = $Board/P2Board
-@onready var P1Char: Node3D = $Pieces/P1Char
-@onready var P2Char: Node3D = $Pieces/P2Char
-@onready var UI: Node2D = $Node2D
+const SKILL_COLOR := {
+	"triage": Color("7dffa0"), "railgun": Color("8fe4ff"), "stim": Color("ff9d3b"), "fortify": Color("a8dcff"), "research": Color("8fe4ff"), "synthesize": Color("8fe4ff"),
+	"spawn_helling": Color("b06bff"), "spawn_husk": Color("b06bff"), "spore_burst": Color("c2ff5e"), "devour": Color("d05bff"), "join": Color("b06bff"),
+	"blessing": Color("ffd257"), "flame_line": Color("ff8a2b"), "claw_sweep": Color("ff5a3c"), "roar": Color("ffb03b"), "fire_breath": Color("ff8a2b"), "dragon_fist": Color("ffd257"),
+	"salvage": Color("53f0ff"), "missiles": Color("ff7a4d"), "rocket_dash": Color("ff8a2b"), "magnet": Color("d98bff"), "assemble": Color("53f0ff"), "reconnect": Color("53f0ff"),
+}
+const ATTACK_COLOR := {"Iron Sovereignty": Color("ffd98a"), "Eldritch Pact": Color("c2ff5e"), "Dragon Soul": Color("ff9a3d"), "Aether-Mech": Color("53f0ff")}
+const PIECE := preload("res://scenes/piece.tscn")
+const UNTARGETED := ["none", "dead_host"]
 
+var state: GameState
+var pieces: Dictionary = {}  ## id -> ChessPiece
+## Whose hand and point of view is on screen.
+var viewer := 0
+var selected := 0
+## The picked ability or card: {"skill": id} or {"card": id}.
+var tool := {}
+var busy := false
 
-var selected_piece: ChessPiece
+var _choices: Dictionary = {}  ## square -> action
+var _thread: Thread
+var _hover_cell := Vector2i(999, 999)
+var _lunged := 0
+var _volley := {}
+var _warned := false
+var _salt := randi() % 100000
 
-func end_turn():
-	is_white_turn = not is_white_turn
+@onready var board: Board = $Board
+@onready var camera: CameraPivot = $CameraPivot
+@onready var effects: Effects = $Effects
+@onready var ui: GameUI = $UI
+@onready var _pieces_node: Node3D = $Pieces
+@onready var _hover: Node3D = $Hover
 
-func spawn_hero(x: int, y: int, piece_scene: PackedScene, piece_name: String, faction: String, base_piece: String, role: String, is_white = is_white_turn):
-	var target_square = null
-	
-	# 1. TÌM Ô CỜ ĐÍCH: Duyệt tìm ô cờ tương ứng từ P1 hoặc P2 Board
-	for s in P1Board.get_children():
-		if s.x_position == x and s.y_position == y:
-			target_square = s
-			break
-			
-	if not target_square: # Nếu P1 không có thì tìm bên P2
-		for s in P2Board.get_children():
-			if s.x_position == x and s.y_position == y:
-				target_square = s
-				break
+func _ready() -> void:
+	ui.setup(self)
+	var match_seed: int = Session.match_seed if Session.match_seed != 0 else randi()
+	load_state(GameState.new_match(Session.factions, Session.styles, match_seed))
+	Sound.play("turn")
+	_next_step()
 
-	if target_square:
-		var piece_instance = piece_scene.instantiate()
-		var current_spawn_pos = Vector2i(x, y)
-		var occupied_areas = piece_instance.get_occupied_area(current_spawn_pos) # Mảng các Vector2i
-		var affected_pieces = []
+func _exit_tree() -> void:
+	if _thread != null and _thread.is_started():
+		_thread.wait_to_finish()
 
-		# Quét xem các ô sắp chiếm đóng hiện tại đang có ai đứng không
-		for area_pos in occupied_areas:
-			if squares.has(area_pos) and squares[area_pos] != {}:
-				affected_pieces.append(squares[area_pos])
-		
-		# Lọc trùng các quân cờ bị ảnh hưởng (Bằng cách dùng Dictionary Keys)
-		var unique_affected = {}
-		for p_name in affected_pieces:
-			unique_affected[p_name] = true
-		affected_pieces = unique_affected.keys()
-		
-		# Xóa dữ liệu cũ của các quân cờ bị đè lên trong ma trận squares
-		for key_pos in squares.keys():
-			if squares[key_pos] in affected_pieces:
-				squares[key_pos] = {
-									'piece_name': null,
-									}
-				
-		# Ra lệnh giải phóng (Xóa khỏi game) các quân cờ bị đè một cách an toàn
-		# Tìm các node quân cờ cũ đang nằm trong P1Char hoặc P2Char để gọi hàm die()
-		for old_piece in affected_pieces:
-			if old_piece['piece_name'] != null:
-				var old_node = P1Char.get_node_or_null(old_piece['piece_name'])
-				if not old_node:
-					old_node = P2Char.get_node_or_null(old_piece['piece_name'])
-				if old_node and old_node.has_method("die"):
-					old_node.die()
+## Shows a match from scratch.
+func load_state(s: GameState) -> void:
+	state = s
+	busy = false
+	for id in pieces:
+		pieces[id].queue_free()
+	pieces.clear()
+	board.clear()
+	viewer = s.turn
+	if Session.computer[viewer] and not Session.computer[1 - viewer]:
+		viewer = 1 - viewer
+	camera.look_from(viewer, true)
+	cancel()
+	_sync()
 
-		# 3. TIẾN HÀNH SPAWN QUÂN CỜ MỚI VÀO CÂY NODE
-		if is_white:
-			P1Char.add_child(piece_instance)
+func is_computer(side: int) -> bool:
+	return Session.computer[side]
+
+## The person at the screen may act now.
+func may_act() -> bool:
+	return not busy and state.winner == -1 and not state.is_draw and not is_computer(state.turn) and not ui.curtain_is_up()
+
+# --- Choosing ------------------------------------------------------------
+
+func click_cell(c: Vector2i) -> void:
+	if may_act() and _choices.has(c):
+		do(_choices[c])
+		return
+	var u := state.unit_at(c)
+	if u == null or u.id == selected and tool.is_empty():
+		cancel()
+		return
+	select(u)
+
+func select(u: UnitState) -> void:
+	tool = {}
+	selected = u.id
+	_warned = false
+	Sound.play("click", 1.2)
+	_show_choices()
+
+func cancel() -> void:
+	tool = {}
+	selected = 0
+	_show_choices()
+
+func pick_skill(id: String) -> void:
+	var u: UnitState = state.units.get(selected)
+	if u == null or not may_act() or u.side != state.turn:
+		return
+	if tool.get("skill", "") == id:
+		tool = {}
+		_show_choices()
+		return
+	if SkillRules.why_not(state, u, id) != "":
+		return
+	var cells := SkillRules.targets(state, u, id)
+	if cells.is_empty():
+		return
+	if GameData.skills[id].target.begins_with("self"):
+		do({"t": "skill", "id": u.id, "skill": id, "to": cells[0]})
+		return
+	tool = {"skill": id}
+	_show_choices()
+
+func pick_card(card: String) -> void:
+	if not may_act() or state.turn != viewer:
+		return
+	var options := CardRules.options(state, card)
+	if options.is_empty():
+		ui.toast(card_problem(card))
+		return
+	if tool.get("card", "") == card:
+		if GameData.cards[card].target in UNTARGETED:
+			do(options[0])
 		else:
-			P2Char.add_child(piece_instance)
-		piece_instance.piece_name = piece_name
-		piece_instance.is_white_side = is_white
-		piece_instance.set_board_position(target_square)
-		piece_instance.faction = faction
-		piece_instance.base_piece = base_piece
-		piece_instance.role = role
+			cancel()
+		return
+	selected = 0
+	tool = {"card": card}
+	Sound.play("card")
+	_show_choices()
 
-		for area_pos in occupied_areas:
-			squares[area_pos]['piece_name'] = piece_name
+func pick_section(section: String) -> void:
+	if may_act() and tool.has("card"):
+		do({"t": "card", "card": tool.card, "to": Vector2i.ZERO, "section": section})
 
-		print("Spawn thành công quân cờ: ", piece_name, " tại tọa độ (", x, ",", y, ")")
+## A card was dragged out of the hand and let go at this point of the screen.
+func drop_card(at: Vector2) -> void:
+	if not may_act() or not tool.has("card"):
+		return
+	if GameData.cards[tool.card].target in UNTARGETED:
+		do(CardRules.options(state, tool.card)[0])
+		return
+	var c := cell_under(at)
+	if _choices.has(c):
+		do(_choices[c])
+
+## Why a card cannot be played right now, in a few words.
+func card_problem(card: String) -> String:
+	var p := state.players[state.turn]
+	if p.ap < 1:
+		return "No action points left"
+	if p.mana < CardRules.cost(card):
+		return "Needs %d mana" % CardRules.cost(card)
+	return "Nothing to play it on"
+
+func _show_choices() -> void:
+	board.clear_marks()
+	_choices.clear()
+	for p: ChessPiece in pieces.values():
+		p.selected = p.info.id == selected
+	var u: UnitState = state.units.get(selected)
+	if u != null:
+		board.mark("select", state.cells_of(u))
+	if may_act() and not tool.is_empty():
+		var kind := "skill" if tool.has("skill") else "card"
+		if kind == "skill":
+			for c in SkillRules.targets(state, u, tool.skill):
+				_choices[c] = {"t": "skill", "id": u.id, "skill": tool.skill, "to": c}
+		elif not GameData.cards[tool.card].target in UNTARGETED + ["section"]:
+			for a in CardRules.options(state, tool.card):
+				_choices[a.to] = a
+		board.mark(kind, _choices.keys())
+	elif may_act() and u != null and state.can_act(u) and state.players[state.turn].ap > 0:
+		var o := MoveFunctions.options(state, u)
+		for c in o.moves + o.attacks:
+			_choices[c] = {"t": "move", "id": u.id, "to": c}
+		board.mark("move", o.moves)
+		board.mark("attack", o.attacks)
+	ui.refresh()
+
+func end_turn() -> void:
+	if not may_act():
+		return
+	if state.king_threatened(state.turn) and not _warned and not Session.instant:
+		_warned = true
+		ui.toast("Your King can be taken! End the turn again to do it anyway.")
+		Sound.play("warn")
+		return
+	_warned = false
+	do({"t": "end"})
+
+# --- Playing -------------------------------------------------------------
+
+## Applies an action and plays back what happened. Returns once everything has settled.
+func do(a: Dictionary) -> bool:
+	if busy or not state.apply(a):
+		return false
+	busy = true
+	var list := state.events.duplicate()
+	state.events.clear()
+	cancel()
+	for e in list:
+		await _show_event(e)
+	await _bring_back_attacker()
+	_volley = {}
+	_sync()
+	busy = false
+	_show_choices()
+	settled.emit()
+	_next_step()
+	return true
+
+func _next_step() -> void:
+	if state.winner != -1 or state.is_draw:
+		ui.show_result()
+	elif is_computer(state.turn):
+		_computer_step.call_deferred()
+
+func _computer_step() -> void:
+	if busy or state.winner != -1 or state.is_draw or not is_computer(state.turn):
+		return
+	_salt += 1
+	var act: Dictionary
+	if Session.instant:
+		act = ComputerPlayer.choose(state, Session.level, _salt)
 	else:
-		print("Lỗi hệ thống: Không tìm thấy ô cờ tại tọa độ: ", x, ",", y)
+		busy = true
+		ui.refresh()
+		_thread = Thread.new()
+		_thread.start(ComputerPlayer.choose.bind(state, Session.level, _salt))
+		await _wait(0.35)
+		while _thread.is_alive():
+			await _wait(0.03)
+		act = _thread.wait_to_finish()
+		busy = false
+	do(act)
 
-func spawn_square(x_position, y_position, side, board_type):
-	var spawn_position = Vector3(1+2*x_position,0,1+2*y_position)
-	var square_instance = PLACEHOLDER_SQUARE_SCENE.instantiate()
-	if side == 1:
-		P1Board.add_child(square_instance)
+## Bound to this node, so leaving the match simply drops whatever was waiting.
+func _wait(seconds: float) -> void:
+	if Session.instant:
+		return
+	var t := create_tween()
+	t.tween_interval(seconds / Session.speed)
+	await t.finished
+
+## Makes the scene equal to the rules, whatever the animations did.
+func _sync() -> void:
+	for id in pieces.keys():
+		if not state.units.has(id):
+			pieces[id].queue_free()
+			pieces.erase(id)
+	for id in state.units:
+		var u: UnitState = state.units[id]
+		var p: ChessPiece = pieces.get(id)
+		if p == null:
+			p = _new_piece(u)
+		p.show_unit(u, state.players[u.side].dragon_eye)
+		p.place(u.pos)
+		p.scale = Vector3.ONE
+		p.set_ready(u.side != state.turn or _has_something_to_do(u))
+	board.sync(state)
+	ui.refresh()
+
+func _has_something_to_do(u: UnitState) -> bool:
+	if u.stunned > 0 or state.players[u.side].ap < 1:
+		return false
+	return not u.acted or SkillRules.ids(u).any(func(id): return SkillRules.why_not(state, u, id) == "")
+
+func _new_piece(u: UnitState) -> ChessPiece:
+	var p: ChessPiece = PIECE.instantiate()
+	(_pieces_node.get_child(u.side) as Node3D).add_child(p)
+	pieces[u.id] = p
+	p.show_unit(u, state.players[u.side].dragon_eye)
+	p.place(u.pos)
+	return p
+
+func _bring_back_attacker() -> void:
+	if _lunged != 0 and pieces.has(_lunged):
+		await pieces[_lunged].return_to(pieces[_lunged].info.pos)
+	_lunged = 0
+
+## Takes the unit's final look and place from the rules.
+func _rebuild(id: int) -> ChessPiece:
+	var p: ChessPiece = pieces.get(id)
+	if p != null and state.units.has(id):
+		var u: UnitState = state.units[id]
+		p.show_unit(u, state.players[u.side].dragon_eye)
+		p.place(u.pos)
+	return p
+
+func _name_of(id: int) -> String:
+	var p: ChessPiece = pieces.get(id)
+	return p.info.title() if p != null else "a piece"
+
+func _show_event(e: Dictionary) -> void:
+	var p: ChessPiece = pieces.get(e.get("id", 0))
+	if p == null and e.has("id") and not e.e in ["spawn", "card"]:
+		return
+	match e.e:
+		"turn":
+			await _show_turn(e.side)
+		"move", "dash", "warp":
+			var from := p.info.pos
+			p.info.pos = e.to
+			if e.id == _lunged:
+				_lunged = 0
+			Sound.play("move" if e.e != "dash" else "shoot")
+			if e.e == "warp":
+				await p.warp_to(e.to)
+			else:
+				await p.walk_to(e.to, e.e)
+			board.mark("last", [from, e.to])
+			if e.e == "move":
+				ui.say("%s to %s." % [_name_of(e.id), Look.square_name(e.to)], p.info.side)
+		"swap":
+			var q: ChessPiece = pieces.get(e["with"])
+			var a := p.info.pos
+			p.info.pos = q.info.pos
+			q.info.pos = a
+			p.warp_to(p.info.pos)
+			await q.warp_to(q.info.pos)
+		"attack":
+			await _show_attack(p, e)
+		"damage":
+			await _show_damage(p, e)
+		"blocked":
+			p.info.shield -= e.n
+			Sound.play("block")
+			effects.ring(p.chest(), Color("a8dcff"), 1.1)
+			ui.overlay.float_text(p.head(), "Blocked", Color("d8f6ff"), 28)
+			await _wait(0.15)
+		"heal":
+			p.info.hp = mini(p.info.max_hp, p.info.hp + e.n)
+			Sound.play("heal")
+			effects.burst(p.global_position + p.middle(), Color("7dffa0"), 10, 2.0, 2.0)
+			ui.overlay.float_text(p.head(), "+%d" % e.n, Look.GOOD)
+			await _wait(0.06)
+		"shield":
+			p.info.shield = e.n
+			Sound.play("shield")
+			effects.ring(p.global_position + p.middle() + Vector3(0, 0.3, 0), Color("a8dcff"), 1.2)
+			await _wait(0.05)
+		"death":
+			Sound.play("death")
+			ui.say("%s falls on %s." % [_name_of(e.id), Look.square_name(e.at)], p.info.side)
+			effects.burst(p.chest(), ChessPiece.TEAM[p.info.side].lightened(0.15), 22, 5.0)
+			pieces.erase(e.id)
+			p.die()
+			if p.info.base == "King":
+				camera.shake(1.2)
+				await _wait(0.9)
+			else:
+				await _wait(0.22)
+		"infect":
+			p.info.infection = e.n
+			Sound.play("infect")
+			effects.burst(p.chest(), Color("c2ff5e"), 12, 2.4)
+			ui.overlay.float_text(p.head(), "Infected", Look.SPORE, 26)
+			await _wait(0.12)
+		"convert":
+			ui.say("%s turns into a Thrall of %s." % [_name_of(e.id), Look.SIDE_NAME[e.side]], e.side)
+			Sound.play("transform", 0.7)
+			effects.burst(p.chest(), Color("b06bff"), 30, 4.5)
+			_rebuild(e.id)
+			p.swell()
+			await _wait(0.35)
+		"stun":
+			p.info.stunned = 2
+			effects.burst(p.chest(), Color("9fe8ff"), 14, 3.0)
+			ui.overlay.float_text(p.head(), "Stunned", Color("9fe8ff"), 28)
+			await _wait(0.2)
+		"guard":
+			ui.say("%s steps in as bodyguard." % _name_of(e.id), p.info.side)
+			ui.overlay.float_text(p.head(), "Bodyguard", Look.IVORY, 28)
+			effects.ring(p.global_position + Vector3(0, 0.2, 0), Color("ffffff"), 1.4)
+			Sound.play("shield")
+			await _wait(0.2)
+		"trap":
+			ui.say("Trap: %s." % GameData.cards[e.card].name, p.info.side)
+			Sound.play("trap")
+			effects.burst(p.chest(), Look.TYPE_COLOR.Trap, 26, 5.0)
+			await ui.show_card(e.card, p.info.faction, false)
+		"trap_set":
+			ui.say("%s sets a trap." % Look.SIDE_NAME[p.info.side], p.info.side)
+			effects.ring(p.global_position + Vector3(0, 0.1, 0), Look.GOLD)
+		"equip":
+			Sound.play("buff")
+			_rebuild(e.id)
+			effects.ring(p.global_position + Vector3(0, 0.2, 0), Look.GOLD)
+			p.swell()
+			await _wait(0.15)
+		"buff":
+			Sound.play("buff")
+			effects.burst(p.global_position, Look.GOLD, 12, 2.2, 2.0)
+			await _wait(0.12)
+		"transform":
+			await _show_change(e.id, "%s rises.", "transform", Look.FACTIONS[p.info.faction].color)
+		"promote":
+			await _show_change(e.id, "%s is crowned.", "transform", Look.GOLD)
+		"evolve":
+			await _show_change(e.id, "%s evolves.", "mech", Color("53f0ff"))
+		"egg":
+			await _show_change(e.id, "%s: guard it until it hatches.", "transform", Color("ff8a2b"))
+		"hatch":
+			camera.shake(0.9)
+			await _show_change(e.id, "%s hatches!", "roar", Color("ff8a2b"))
+		"reshape":
+			_rebuild(e.id)
+		"part_lost":
+			ui.say("The MegaMech loses its %s part." % e.role, p.info.side)
+			Sound.play("mech", 1.4)
+			effects.burst(p.chest(), Color("53f0ff"), 30, 6.0)
+			camera.shake(0.5)
+			_rebuild(e.id)
+			await _wait(0.2)
+		"disassemble":
+			await _show_change(e.id, "The MegaMech falls apart. The %s climbs out.", "death", Color("53f0ff"))
+		"assemble":
+			for id in e.absorbed:
+				if pieces.has(id):
+					pieces[id].fly_into(p.chest() + Vector3(0, 1, 0))
+					pieces.erase(id)
+			await _wait(0.4)
+			camera.shake(0.7)
+			await _show_change(e.id, "%s assembled!", "mech", Color("53f0ff"))
+		"join":
+			for id in e.absorbed:
+				if pieces.has(id):
+					pieces[id].queue_free()
+					pieces.erase(id)
+			_rebuild(e.id)
+			p.swell()
+			Sound.play("infect", 0.8)
+			await _wait(0.1)
+		"spawn":
+			if state.units.has(e.id):
+				p = _new_piece(state.units[e.id])
+				Sound.play("spawn")
+				effects.burst(p.global_position, Look.FACTIONS[p.info.faction].color, 12, 2.5)
+				await p.grow_in()
+		"scrap":
+			board.set_scrap(e.to, e.n)
+		"scrap_taken":
+			Sound.play("buff", 1.3)
+			effects.burst(p.global_position, Color("53f0ff"), 10, 2.0, 2.0)
+			ui.overlay.float_text(p.head(), "+%d Scrap" % e.n, Color("53f0ff"), 28)
+		"land":
+			await _show_land(e)
+		"tier":
+			ui.say("Iron technology reaches tier %d." % e.tier, e.side)
+			ui.toast(["", "Tier 1: every Iron hero has +1 HP", "Tier 2: Iron abilities are stronger by 1", "Tier 3: every Iron hero deals +1 damage"][e.tier])
+			Sound.play("tier")
+			for q: ChessPiece in pieces.values():
+				if q.info.side == e.side and q.info.form == "hero":
+					effects.ring(q.global_position + Vector3(0, 0.2, 0), Color("8fe4ff"))
+			await _wait(0.3)
+		"draw":
+			if e.side == viewer:
+				Sound.play("draw")
+		"burn":
+			if e.side == viewer:
+				ui.toast("Your hand is full. %s is discarded." % GameData.cards[e.card].name)
+		"skill":
+			await _show_skill(p, e)
+		"card":
+			await _show_card(p, e)
+
+func _show_turn(side: int) -> void:
+	_sync()
+	if not is_computer(side):
+		var swap := viewer != side
+		viewer = side
+		if swap or (not is_computer(0) and not is_computer(1)):
+			ui.raise_curtain(side)
+			if not Session.instant:
+				await ui.curtain_closed
+			camera.look_from(side)
+			_sync()
+	Sound.play("turn")
+	ui.say("Turn %d, %s." % [state.turn_number, Look.SIDE_NAME[side]], side)
+	ui.announce("%s to move" % Look.SIDE_NAME[side] if is_computer(side) else "Your turn", side)
+	await _wait(0.45)
+
+func _show_change(id: int, text: String, sound: String, color: Color) -> void:
+	var p := pieces[id] as ChessPiece
+	Sound.play(sound)
+	effects.burst(p.chest(), color, 34, 5.0)
+	effects.ring(p.global_position + Vector3(0, 0.15, 0), color, 2.2)
+	await _wait(0.12)
+	_rebuild(id)
+	p.swell()
+	ui.say(text % p.info.title() if "%s" in text else text, p.info.side)
+	await _wait(0.45)
+
+func _show_attack(p: ChessPiece, e: Dictionary) -> void:
+	var at := Board.world(e.to) + Vector3(0, 1.0, 0)
+	var names: Array = e.targets.map(func(id): return _name_of(id))
+	ui.say("%s attacks %s." % [_name_of(e.id), " and ".join(names) if names.size() < 3 else "%d enemies" % names.size()], p.info.side)
+	board.mark("last", [p.info.pos, e.to])
+	if e.ranged:
+		Sound.play("shoot")
+		p.recoil(at - p.chest())
+		await effects.shoot(p.chest(), at, ATTACK_COLOR.get(p.info.faction, Color.WHITE), 0.35, 0.2)
 	else:
-		P2Board.add_child(square_instance)
-	#set variable
-	square_instance.global_position = spawn_position
-	square_instance.board_type = board_type
-	square_instance.set_board_position(x_position, y_position)
-	#update square monitor
-	var key_pos = Vector2(x_position, y_position)
-	squares[key_pos] = {
-		'piece_name': null
-	}
+		_lunged = e.id
+		await p.lunge(at)
 
+func _show_damage(p: ChessPiece, e: Dictionary) -> void:
+	if not _volley.is_empty() and pieces.has(_volley.id):
+		Sound.play("shoot", 1.2)
+		await effects.shoot(pieces[_volley.id].head(), p.chest(), _volley.color, 1.4, 0.12)
+	if p.info.armor > 0:
+		p.info.armor = maxi(0, p.info.armor - e.n)
+	elif p.info.form != "megamech":
+		p.info.hp = maxi(0, p.info.hp - e.n)
+	Sound.play("hit")
+	effects.burst(p.chest(), Color("ffb08a"), 12, 4.0)
+	ui.overlay.float_text(p.head(), "-%d" % e.n, Look.BAD, 40)
+	p.shake()
+	if e.n >= 3:
+		camera.shake(0.35)
+	await _wait(0.2)
 
-func _ready():
-	for x in range(8):
-		for y in range(8):
-			spawn_square(x, y, 1 if y <=4 else 0, "Original")
-		#for y in [0,1,6,7]:
-			#spawn_hero(x, y, PLACEHOLDER_PIECE_SCENE, "placeholder_"+str(x)+"_"+str(y), "Placeholder_faction", "Placeholder_base", "Placeholder_role", y < 4)
-	spawn_hero(0, 0, PLACEHOLDER_PIECE_SCENE, "placeholder_"+str(0)+"_"+str(0), "Placeholder_faction", "Placeholder_base", "Placeholder_role", 0 < 4)
-	print(squares)
+func _show_land(e: Dictionary) -> void:
+	Sound.play("land")
+	ui.say("%s shapes the land: %s." % [Look.SIDE_NAME[e.side], state.players[e.side].faction], e.side)
+	var grew: bool = not board.squares.has(e.cells[0])
+	for i in e.cells.size():
+		var c: Vector2i = e.cells[i]
+		var q := board.set_tile(c, state.tiles[c])
+		if not Session.instant:
+			var t := q.create_tween()
+			var rest := q.position.y
+			q.position.y = rest - (9.0 if grew else 0.8)
+			t.tween_property(q, "position:y", rest, 0.7 if grew else 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			if i % 8 == 7:
+				await _wait(0.05)
+	board.add_landmarks(state.players[e.side].faction, e.cells)
+	if grew:
+		camera.frame(board.bounds())
+	await _wait(0.5)
 
+func _show_skill(p: ChessPiece, e: Dictionary) -> void:
+	var color: Color = SKILL_COLOR[e.skill]
+	var at := Board.world(e.to) + Vector3(0, 1.0, 0)
+	ui.say("%s uses %s." % [_name_of(e.id), GameData.skills[e.skill].name], p.info.side)
+	ui.overlay.float_text(p.head(), GameData.skills[e.skill].name, color.lightened(0.3), 28)
+	match e.skill:
+		"railgun":
+			Sound.play("beam")
+			p.recoil(at - p.chest())
+			effects.beam(p.chest(), at + (at - p.chest()).normalized() * 1.5, color)
+			await _wait(0.2)
+		"flame_line", "fire_breath":
+			Sound.play("roar" if e.skill == "fire_breath" else "beam", 1.2)
+			var way := (at - p.chest()).normalized()
+			var reach := 2.0 * float(GameData.skills[e.skill].range)
+			effects.beam(p.chest(), p.chest() + way * reach, color, 0.3)
+			for i in 4:
+				effects.burst(p.chest() + way * reach * (i + 1) / 4.0, color, 12, 3.0)
+				await _wait(0.05)
+		"missiles":
+			_volley = {"id": e.id, "color": color}
+			await _wait(0.15)
+		"spore_burst", "triage", "blessing":
+			Sound.play({"spore_burst": "infect", "triage": "heal", "blessing": "buff"}[e.skill])
+			await effects.shoot(p.head(), at, color, 1.2)
+			effects.ring(at - Vector3(0, 0.8, 0), color, 3.0 if e.skill == "spore_burst" else 1.4)
+		"devour", "dragon_fist":
+			Sound.play("roar", 1.5 if e.skill == "devour" else 1.1)
+			_lunged = e.id
+			await p.lunge(at)
+		"rocket_dash":
+			effects.burst(p.global_position, color, 20, 3.0)
+			await _wait(0.1)
+		"magnet":
+			Sound.play("beam", 0.7)
+			effects.beam(p.chest(), at, color, 0.18)
+			await _wait(0.2)
+		"claw_sweep", "roar":
+			Sound.play("roar")
+			effects.ring(p.global_position + Vector3(0, 0.4, 0), color, 3.2)
+			camera.shake(0.3)
+			await _wait(0.2)
+		"assemble", "reconnect":
+			Sound.play("mech")
+		_:
+			Sound.play("buff")
+			effects.burst(p.global_position, color, 16, 2.4, 2.4)
+			effects.ring(p.global_position + Vector3(0, 0.2, 0), color)
+			await _wait(0.15)
 
-func _on_node_2d_test_button_press() -> void:
-	end_turn()
-	pass # Replace with function body.
+func _show_card(p: ChessPiece, e: Dictionary) -> void:
+	var d: Dictionary = GameData.cards[e.card]
+	var secret: bool = d.type == "Trap"
+	Sound.play("card")
+	if not secret:
+		var on := " on %s" % _name_of(e.id) if p != null else ""
+		ui.say("%s plays %s%s." % [Look.SIDE_NAME[e.side], d.name, on], e.side)
+	if e.side != viewer or is_computer(e.side):
+		await ui.show_card(e.card, state.players[e.side].faction, secret)
+	if e.card == "wyrmfire":
+		Sound.play("roar", 1.2)
+		effects.beam(p.chest() + Vector3(0, 9, 0), p.global_position, Color("ff8a2b"), 0.5)
+		await _wait(0.12)
+
+# --- Mouse and keys ------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if ui.is_blocking():
+		return
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			click_cell(cell_under(event.position))
+		elif event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed and not camera.was_dragged():
+			cancel()
+	elif event.is_action_pressed("end_turn"):
+		end_turn()
+
+func _process(_delta: float) -> void:
+	var c := Vector2i(999, 999)
+	if get_viewport().gui_get_hovered_control() == null and not ui.is_blocking():
+		c = cell_under(get_viewport().get_mouse_position())
+	if c == _hover_cell:
+		return
+	_hover_cell = c
+	var on: bool = board.squares.has(c)
+	_hover.visible = on
+	_hover.is_glow = on and _choices.has(c)
+	if on:
+		_hover.position = Board.world(c)
+	ui.hover(state.unit_at(c) if on else null, _choices.get(c, {}))
+
+## The square meant by a point on the screen. Tall pieces hide squares behind them, so
+## a square that can be chosen wins over one that cannot.
+func cell_under(at: Vector2) -> Vector2i:
+	var from := camera.camera.project_ray_origin(at)
+	var way := camera.camera.project_ray_normal(at)
+	var floor_cell := Vector2i(999, 999)
+	if way.y < -0.001:
+		floor_cell = Board.cell_at(from + way * ((2.0 - from.y) / way.y))
+	var nearest := INF
+	var body_cell := Vector2i(999, 999)
+	for p: ChessPiece in pieces.values():
+		var hit: Variant = p.touched_by(from, way)
+		if hit != null and from.distance_to(hit) < nearest:
+			nearest = from.distance_to(hit)
+			body_cell = p.cell_near(hit)
+	if body_cell == Vector2i(999, 999):
+		return floor_cell
+	if _choices.has(floor_cell) and not _choices.has(body_cell):
+		return floor_cell
+	return body_cell

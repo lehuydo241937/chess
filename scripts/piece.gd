@@ -1,187 +1,288 @@
+## Shows one unit. It keeps its own copy of the unit's data (`info`), which the match
+## scene updates as each event is played back, so numbers change when the hit lands.
 class_name ChessPiece
 extends Node3D
 
-@export_group("Base Info")
-@export var piece_name: String
-@export_enum("Placeholder_faction", "Iron Sovereignty", "Eldritch Pact", "Dragon Soul", "Aether-Mech") var faction: String = "Placeholder_faction"
-@export_enum("Placeholder_base", "Pawn", "Rook", "Knight", "Bishop", "Queen", "King") var base_piece: String = "Placeholder_base"
-@export_enum("Placeholder_role", "Supporter", "Archer", "Fighter", "Tanker") var role: String = "Placeholder_role"
+const DIR := "res://scr/model/character/"
+const TEAM := [Color("e6dcc6"), Color("4a4b5a")]
+const RING := [Color("38b6ff"), Color("ff5a26")]
 
-@export_group("Stats")
-# Định nghĩa Setter cho stage: Mỗi khi gán piece.stage = "Selected", hàm này sẽ tự động chạy
-@export_enum("Idle", "Attack", "Activate Skill", "Activate Item", "Negatively Affected", "Positively Affected") var stage: String = "Idle":
-	set(value):
-		var old_stage = stage
-		stage = value
-		_on_stage_changed(old_stage, value)
+static var _materials := {}
+## Mesh -> TriangleMesh, for picking with the mouse.
+static var _shapes := {}
 
-@export var max_hp: int = 10
-@export var is_white_side: bool = true
-@export var is_hovered: bool = false
-@export var is_selected: bool = false
+var info: UnitState
+var height := 2.0
+var selected := false
+var _look := ""
+var _body := Node3D.new()
+var _spin: Array[Node3D] = []
+var _bright := true
+var _time := randf() * 6.0
 
-@onready var name_label: Label3D = $Label3D
-@onready var placeholder_selected_effect = $Sprite3D
-var current_hp: int
-var board_position: Vector2i
-var status: Dictionary = {} 
-var config: Dictionary = {}
+func _init() -> void:
+	add_child(_body)
 
-signal selected(piece: ChessPiece)
-signal unselected(piece: ChessPiece)
+func _process(delta: float) -> void:
+	_time += delta
+	_body.position.y = 0.10 + 0.07 * sin(_time * 4.0) if selected else move_toward(_body.position.y, 0.0, delta)
+	for n in _spin:
+		n.rotation.y += delta * 1.4
 
-func _ready() -> void:
-	current_hp = max_hp
-	_update_config()
-	_setup_visuals()
+## Takes over the unit's data and rebuilds the model if it looks different now.
+func show_unit(u: UnitState, dragon_eye := false) -> void:
+	info = u.copy()
+	var parts: Array = info.parts.map(func(p): return p.role)
+	var wings := dragon_eye and info.form == "hero" and info.faction == "Dragon Soul"
+	var look := str([info.form, info.faction, info.base, info.role, info.side, info.offsets, parts, info.evolved, wings])
+	if look != _look:
+		_look = look
+		_build(wings)
 
-func _setup_visuals() -> void:
-	placeholder_selected_effect.visible = is_selected
-	pass
+func place(c: Vector2i) -> void:
+	position = Board.world(c)
 
-func _update_label() -> void:
-	if is_instance_valid(name_label):
-		var piece_label = piece_name + "\nHp: " + str(current_hp) + "\nHovered: " + str(is_hovered) + "\nSelected: " + str(is_selected)
-		for key in status:
-			piece_label += "\n" + key + ": " + str(status[key])
-		name_label.text = piece_label
+## Point above the unit's head, for bars and floating text.
+func head() -> Vector3:
+	return global_position + middle() + Vector3(0, height + 0.25, 0)
 
-func _update_config() -> void:
-	var file = FileAccess.open('res://scripts/piece_config.json', FileAccess.READ)
-	var json_string = file.get_as_text()
-	file.close() # Đóng file ngay sau khi đọc xong để giải phóng bộ nhớ
-	var json = JSON.new()
-	var error = json.parse(json_string)
-	var piece_config = json.data
-	config = piece_config[faction][base_piece][role]
+func chest() -> Vector3:
+	return global_position + middle() + Vector3(0, height * 0.55, 0)
 
-#return config
-func get_config() -> Dictionary:
-	return config
+## From the anchor square to the middle of the whole body.
+func middle() -> Vector3:
+	var sum := Vector3.ZERO
+	for o in info.offsets:
+		sum += Vector3(-2 * o.x, 0, 2 * o.y)
+	return sum / info.offsets.size()
 
-#return piece's position on the board
-func get_board_position() -> Vector2i:
-	return board_position 
+## Where a ray touches the model itself, or null if it passes by.
+func touched_by(from: Vector3, way: Vector3) -> Variant:
+	var best: Variant = null
+	for mesh: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
+		if mesh.is_queued_for_deletion() or not mesh.mesh is ArrayMesh:
+			continue
+		var back := mesh.global_transform.affine_inverse()
+		if mesh.get_aabb().grow(0.05).intersects_ray(back * from, (back.basis * way).normalized()) == null:
+			continue
+		if not _shapes.has(mesh.mesh):
+			_shapes[mesh.mesh] = mesh.mesh.generate_triangle_mesh()
+		var hit: Dictionary = _shapes[mesh.mesh].intersect_ray(back * from, (back.basis * way).normalized())
+		if hit.is_empty():
+			continue
+		var at: Vector3 = mesh.global_transform * hit.position
+		if best == null or from.distance_to(at) < from.distance_to(best):
+			best = at
+	return best
 
-#return list of position on the board that is occupied by piece
-func get_occupied_area(stand_point: Vector2i=self.get_board_position()) ->  Array:
-	var occupied_area = []
-	if config.size()==0:
-		_update_config()
-	for move_lst in config['occupy']:
-		occupied_area.append(Vector2(stand_point.x + move_lst[0] , stand_point.y + move_lst[1]))
-	return occupied_area
+## The unit's own square closest to a point on its body.
+func cell_near(at: Vector3) -> Vector2i:
+	var best: Vector2i = info.pos
+	for o in info.offsets:
+		var c: Vector2i = info.pos + o
+		if Board.world(c).distance_squared_to(at) < Board.world(best).distance_squared_to(at):
+			best = c
+	return best
 
-# Hàm được gọi khi thay đổi stage của quân cờ
-func _on_stage_changed(old_stage: String, new_stage: String) -> void:
-	# Tránh xử lý thừa nếu gán trùng trạng thái cũ
-	if old_stage == new_stage: 
+## The ring in the plinth goes dark once the piece has nothing left to do.
+func set_ready(on: bool) -> void:
+	if on != _bright:
+		_bright = on
+		_paint()
+
+func _build(wings: bool) -> void:
+	for c in _body.get_children():
+		c.queue_free()
+	_spin.clear()
+	height = 0.0
+	match info.form:
+		"normal", "thrall":
+			_add("normal/%s.glb" % info.base.to_lower())
+			if info.form == "thrall":
+				_add("special/infection.glb")
+		"hero":
+			_add(info.config().model.trim_prefix(DIR))
+			if wings:
+				var w := _add("special/dragon_wings.glb")
+				w.position += w.basis.z * -0.18 + Vector3(0, 1.15, 0)
+			if info.evolved:
+				_add_halo()
+		"helling":
+			for o in info.offsets:
+				_add("special/helling.glb", Vector3(-2 * o.x, 0, 2 * o.y))
+		"megamech":
+			var mid := middle()
+			_add("special/mech_core.glb", mid)
+			for part in info.parts:
+				var o: Vector2i = info.offsets[GameState.PART_ORDER.find(part.role)]
+				var at := Vector3(-2 * o.x, 0, 2 * o.y)
+				var leg := _add("special/mech_%s.glb" % part.role.to_lower(), at)
+				leg.rotation.y = atan2(at.x - mid.x, at.z - mid.z)
+		_:
+			_add("special/%s.glb" % info.form)
+	_paint()
+
+func _add(file: String, at := Vector3.ZERO) -> Node3D:
+	var m: Node3D = load(DIR + file).instantiate()
+	m.position = at
+	m.rotation.y = 0.0 if info.side == 0 else PI
+	_body.add_child(m)
+	for mesh: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+		var box := mesh.get_aabb()
+		height = maxf(height, box.position.y + box.size.y)
+	return m
+
+func _add_halo() -> void:
+	var ring := MeshInstance3D.new()
+	var t := TorusMesh.new()
+	t.inner_radius = 0.80
+	t.outer_radius = 0.88
+	t.rings = 8
+	t.ring_segments = 4
+	ring.mesh = t
+	ring.material_override = _glow(Color("53f0ff"), 2.2)
+	ring.position.y = 0.75
+	_body.add_child(ring)
+	_spin.append(ring)
+
+func _paint() -> void:
+	for mesh: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
+		if mesh.is_queued_for_deletion() or mesh.mesh == null:
+			continue
+		for i in mesh.mesh.get_surface_count():
+			var mat := mesh.mesh.surface_get_material(i)
+			if mat == null:
+				continue
+			if mat.resource_name.begins_with("Team"):
+				mesh.set_surface_override_material(i, _team(info.side))
+			elif mat.resource_name.begins_with("Ring"):
+				mesh.set_surface_override_material(i, _glow(RING[info.side], 1.7 if _bright else 0.12))
+
+static func _team(side: int) -> Material:
+	var key := "team%d" % side
+	if not _materials.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = TEAM[side]
+		m.roughness = 0.45 if side == 0 else 0.32
+		m.metallic = 0.0 if side == 0 else 0.25
+		m.rim_enabled = true
+		m.rim = 0.25 if side == 0 else 0.7
+		_materials[key] = m
+	return _materials[key]
+
+static func _glow(color: Color, power: float) -> Material:
+	var key := "glow%s%s" % [color.to_html(), power]
+	if not _materials.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = color.darkened(0.3)
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = power
+		_materials[key] = m
+	return _materials[key]
+
+# --- Animations. All of them can be awaited and are skipped in instant mode. ---
+
+func _tween() -> Tween:
+	var t := create_tween()
+	t.set_speed_scale(Session.speed)
+	return t
+
+func walk_to(c: Vector2i, how := "move") -> void:
+	var to := Board.world(c)
+	if Session.instant:
+		position = to
 		return
-		
-	match new_stage:
-		"Idle":
-			# Reset quân cờ về trạng thái bình thường
-			# Ví dụ: Giảm độ sáng material, tắt hiệu ứng viền hào quang (glow)
-			print(piece_name, " trở lại Idle.")
-			pass
-		"Attack":
-			# Kích hoạt animation tấn công của Sprite 2.5D
-			# Sau khi kết thúc animation, thường ta sẽ tự động đưa stage về lại "Idle"
-			print(piece_name, " tấn công")
-			
-		"Activate Skill":
-			# Bật các hiệu ứng hạt (Particles) đặc trưng của Tộc (ví dụ: nổ nấm độc Eldritch, Mech xả khói)
-			print(piece_name, " sử dụng kỹ năng")
-			pass
-			
-		"Activate Item":
-			print(piece_name, " sử dụng vật phẩm")
-			pass
+	var from := position
+	var far := from.distance_to(to)
+	var hop := 0.25 + minf(far, 8.0) * 0.09
+	if info.base == "Knight" and info.form in ["normal", "hero"]:
+		hop = 1.7
+	if how == "dash":
+		hop = 0.15
+	var time := 0.14 + minf(far, 14.0) * (0.022 if how == "dash" else 0.034)
+	var t := _tween()
+	t.tween_method(func(k: float): position = from.lerp(to, k) + Vector3(0, sin(k * PI) * hop, 0), 0.0, 1.0, time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await t.finished
+	position = to
 
-		"Negatively Affected":
-			# Khi dính debuff (Độc, giảm giáp) -> Có thể đổi shader sang màu tím độc hoặc đỏ rực
-			print(piece_name, " dính debuff")
-			pass
-			
-		"Positively Affected":
-			# Khi được buff (Stim Mania, Giáp Mech) -> Hiển thị hiệu ứng ánh sáng xanh lá/vàng
-			print(piece_name, " được buff")
-			pass
+func warp_to(c: Vector2i) -> void:
+	if not Session.instant:
+		var t := _tween()
+		t.tween_property(self, "scale", Vector3(0.05, 1.6, 0.05), 0.16)
+		await t.finished
+	place(c)
+	if not Session.instant:
+		var t := _tween()
+		t.tween_property(self, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		await t.finished
 
-# Hàm được gọi để thay đổi stage của quân cờ
-func change_stage(new_stage: String) -> void:
-	stage = new_stage
+## Jumps at the target; the match scene plays the hit when this returns.
+func lunge(at: Vector3) -> void:
+	if Session.instant:
+		return
+	var home := position
+	var way := at - (global_position + middle())
+	way.y = 0
+	var reach := maxf(way.length() - 1.1, 0.35)
+	var t := _tween()
+	t.tween_property(self, "position", home - way.normalized() * 0.25, 0.09)
+	t.tween_property(self, "position", home + way.normalized() * reach + Vector3(0, 0.35, 0), 0.10 + reach * 0.018).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	await t.finished
 
-# Thay đổi giá trị HP của quân cờ 
-# chế độ is_change = false là thay bằng amount
-#        is_change = true là cộng thêm amount
-func set_hp(amount: int, is_change: bool = false) -> void:
-	var modifier = 1 if is_change else 0
-	current_hp = (current_hp * modifier) + amount
-	current_hp = clampi(current_hp, 0, max_hp)
-	if current_hp <= 0:
-		die()
+func return_to(c: Vector2i) -> void:
+	if Session.instant or not is_inside_tree():
+		return
+	var t := _tween()
+	t.tween_property(self, "position", Board.world(c), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await t.finished
 
-func set_max_hp(amount: int, is_change: bool = false) -> void:
-	if is_change:
-		max_hp += amount
-		set_hp(amount, true) 
-	else:
-		if amount > 0:
-			max_hp = amount
-			var new_current_hp = mini(current_hp, max_hp)
-			set_hp(new_current_hp, false)
-		elif amount == 0:
-			max_hp = 0
-			set_hp(0, false)
+func recoil(away: Vector3) -> void:
+	if Session.instant:
+		return
+	away.y = 0
+	var t := _tween()
+	t.tween_property(self, "position", position - away.normalized() * 0.22, 0.05)
+	t.tween_property(self, "position", position, 0.16)
 
-func set_board_position(square: Square) -> void:
-	board_position = Vector2i(square.x_position, square.y_position)
-	self.global_position = square.get_location()
+func shake() -> void:
+	if Session.instant:
+		return
+	var t := _tween()
+	for i in 4:
+		t.tween_property(_body, "position", Vector3(randf_range(-0.13, 0.13), 0, randf_range(-0.13, 0.13)), 0.035)
+	t.tween_property(_body, "position", Vector3.ZERO, 0.04)
 
-func set_selected(input):
-	is_selected = input
+func grow_in() -> void:
+	if Session.instant:
+		return
+	scale = Vector3.ONE * 0.05
+	var t := _tween()
+	t.tween_property(self, "scale", Vector3.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await t.finished
 
-func set_status(status_name: String, amount: int, is_change: bool = false) -> void:
-	if not status.has(status_name):
-		status[status_name] = 0
-		
-	var modifier = 1 if is_change else 0
-	status[status_name] = (status[status_name] * modifier) + amount
-	
-	if status[status_name] <= 0:
-		status.erase(status_name)
+func swell() -> void:
+	if Session.instant:
+		return
+	var t := _tween()
+	t.tween_property(self, "scale", Vector3(1.18, 0.86, 1.18), 0.09)
+	t.tween_property(self, "scale", Vector3.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+## Falls over and sinks, then removes itself.
 func die() -> void:
+	if not Session.instant:
+		var t := _tween().set_parallel()
+		t.tween_property(self, "rotation:x", (0.9 if info.side == 0 else -0.9), 0.32).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		t.tween_property(self, "scale", Vector3.ONE * 0.05, 0.22).set_delay(0.2)
+		await t.finished
 	queue_free()
 
-func _process(_delta):
-	_update_label()
-
-
-func _on_area_3d_mouse_entered() -> void:
-	is_hovered = true
-
-func _on_area_3d_mouse_exited() -> void:
-	is_hovered = false
-
-func _on_area_3d_input_event(camera: Node, event: InputEvent, event_position: Vector3, normal: Vector3, shape_idx: int) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			print(piece_name, " đang được chọn.")
-			emit_signal("selected", self)
-			is_selected = true
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			print(piece_name, " được bỏ chọn.")
-			emit_signal("unselected", self)
-			is_selected = false
-
-			#
-#func _unhandled_input(event: InputEvent) -> void:
-	#if is_selected:
-		#if event is InputEventMouseButton and event.pressed:
-			#if event.button_index == MOUSE_BUTTON_LEFT:
-				#is_selected = false
-				#print(piece_name, " đã bị bỏ chọn vì click ra ngoài.")
-				#emit_signal("unselected", self)
-# nên xử lý cái này ở world
+func fly_into(at: Vector3) -> void:
+	if not Session.instant:
+		var from := global_position
+		var t := _tween()
+		t.tween_method(func(k: float):
+			global_position = from.lerp(at, k) + Vector3(0, sin(k * PI) * 1.8, 0)
+			scale = Vector3.ONE * (1.0 - 0.8 * k), 0.0, 1.0, 0.38)
+		await t.finished
+	queue_free()

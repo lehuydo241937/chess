@@ -92,3 +92,21 @@ func test_a_defended_piece_worries_it_less_than_a_lone_one() -> void:
 	guarded.add_piece(0, "Pawn", sq("c3"))
 	var pawn_value := ComputerPlayer.worth(guarded, guarded.unit_at(sq("c3")))
 	yes(ComputerPlayer.score(guarded, 0) - pawn_value > ComputerPlayer.score(lone, 0) + 0.3, "cover counts")
+
+func test_does_not_kill_a_virus_host_with_its_queen_if_a_pawn_can() -> void:
+	var s := duel(IRON, ELD)
+	s.players[0].ap = 1
+	s.players[0].mana = 0
+	var queen := s.add_piece(0, "Queen", sq("d1"))
+	s.add_piece(0, "Pawn", sq("c4"))
+	s.add_hero(1, "Pawn", "Fighter", sq("d5")).hp = 1
+	play_turn(s, 1)
+	eq(queen.infection, 0, "queen stays clean")
+	yes(s.unit_at(sq("d5")) != null and s.unit_at(sq("d5")).base == "Pawn", "the pawn did it")
+
+func test_a_badly_infected_queen_is_worth_much_less() -> void:
+	var s := duel(IRON, ELD)
+	var queen := s.add_piece(0, "Queen", sq("d1"))
+	var clean := ComputerPlayer.worth(s, queen)
+	queen.infection = 2
+	yes(clean - ComputerPlayer.worth(s, queen) > 4.0, "one more and it belongs to the enemy")

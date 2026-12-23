@@ -3,6 +3,9 @@
 extends SceneTree
 
 func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
 	var filter := ""
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
@@ -17,7 +20,7 @@ func _initialize() -> void:
 			if not m.name.begins_with("test_"):
 				continue
 			var t = script.new()
-			t.call(m.name)
+			await t.call(m.name)
 			if t.failures.is_empty() and t.checks > 0:
 				passed += 1
 			else:

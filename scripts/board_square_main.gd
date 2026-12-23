@@ -1,227 +1,90 @@
-#class_name Square
-#extends Node3D
-#
-#signal movable_selected(square_node: Node)
-#
-#@export_group("Square Config")
-#@export var x_position: int = 0
-#@export var y_position: int = 0
-#
-#@export_enum("Original", "Sovereignty", "Eldritch", "Dragon", "Aether") var board_type: String = "Original":
-	#set(value):
-		#board_type = value
-		#if is_inside_tree():
-			#_update_visuals()
-#
-#@export_enum("Idle", "Movable") var square_stage: String = "Idle":
-	#set(value):
-		#square_stage = value
-		#if is_inside_tree():
-			#_update_visuals()
-#
-#@onready var cube_mesh: MeshInstance3D = $Cube
-#@onready var text_label = $Label3D
-#@onready var detection_area: Area3D = $Area3D 
-#
-#var is_hovered = false
-#
-#
-#const MAT_BLACK = preload("res://scr/material/black.tres")
-#const MAT_WHITE = preload("res://scr/material/white.tres") 
-#
-#func _ready() -> void:
-	#_update_visuals()
-	#_setup_mouse_signals()
-#
-## Kết nối các tín hiệu chuột từ Area3D vào script
-#func _setup_mouse_signals() -> void:
-	#if detection_area:
-		#detection_area.input_ray_pickable = true
-		#
-		## Kết nối sự kiện di chuột vào / ra
-		#detection_area.mouse_entered.connect(_on_mouse_entered)
-		#detection_area.mouse_exited.connect(_on_mouse_exited)
-		## Kết nối sự kiện click chuột
-		#detection_area.input_event.connect(_on_area_3d_input_event)
-#
-#func _update_visuals() -> void:
-	#if not cube_mesh: return
-#
-	#match board_type:
-		#"Original":
-			#if (x_position + y_position) % 2 == 0:
-				#cube_mesh.set_surface_override_material(0, MAT_BLACK)
-			#else:
-				#cube_mesh.set_surface_override_material(0, MAT_WHITE)
-		#"Eldritch":
-			#pass
-		#"Sovereignty":
-			#pass
-			#
-	## Cập nhật hiển thị dựa theo stage của ô cờ
-	#match square_stage:
-		#"Idle":
-			#text_label.text = 'A'
-		#"Movable":
-			#text_label.text = 'MOVABLE'
-		#
-#func get_location():
-	#return Vector3(self.global_position.x, 2, self.global_position.z)
-#
-#func set_board_position(x, y):
-	#x_position = x
-	#y_position = y
-	#_update_visuals()
-#
-## --- CÁC HÀM XỬ LÝ SỰ KIỆN CHUỘT ---
-#func _on_mouse_entered() -> void:
-	#if square_stage == 'Movable':
-		#print('Ô cờ thấy chuột')
-	#is_hovered = true
-#
-#func _on_mouse_exited() -> void:
-	#if square_stage == 'Movable':
-		#print('Ô cờ thấy chuột rời')
-	#is_hovered = false
-#
-#
-## 3. Khi có tương tác click chuột trong vùng Area3D của ô cờ
-#func _on_area_3d_input_event(camera: Node, event: InputEvent, event_position: Vector3, normal: Vector3, shape_idx: int) -> void:
-	#if event.is_pressed():
-		#if event.button_index == 1:
-			#print("Click chuột phải vào ô cờ: (", x_position, ", ", y_position, ")")
-			#movable_selected.emit(self)
-			#get_viewport().set_input_as_handled()
-
-
-
-
-
-
-
-
-
-
-
-
+## One square of the board: the land tile, its light or dark top, and the glow on it.
 class_name Square
 extends Node3D
 
-signal movable_selected(square_node: Node)
+const TILES := {"": "tile_plain", "Iron Sovereignty": "tile_iron", "Eldritch Pact": "tile_eldritch", "Dragon Soul": "tile_dragon", "Aether-Mech": "tile_aether"}
+## Top colours per land: dark square, light square.
+const TOPS := {
+	"": [Color("4a5168"), Color("aba492")],
+	"Iron Sovereignty": [Color("3f4854"), Color("8e99a3")],
+	"Eldritch Pact": [Color("3a2a4a"), Color("8d7a9b")],
+	"Dragon Soul": [Color("5a2f33"), Color("bba47e")],
+	"Aether-Mech": [Color("23474c"), Color("a69375")],
+}
+const TINTS := {
+	"move": Color("6fd3ff"), "attack": Color("ff4a3d"), "skill": Color("c58bff"), "card": Color("ffd257"),
+	"select": Color("ffffff"), "last": Color("ffe9a8"), "hover": Color("ffe9a8"),
+}
+const SHAPES := {"move": 0.0, "attack": 1.0, "skill": 2.0, "card": 2.0, "select": 3.0, "last": 4.0, "hover": 5.0}
 
-@export_group("Square Config")
-@export var x_position: int = 0
-@export var y_position: int = 0
+static var _tops := {}
+static var _mark_material: ShaderMaterial
+static var _mark_mesh: PlaneMesh
 
-@export_enum("Original", "Sovereignty", "Eldritch", "Dragon", "Aether") var board_type: String = "Original":
+var cell := Vector2i.ZERO
+var board_type := ""
+var level := 0
+var mark := "":
 	set(value):
-		board_type = value
-		if is_inside_tree():
-			_update_visuals()
+		if value != mark:
+			mark = value
+			_show_mark()
 
-var is_movable: bool = false:
-	set(v): is_movable = v; _update_stage_text()
-var is_attackable: bool = false:
-	set(v): is_attackable = v; _update_stage_text()
-var is_skillable: bool = false:
-	set(v): is_skillable = v; _update_stage_text()
-var is_hovered: bool = false:
-	set(v): is_hovered = v; _update_stage_text()
+var _model: Node3D
+var _glow: MeshInstance3D
 
-@onready var cube_mesh: MeshInstance3D = $Cube
-@onready var text_label = $Label3D
-@onready var detection_area: Area3D = $Area3D 
+func set_board_position(c: Vector2i) -> void:
+	cell = c
+	position = Board.world(c) - Vector3(0, 2, 0)
 
-const MAT_BLACK = preload("res://scr/material/black.tres")
-const MAT_WHITE = preload("res://scr/material/white.tres") 
-
-func _ready() -> void:
-	_update_visuals()
-	_setup_mouse_signals()
-
-# Kết nối các tín hiệu chuột từ Area3D vào script 
-func _setup_mouse_signals() -> void:
-	if detection_area:
-		detection_area.input_ray_pickable = true
-		
-		# Kết nối sự kiện di chuột vào / ra 
-		detection_area.mouse_entered.connect(_on_mouse_entered)
-		detection_area.mouse_exited.connect(_on_mouse_exited)
-		# Kết nối sự kiện click chuột 
-		detection_area.input_event.connect(_on_area_3d_input_event)
-
-func _update_visuals() -> void:
-	if not cube_mesh: return # Đã sửa lỗi xuống dòng lỗi cú pháp của file gốc 
-
-	match board_type:
-		"Original":
-			if (x_position + y_position) % 2 == 0:
-				cube_mesh.set_surface_override_material(0, MAT_BLACK)
-			else:
-				cube_mesh.set_surface_override_material(0, MAT_WHITE)
-		"Eldritch":
-			pass
-		"Sovereignty":
-			pass
-			
-	# Kích hoạt cập nhật text label đi kèm
-	_update_stage_text()
-
-# Hàm kiểm tra xem ô cờ này hiện tại có bất kỳ tương tác nào không (Không phải Idle)
-func is_active_action_square() -> bool:
-	return is_movable or is_attackable or is_skillable
-
-# Hàm tiện ích giúp MatchMonitor reset nhanh trạng thái ô cờ về ban đầu
-func reset_to_idle() -> void:
-	is_movable = false
-	is_attackable = false
-	is_skillable = false
-
-# --- HÀM MỚI: Xử lý hiển thị kết hợp chữ cho đa trạng thái ---
-func _update_stage_text() -> void:
-	if not is_instance_valid(text_label): return
-	
-	if is_hovered:
-		text_label.text = "HOVERED"
+func set_land(env: String, land_level: int) -> void:
+	if _model != null and env == board_type and land_level == level:
 		return
-		
-	var stages: Array[String] = []
-	if is_movable: stages.append("Movable")
-	if is_attackable: stages.append("Attackable")
-	if is_skillable: stages.append("Skillable")
-	
-	if stages.is_empty():
-		text_label.text = 'A' # Trạng thái Idle mặc định của bạn 
-	else:
-		# Kết hợp mảng bằng dấu " & ", ví dụ: "Movable & Skillable"
-		text_label.text = " & ".join(stages)
+	board_type = env
+	level = land_level
+	if _model != null:
+		_model.queue_free()
+	var file: String = TILES[env] + ("2" if env == "Eldritch Pact" and land_level > 1 else "")
+	_model = load("res://scr/model/environment/%s.glb" % file).instantiate()
+	add_child(_model)
+	# Turn the decorations a little differently on every square.
+	_model.rotation.y = PI / 2 * posmod(cell.x * 7 + cell.y * 3, 4)
+	for m: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var mat := m.mesh.surface_get_material(i)
+			if mat != null and mat.resource_name.begins_with("TileTop"):
+				m.set_surface_override_material(i, _top_material(env, posmod(cell.x + cell.y, 2)))
 
-func get_location():
-	return Vector3(self.global_position.x, 2, self.global_position.z)
+static func _top_material(env: String, light: int) -> Material:
+	var key := [env, light]
+	if not _tops.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = TOPS[env][light]
+		mat.roughness = 0.72
+		_tops[key] = mat
+	return _tops[key]
 
-func set_board_position(x, y):
-	x_position = x
-	y_position = y
-	_update_visuals()
+func _show_mark() -> void:
+	if mark == "":
+		if _glow != null:
+			_glow.visible = false
+		return
+	if _glow == null:
+		_glow = make_glow()
+		_glow.position.y = 2.05
+		add_child(_glow)
+	_glow.visible = true
+	_glow.set_instance_shader_parameter("tint", TINTS[mark])
+	_glow.set_instance_shader_parameter("shape", SHAPES[mark])
 
-# --- CÁC HÀM XỬ LÝ SỰ KIỆN CHUỘT ---
-func _on_mouse_entered() -> void:
-	if is_active_action_square() or 1==1:
-		print('Ô cờ thấy chuột tại vị trí: (', x_position, ', ', y_position, ')')
-	is_hovered = true
-
-func _on_mouse_exited() -> void:
-	if is_active_action_square() or 1==1:
-		print('Ô cờ thấy chuột rời tại vị trí: (', x_position, ', ', y_position, ')')
-	is_hovered = false
-
-# Khi có tương tác click chuột trong vùng Area3D của ô cờ 
-func _on_area_3d_input_event(camera: Node, event: InputEvent, event_position: Vector3, normal: Vector3, shape_idx: int) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		# Sửa bug index: MOUSE_BUTTON_RIGHT là chuột phải (index = 2) 
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			# Chỉ phát tín hiệu nếu ô cờ này đang có hành động hợp lệ (Không phải Idle)
-			if is_active_action_square() or 1==1:
-				print("Click chuột phải vào ô cờ hoạt động: (", x_position, ", ", y_position, ")") 
-				movable_selected.emit(self)
-				get_viewport().set_input_as_handled()
+static func make_glow() -> MeshInstance3D:
+	if _mark_material == null:
+		_mark_material = ShaderMaterial.new()
+		_mark_material.shader = load("res://scr/shader/square_mark.gdshader")
+		_mark_mesh = PlaneMesh.new()
+		_mark_mesh.size = Vector2(1.94, 1.94)
+	var g := MeshInstance3D.new()
+	g.mesh = _mark_mesh
+	g.material_override = _mark_material
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return g

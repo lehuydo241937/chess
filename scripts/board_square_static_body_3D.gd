@@ -1,49 +1,18 @@
-extends StaticBody3D
+## The rising sparks around the square under the mouse. There is one of these and it
+## follows the pointer, instead of four emitters on every single square.
+extends Node3D
 
-@onready var particle_plate_North = $CPUParticles3D # The mesh we made in step 1
-@onready var particle_plate_South = $CPUParticles3D2 # The mesh we made in step 1
-@onready var particle_plate_East = $CPUParticles3D3 # The mesh we made in step 1
-@onready var particle_plate_West = $CPUParticles3D4 # The mesh we made in step 1
+@onready var _sides := find_children("*", "CPUParticles3D", true, false)
 
-@onready var plate_North_emit_allow = true
-@onready var plate_South_emit_allow = true
-@onready var plate_East_emit_allow = true
-@onready var plate_West_emit_allow = true
+var is_glow := false:
+	set(value):
+		is_glow = value
+		for p: CPUParticles3D in _sides:
+			p.emitting = value
 
-
-@export var glow_speed: float = 10.0
-@export var max_glow_intensity: float = 2.0
-
-var is_glow: bool = false
-var current_glow: float = 0.0
-
-func _ready():
-	# Ensure the mouse detection signals are connected
-	mouse_entered.connect(_on_mouse_entered)
-	mouse_exited.connect(_on_mouse_exited)
-
-func _on_mouse_entered():
-	is_glow = true
-
-func _on_mouse_exited():
-	is_glow = false
-
-func _process(delta):
-	particle_plate_North.emitting = is_glow && plate_North_emit_allow
-	particle_plate_South.emitting = is_glow && plate_South_emit_allow
-	particle_plate_East.emitting = is_glow && plate_East_emit_allow
-	particle_plate_West.emitting = is_glow && plate_West_emit_allow
-	
-	
-	
-	## Smoothly transition the glow up or down
-	#var target = max_glow_intensity if is_glow else 0.0
-	#current_glow = lerp(current_glow, target, delta * glow_speed)
-	#
-	## Apply to the material
-	#var mat = glow_plate.get_active_material(0)
-	#if mat:
-		## Adjust transparency and emission energy
-		#mat.albedo_color.a = clamp(current_glow / max_glow_intensity, 0, 0.5)
-		#mat.emission_energy_multiplier = current_glow
-	
+func _ready() -> void:
+	var frame := Square.make_glow()
+	frame.position.y = 0.06
+	frame.set_instance_shader_parameter("tint", Square.TINTS.hover)
+	frame.set_instance_shader_parameter("shape", Square.SHAPES.hover)
+	add_child(frame)

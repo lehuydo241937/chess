@@ -4,9 +4,8 @@ extends TestCase
 func test_scholar_research_raises_the_tier_and_hero_hp() -> void:
 	var s := duel()
 	var b := s.add_hero(0, "Bishop", "Supporter", sq("c3"))
-	s.players[0].research = 1
 	yes(use(s, b, "research"), "research")
-	eq(s.players[0].tier, 1, "4 points make tier 1")
+	eq(s.players[0].tier, 1, "3 points make tier 1")
 	eq(b.hp, 4, "+1 hp")
 	no(go(s, "c3", "d4"), "research used its move")
 
@@ -108,9 +107,19 @@ func test_virus_host_infects_the_killer_and_respawns() -> void:
 			back += 1
 	eq(back, 1, "respawned")
 
+func test_one_kill_never_flips_the_killer_at_once() -> void:
+	var s := duel(IRON, ELD)
+	var pawn := s.add_piece(0, "Pawn", sq("d4"))
+	s.add_hero(1, "Pawn", "Fighter", sq("e5")).hp = 1
+	go(s, "d4", "e5")
+	eq(pawn.side, 0, "still White's")
+	eq(pawn.infection, 2, "but nearly gone")
+
 func test_enough_infection_flips_a_piece_into_a_thrall() -> void:
 	var s := duel(ELD)
 	var r := s.add_piece(1, "Rook", sq("d6"))
+	s.players[0].ap = 4
+	play(s, "infest", sq("d6"))
 	play(s, "infest", sq("d6"))
 	eq(r.side, 1, "not yet")
 	play(s, "infest", sq("d6"))
@@ -118,6 +127,10 @@ func test_enough_infection_flips_a_piece_into_a_thrall() -> void:
 	eq(r.form, "thrall", "weakened")
 	pass_turns(s, 2)
 	eq(moves(s, "d6"), "b6 c6 d4 d5 d7 d8 e6 f6", "range 2 only")
+
+func test_a_virus_host_comes_back_once() -> void:
+	var s := duel(IRON, ELD)
+	eq(s.add_hero(1, "Pawn", "Fighter", sq("d6")).lives, 1, "one more life")
 
 func test_kings_cannot_be_infected() -> void:
 	var s := duel(ELD)
@@ -142,8 +155,8 @@ func test_egg_of_wings_hatches_a_dragon_with_scales() -> void:
 	var k := s.unit_at(sq("a1"))
 	yes(play(s, "egg_wings", sq("a1")), "egg")
 	eq(moves(s, "a1"), "", "cannot move")
-	pass_turns(s, 8)
-	eq(k.form, "egg", "4 turns is not enough")
+	pass_turns(s, 6)
+	eq(k.form, "egg", "3 turns is not enough")
 	pass_turns(s, 2)
 	eq(k.form, "dragon", "hatched")
 	eq(k.hp, 1, "king hp stays 1")
@@ -166,7 +179,7 @@ func test_dragon_eye_buffs_present_and_future_heroes() -> void:
 	var s := duel(DRG)
 	var h := s.add_hero(0, "Pawn", "Fighter", sq("c3"))
 	play(s, "egg_eye", sq("a1"))
-	pass_turns(s, 8)
+	pass_turns(s, 6)
 	eq(s.unit_at(sq("a1")).form, "dragoneye", "hatched")
 	eq(h.max_hp, 5, "4 + 1")
 	eq(s.damage_of(h), 3, "2 + 1")
@@ -177,7 +190,7 @@ func test_blessing_speeds_up_the_egg() -> void:
 	play(s, "egg_wings", sq("a1"))
 	var h := s.add_hero(0, "Pawn", "Supporter", sq("b2"))
 	yes(use(s, h, "blessing", sq("a1")), "bless")
-	eq(s.unit_at(sq("a1")).timer, 4, "5 - 1")
+	eq(s.unit_at(sq("a1")).timer, 3, "4 - 1")
 
 func test_roar_pushes_but_not_kings() -> void:
 	var s := duel(DRG)
@@ -254,6 +267,16 @@ func test_megamech_falls_apart_into_a_king_when_all_parts_are_gone() -> void:
 	eq(s.cells_of(k).size(), 1, "one square again")
 	s.hit(k, 1, "attack", null, k.pos)
 	eq(s.winner, 1, "now it is")
+
+func test_a_fallen_hero_leaves_two_scrap() -> void:
+	var s := duel(AET)
+	s.add_piece(0, "Rook", sq("d1"))
+	s.add_hero(1, "Pawn", "Archer", sq("d6")).hp = 1
+	s.add_piece(1, "Pawn", sq("a7"))
+	s.add_piece(0, "Rook", sq("a5"))
+	go(s, "d1", "d6")
+	go(s, "a5", "a7")
+	eq(s.scrap, {sq("d6"): 2, sq("a7"): 1}, "hero 2, piece 1")
 
 func test_assembly_mounts_the_cheapest_hero_of_a_role() -> void:
 	var s := mech()

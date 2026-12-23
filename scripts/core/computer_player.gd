@@ -156,7 +156,9 @@ static func worth(s: GameState, u: UnitState) -> float:
 			for part in u.parts:
 				v += 4.0 + part.hp
 	v += u.items.size() * 1.3 + u.slots.size() * 0.9 + u.next_bonus * 0.3 + u.shield * 0.3
-	v -= u.infection * (0.35 + v * 0.12)
+	if u.infection > 0:
+		# Being converted loses the piece and hands the enemy a Thrall.
+		v -= v * 1.1 * pow(float(u.infection) / s.infection_limit(u), 1.5) + 0.2
 	var steps := _advance(u)
 	if u.base == "Pawn":
 		v += steps * 0.12 + (1.5 if steps >= 5 else 0.0)

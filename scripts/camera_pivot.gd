@@ -1,104 +1,116 @@
+## Orbit camera. Middle or right mouse drags the view around, Shift drags it sideways,
+## the wheel zooms and Space puts it back behind the active player.
+class_name CameraPivot
 extends Node3D
 
 @export_group("Sensitivity")
 @export var orbit_sens: float = 0.25
-@export var pan_sens: float = 0.01
-@export var zoom_sens: float = 0.05
+@export var pan_sens: float = 0.02
+@export var zoom_step: float = 0.08
 
 @export_group("Clamping")
-@export var min_zoom: float = -10.0
-@export var max_zoom: float = 2.0
-var curr_zoom: float = 1.0
+@export var min_zoom: float = 0.35
+@export var max_zoom: float = 1.9
+## Degrees added to the resting height of the camera.
+@export var lowest_pitch: float = -24.0
+@export var highest_pitch: float = 44.0
 
-var _is_middle_mouse_held: bool = false
-var _is_resetting: bool = false
+## Middle of the board, in world space.
+var home := Vector3(8, 2, 8)
+var home_zoom := 0.9
+var _home_yaw := -90.0
+## The view rests a little steeper than the scene's camera and looks at a point nearer to
+## the player, which leaves room for the hand of cards.
+const REST_PITCH := 7.0
+const REST_SHIFT := 2.4
 
+var _yaw := -90.0
+var _pitch := REST_PITCH
+var _zoom := 0.9
+var _goal_zoom := 0.9
+var _dragging := false
+var _moved := 0.0
+var _shake := 0.0
+var _cam_rest := Vector3.ZERO
+var _tween: Tween
 
-# Spherical Coordinates
-var _yaw: float = 0
-var _pitch: float = 0
+@onready var camera: Camera3D = $Camera3D
 
-# Default Values (for reset)
-var _default_yaw: float
-var _default_pitch: float
-var _default_pivot_pos: Vector3
-var _default_cam_pos: Vector3
+func _ready() -> void:
+	_cam_rest = camera.position
+	_apply()
 
-func _ready():
-	_yaw = rotation_degrees.y
-	_pitch = rotation_degrees.x
-	
-	_default_yaw = _yaw
-	_default_pitch = _pitch
-	_default_pivot_pos = global_position
-	_default_cam_pos = $Camera3D.position
+func _process(delta: float) -> void:
+	_zoom = lerpf(_zoom, _goal_zoom, 1.0 - exp(-12.0 * delta))
+	_shake = maxf(0.0, _shake - delta * 1.6)
+	var turn := Input.get_axis("camera_left", "camera_right")
+	if turn != 0.0:
+		_yaw += turn * 90.0 * delta
+	_apply()
 
-func _process(_delta):
-	# Always look at the pivot center
-	#$Camera3D.look_at(global_position)
-	pass
-func _unhandled_input(event: InputEvent):
-	if _is_resetting: return
-	
-	# Reset Camera (Space Key)
-	if event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
-		_reset_camera()
-		return
+func _apply() -> void:
+	# Yaw around the board, then pitch around the pivot's own z axis.
+	basis = Basis(Vector3.UP, deg_to_rad(_yaw)) * Basis(Vector3.BACK, deg_to_rad(-_pitch))
+	camera.position = _cam_rest * _zoom + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.25
 
-	# Mouse Button Logic
+## True while a drag is turning the view, so releasing the button is not a click.
+func was_dragged() -> bool:
+	return _moved > 6.0
+
+func shake(amount := 0.6) -> void:
+	_shake = maxf(_shake, amount)
+
+func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_MIDDLE:
-			_is_middle_mouse_held = event.pressed
-		
-		# Zoom (New Input Actions)
-	if event.is_action_pressed("wheel_up"):
-		var old_zoom = curr_zoom
-		curr_zoom = clamp(curr_zoom - 1, min_zoom, max_zoom)
-		print(zoom_sens * curr_zoom)
-		$Camera3D.position.x = _default_cam_pos.x * (1 + zoom_sens * curr_zoom)
-		$Camera3D.position.y = _default_cam_pos.y * (1 + zoom_sens * curr_zoom)
-		$Camera3D.position.z = _default_cam_pos.z * (1 + zoom_sens * curr_zoom)
-		get_viewport().set_input_as_handled()
-		return # Thoát hàm luôn để an toàn
-		
-	if event.is_action_pressed("wheel_down"):
-		var old_zoom = curr_zoom
-		curr_zoom = clamp(curr_zoom + 1, min_zoom, max_zoom)
-		print(zoom_sens * curr_zoom)
-		$Camera3D.position.x = _default_cam_pos.x * (1 + zoom_sens * curr_zoom)
-		$Camera3D.position.y = _default_cam_pos.y * (1 + zoom_sens * curr_zoom)
-		$Camera3D.position.z = _default_cam_pos.z * (1 + zoom_sens * curr_zoom)
-		get_viewport().set_input_as_handled()
-		return # Thoát hàm luôn để an toàn
+		if event.button_index in [MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT]:
+			_dragging = event.pressed
+			if event.pressed:
+				_moved = 0.0
+	elif event is InputEventMouseMotion and _dragging:
+		_moved += event.relative.length()
+		if Input.is_key_pressed(KEY_SHIFT):
+			var right := camera.global_basis.x
+			var ahead := Vector3.UP.cross(right)
+			global_position += (ahead * event.relative.y - right * event.relative.x) * pan_sens * _zoom
+		else:
+			_yaw -= event.relative.x * orbit_sens
+			_pitch = clampf(_pitch + event.relative.y * orbit_sens, lowest_pitch, highest_pitch)
+	if event.is_action_pressed("wheel_up") or event.is_action_pressed("zoom_in"):
+		_goal_zoom = clampf(_goal_zoom - zoom_step, min_zoom, max_zoom)
+	elif event.is_action_pressed("wheel_down") or event.is_action_pressed("zoom_out"):
+		_goal_zoom = clampf(_goal_zoom + zoom_step, min_zoom, max_zoom)
+	elif event.is_action_pressed("camera_reset"):
+		go_home()
 
-	# Mouse Motion Logic
-	if event is InputEventMouseMotion:
-		# Chỉ cho phép di chuyển/quay khi nhấn giữ chuột giữa thực sự
-		if _is_middle_mouse_held:
-			if Input.is_key_pressed(KEY_SHIFT):
-				# Pan (Shift + Middle Mouse) - Standard Blender Pan
-				var right = $Camera3D.global_transform.basis.x
-				var up = $Camera3D.global_transform.basis.y
-				global_position += (-right * event.relative.x + up * event.relative.y) * pan_sens
-			else:
-				# Orbit (Middle Mouse Only) - Spherical Logic
-				_yaw -= event.relative.x * orbit_sens
-				_pitch -= event.relative.y * orbit_sens
-				_pitch = clamp(_pitch, -89, 89)
-				
-				rotation_degrees.y = _yaw
-				rotation_degrees.z = _pitch
+## Swings behind White (0) or Black (1).
+func look_from(side: int, at_once := false) -> void:
+	_home_yaw = -90.0 if side == 0 else 90.0
+	go_home(at_once)
 
+func _rest() -> Vector3:
+	var near := Vector3(0, 0, -1 if _home_yaw < 0 else 1)
+	return home + near * REST_SHIFT * home_zoom
 
-func _reset_camera():
-	_is_resetting = true
-	var tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
-	tween.tween_property(self, "global_position", _default_pivot_pos, 0.5)
-	tween.tween_property(self, "_yaw", _default_yaw, 0.5)
-	tween.tween_property(self, "_pitch", _default_pitch, 0.5)
-	
-	# Tween node properties to match variables
-	tween.tween_property(self, "rotation_degrees:y", _default_yaw, 0.5)
-	tween.tween_property(self, "rotation_degrees:z", _default_pitch, 0.5)
-	
-	tween.finished.connect(func(): _is_resetting = false)
+func go_home(at_once := false) -> void:
+	_goal_zoom = home_zoom
+	if _tween != null:
+		_tween.kill()
+	# Take the short way round.
+	_yaw = _home_yaw + wrapf(_yaw - _home_yaw, -180.0, 180.0)
+	if at_once or Session.instant:
+		_yaw = _home_yaw
+		_pitch = REST_PITCH
+		_zoom = home_zoom
+		position = _rest()
+		_apply()
+		return
+	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_tween.tween_property(self, "position", _rest(), 0.8)
+	_tween.tween_property(self, "_yaw", _home_yaw, 0.8)
+	_tween.tween_property(self, "_pitch", REST_PITCH, 0.8)
+
+## Keeps the whole battlefield in view after new boards were added.
+func frame(area: Rect2) -> void:
+	home = Vector3(area.get_center().x, 2, area.get_center().y)
+	home_zoom = clampf(maxf(area.size.x, area.size.y) / 16.0 * 0.66 + 0.24, 0.9, max_zoom)
+	go_home()

@@ -3,35 +3,40 @@
 [ext_resource type="PackedScene" uid="uid://dqg33vtq6wtrt" path="res://scenes/UI.tscn" id="2_4wyf3"]
 [ext_resource type="Script" uid="uid://cuc5yr6by583k" path="res://scripts/match_monitor.gd" id="2_monitor"]
 [ext_resource type="Script" uid="uid://brmpx746fqbta" path="res://scripts/camera_pivot.gd" id="3_4wyf3"]
+[ext_resource type="Script" path="res://scripts/view/board.gd" id="4_board"]
+[ext_resource type="Script" path="res://scripts/view/effects.gd" id="5_effects"]
+[ext_resource type="PackedScene" path="res://scenes/surroundings.tscn" id="6_sky"]
+[ext_resource type="PackedScene" path="res://scenes/hover_effect.tscn" id="7_hover"]
 
 [node name="World" type="Node3D" unique_id=868718994]
 script = ExtResource("2_monitor")
 
-[node name="Node2D" parent="." unique_id=1354235080 instance=ExtResource("2_4wyf3")]
+[node name="Surroundings" parent="." instance=ExtResource("6_sky")]
 
 [node name="Board" type="Node3D" parent="." unique_id=778030653]
+script = ExtResource("4_board")
 
 [node name="P1Board" type="Node3D" parent="Board" unique_id=1591440588]
 
 [node name="P2Board" type="Node3D" parent="Board" unique_id=894179431]
 
-[node name="CameraPivot" type="Node3D" parent="." unique_id=1504169573]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 8)
-script = ExtResource("3_4wyf3")
-pan_sens = 0.05
-
-[node name="Camera3D" type="Camera3D" parent="CameraPivot" unique_id=905618663]
-transform = Transform3D(-3.7855173e-08, 0.5, -0.8660254, 2.1855694e-08, 0.8660254, 0.5, 1, 0, -4.371139e-08, -19, 14.802, 0)
-fov = 50.778065
-
 [node name="Pieces" type="Node3D" parent="." unique_id=308679704]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 8)
 
 [node name="P1Char" type="Node3D" parent="Pieces" unique_id=369582945]
 
 [node name="P2Char" type="Node3D" parent="Pieces" unique_id=1701509899]
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=324410745]
-transform = Transform3D(0.9530398, 0.25049543, 0.17019753, -0.21908298, 0.18225896, 0.95853245, 0.20908797, -0.95080686, 0.22857939, 29, 14.142048, 13.997318)
+[node name="Hover" parent="." instance=ExtResource("7_hover")]
 
-[connection signal="test_button_press" from="Node2D" to="." method="_on_node_2d_test_button_press"]
+[node name="Effects" type="Node3D" parent="."]
+script = ExtResource("5_effects")
+
+[node name="CameraPivot" type="Node3D" parent="." unique_id=1504169573]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 8)
+script = ExtResource("3_4wyf3")
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot" unique_id=905618663]
+transform = Transform3D(-3.7855173e-08, 0.5, -0.8660254, 2.1855694e-08, 0.8660254, 0.5, 1, 0, -4.371139e-08, -19, 14.802, 0)
+fov = 50.778065
+
+[node name="UI" parent="." unique_id=1354235080 instance=ExtResource("2_4wyf3")]

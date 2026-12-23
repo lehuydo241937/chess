@@ -19,7 +19,7 @@ const DRAW_TURN := 150
 const RESPAWN_TURNS := 2
 const FLOCK_LIMIT := 6
 const PART_HP := 3
-const TIER_AT := [4, 9, 15]
+const TIER_AT := [3, 7, 12]
 const BACK_RANK := ["Rook", "Knight", "Bishop", "Queen", "King", "Bishop", "Knight", "Rook"]
 ## Which MegaMech square holds which part.
 const PART_ORDER := ["Tanker", "Fighter", "Archer", "Supporter"]
@@ -154,7 +154,7 @@ func add_hero(side: int, base: String, role: String, pos: Vector2i) -> UnitState
 func make_hero(u: UnitState, role: String) -> void:
 	u.form = "hero"
 	u.role = role
-	u.lives = 2 if is_host(u) else 0
+	u.lives = 1 if is_host(u) else 0
 	refresh_hp(u)
 
 # --- Queries -------------------------------------------------------------
@@ -679,7 +679,7 @@ func _die(t: UnitState, by: UnitState) -> void:
 		if not returns:
 			gain_mana(t.side, 2)
 		if has_aether():
-			add_scrap(t.pos, 1)
+			add_scrap(t.pos, 2 if t.form == "hero" else 1)
 
 func gain_mana(side: int, n: int) -> void:
 	var p := players[side]
@@ -714,7 +714,7 @@ func infect(t: UnitState, n: int, by_side: int) -> void:
 	ev({"e": "convert", "id": t.id, "side": by_side})
 
 func infection_limit(t: UnitState) -> int:
-	return 3 if t.form == "hero" else 2
+	return 4 if t.form == "hero" else 3
 
 # --- Healing and growth --------------------------------------------------
 

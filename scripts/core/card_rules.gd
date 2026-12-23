@@ -224,7 +224,7 @@ static func _spell(s: GameState, card: String, u: UnitState, to: Vector2i) -> vo
 		"egg_wings", "egg_eye":
 			u.form = "egg"
 			u.egg_kind = "wings" if card == "egg_wings" else "eye"
-			u.timer = 5 if card == "egg_wings" else 4
+			u.timer = 4 if card == "egg_wings" else 3
 			u.armor = 2
 			u.role = ""
 			s.ev({"e": "egg", "id": u.id})
