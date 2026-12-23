@@ -9,8 +9,12 @@ var faction := ""
 var playable := true:
 	set(value):
 		playable = value
-		if _shade != null:
-			_shade.visible = not value
+		_dim()
+## Being read: shown clearly even if it cannot be played.
+var lifted := false:
+	set(value):
+		lifted = value
+		_dim()
 var chosen := false:
 	set(value):
 		chosen = value
@@ -34,6 +38,10 @@ func _init(card_id := "", card_faction := "", face_down := false) -> void:
 		_fill_back()
 	else:
 		_fill_front()
+
+func _dim() -> void:
+	if _shade != null:
+		_shade.visible = not playable and not lifted
 
 func _edge() -> Color:
 	if card == "" or GameData.cards[card].faction == "":
@@ -106,3 +114,10 @@ func _fill_front() -> void:
 	_shade.add_theme_stylebox_override("panel", Look.box(Color(0.03, 0.04, 0.08, 0.55), Color.TRANSPARENT, 0, 14, 0))
 	_shade.visible = false
 	add_child(_shade)
+
+## A lifted card keeps the strip below it, or it would drop and jump at the screen's edge.
+func _has_point(at: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, SIZE).grow_side(SIDE_BOTTOM, 40.0 if lifted else 0.0).has_point(at)
+
+func is_dim() -> bool:
+	return _shade != null and _shade.visible

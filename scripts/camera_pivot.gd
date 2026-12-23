@@ -112,5 +112,6 @@ func go_home(at_once := false) -> void:
 ## Keeps the whole battlefield in view after new boards were added.
 func frame(area: Rect2) -> void:
 	home = Vector3(area.get_center().x, 2, area.get_center().y)
-	home_zoom = clampf(maxf(area.size.x, area.size.y) / 16.0 * 0.66 + 0.24, 0.9, max_zoom)
+	# A wide screen has room to spare at the sides, so width needs less distance than depth.
+	home_zoom = clampf(maxf(area.size.x / 16.0 * 0.62, area.size.y / 16.0 * 0.66 + 0.24), 0.9, max_zoom)
 	go_home()

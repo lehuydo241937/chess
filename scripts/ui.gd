@@ -376,9 +376,11 @@ func _skill_button(skill: Dictionary, act: bool) -> Button:
 
 func say(text: String, side: int) -> void:
 	_log.visible = true
-	_log.append_text("[color=#%s]%s[/color]\n" % [Look.SIDE[side].lightened(0.35).to_html(false), text])
+	_log.append_text(("" if _log.get_parsed_text().is_empty() else "\n") + "[color=#%s]%s[/color]" % [Look.SIDE[side].lightened(0.35).to_html(false), text])
 	if _log.get_paragraph_count() > 90:
 		_log.remove_paragraph(0)
+	# Only as tall as its text, growing upwards, so it covers little of the board.
+	_log.offset_top = _log.offset_bottom - minf(220, _log.get_content_height() + 20)
 
 func toast(text: String) -> void:
 	_toast.text = text
@@ -553,3 +555,17 @@ func point_at_card(i: int) -> void:
 
 func card_top(i: int) -> float:
 	return _hand.top_of(i)
+
+func card_is_dim(i: int) -> bool:
+	return _hand.is_dim(i)
+
+## Which card is lifted, or -1.
+func card_pointed_at() -> int:
+	return _hand.pointed_at()
+
+## The middle of a card as it lies in the hand, on screen.
+func card_spot(i: int) -> Vector2:
+	return _hand.spot_of(i)
+
+func log_box() -> Rect2:
+	return _log.get_global_rect()

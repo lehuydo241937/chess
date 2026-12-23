@@ -64,6 +64,7 @@ func arrange() -> void:
 		var v := _views[i]
 		var off := i - (n - 1) / 2.0
 		var up := v == _hover and not choosing
+		v.lifted = up
 		var to := Vector2(size.x / 2 + off * step - CardView.SIZE.x / 2, size.y - CardView.SIZE.y + 62 + absf(off) * absf(off) * 1.6)
 		if up:
 			to.y = size.y - CardView.SIZE.y - 14
@@ -107,3 +108,12 @@ func point_at(i: int) -> void:
 func top_of(i: int) -> float:
 	var v := _views[i]
 	return v.position.y + CardView.SIZE.y * (1.0 - v.scale.y)
+
+func is_dim(i: int) -> bool:
+	return _views[i].is_dim()
+
+func pointed_at() -> int:
+	return _views.find(_hover)
+
+func spot_of(i: int) -> Vector2:
+	return _views[i].get_global_transform() * (CardView.SIZE / 2)

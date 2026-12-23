@@ -4,7 +4,7 @@ class_name ChessPiece
 extends Node3D
 
 const DIR := "res://scr/model/character/"
-const TEAM := [Color("e6dcc6"), Color("4a4b5a")]
+const TEAM := [Color("e6dcc6"), Color("53525c")]
 const RING := [Color("38b6ff"), Color("ff5a26")]
 
 static var _materials := {}
@@ -163,7 +163,7 @@ static func _team(side: int) -> Material:
 	if not _materials.has(key):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = TEAM[side]
-		m.roughness = 0.45 if side == 0 else 0.32
+		m.roughness = 0.5
 		m.metallic = 0.0 if side == 0 else 0.25
 		m.rim_enabled = true
 		m.rim = 0.25 if side == 0 else 0.7

@@ -42,16 +42,16 @@ Queen | Ability power +1
 King | Stays at 1 HP, costs 8 mana and 2 AP, and gives an army-wide aura
 
 ## Factions
-- **Iron Sovereignty**: Scholars Research (tiers 1-3: +1 HP, +1 ability power,
-  +1 damage for every hero) or Synthesize cards.
+- **Iron Sovereignty**: Scholars Research (tiers 1-3 at 3, 7 and 12 points: +1 HP,
+  +1 ability power, +1 damage for every hero) or Synthesize cards.
 - **Eldritch Pact**: Supporters and Tankers become structures that spawn
   Hellings; adjacent Hellings join into a flock that moves together. Archers
-  and Fighters are Virus hosts: weak, they respawn at base and infect whoever
-  killed them and whoever helped. Enough infection flips a piece, as a weakened
-  Thrall. No cure. 3x the dimension cards, which can also upgrade land.
+  and Fighters are Virus hosts: weak, they respawn at base once and infect whoever
+  killed them (2) and whoever helped (1). A plain piece flips at 3, a hero at 4, and
+  becomes a weakened Thrall. No cure. 3x the dimension cards, which can also upgrade land.
 - **Dragon Soul**: the King becomes an egg. It hatches into a Dragon (Wings and
-  Claws) or a Dragon-Eyed human who turns every hero into a dragon.
-- **Aether-Mech**: captured pieces leave Scrap; 3 Scrap evolves a hero. With 3
+  Claws, 4 turns) or a Dragon-Eyed human who turns every hero into a dragon (3 turns).
+- **Aether-Mech**: a fallen piece leaves 1 Scrap and a fallen hero 2; 3 Scrap evolves a hero. With 3
   different hero roles in play the King assembles the 2x2 MegaMech. Each part
   has its own HP, ability and trap slot; when all are gone the King pops out.
 

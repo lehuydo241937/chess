@@ -21,9 +21,9 @@ float cloud(vec2 p) {
 void sky() {
 	float h = EYEDIR.y;
 	vec3 top = vec3(0.030, 0.045, 0.105);
-	vec3 mid = vec3(0.090, 0.100, 0.200);
+	vec3 mid = vec3(0.105, 0.105, 0.195);
 	vec3 glow = vec3(0.50, 0.27, 0.24);
-	vec3 deep = vec3(0.012, 0.017, 0.040);
+	vec3 deep = vec3(0.048, 0.047, 0.086);
 	vec3 col = mix(mid, top, smoothstep(0.0, 0.55, h));
 	col = mix(col, glow, exp(-abs(h - 0.02) * 8.0) * 0.80);
 	col = mix(col, deep, smoothstep(0.0, -0.40, h));

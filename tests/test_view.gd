@@ -267,3 +267,76 @@ func test_a_picked_card_gets_out_of_the_way() -> void:
 	w.ui.point_at_card(1)
 	yes(w.ui.card_top(1) > low - 45, "and other cards stay down while choosing")
 	close(w)
+
+func test_a_card_you_cannot_afford_is_dim_until_you_read_it() -> void:
+	var w := open([IRON, DRG])
+	var s := duel()
+	s.players[0].mana = 0
+	s.players[0].hand = ["blueprints", "conscription"]
+	set_up(w, s)
+	yes(w.ui.card_is_dim(0), "dim in the hand")
+	w.ui.point_at_card(0)
+	no(w.ui.card_is_dim(0), "clear while pointed at")
+	w.ui.point_at_card(1)
+	yes(w.ui.card_is_dim(0), "dim again")
+	close(w)
+
+func test_a_card_stays_up_when_pointed_at_from_the_edge_of_the_screen() -> void:
+	var w := open([IRON, DRG])
+	var s := duel()
+	s.players[0].hand = ["insight", "mend", "insight"]
+	set_up(w, s)
+	await tree().process_frame
+	var edge := w.ui.card_spot(1)
+	for up in [14.0, 8.0, 2.0]:
+		var at := Vector2(edge.x, tree().root.get_visible_rect().size.y - up)
+		var seen: Array[int] = []
+		for i in 6:
+			var e := InputEventMouseMotion.new()
+			e.position = at + Vector2(i % 2, 0)
+			e.global_position = e.position
+			tree().root.push_input(e, true)
+			await tree().process_frame
+			seen.append(w.ui.card_pointed_at())
+		eq(seen, [1, 1, 1, 1, 1, 1] as Array[int], "%d px above the edge" % up)
+	close(w)
+
+func test_enlarged_boards_fill_the_screen_without_leaving_it() -> void:
+	var w := open([IRON, DRG])
+	var before := tree().root.size
+	tree().root.size = Vector2i(1600, 900)
+	await tree().process_frame
+	var screen := tree().root.get_visible_rect()
+	yes(absf(screen.size.aspect() - 16.0 / 9.0) < 0.01, "a wide window: %s" % screen.size)
+	# Name, area of land, least share of the screen's width it should take.
+	for shape in [["one board", Rect2(0, 0, 16, 16), 0.45], ["two side by side", Rect2(0, 0, 32, 16), 0.72], ["one behind", Rect2(0, 0, 16, 32), 0.3], ["four", Rect2(0, 0, 32, 32), 0.5]]:
+		for side in 2:
+			w.camera.frame(shape[1])
+			w.camera.look_from(side, true)
+			var a: Rect2 = shape[1]
+			var left := INF
+			var right := -INF
+			for c in [a.position, a.end, Vector2(a.position.x, a.end.y), Vector2(a.end.x, a.position.y)]:
+				var p := w.camera.camera.unproject_position(Vector3(c.x, 2, c.y))
+				yes(screen.has_point(p), "%s, side %d: corner %s is on screen at %s" % [shape[0], side, c, p])
+				left = minf(left, p.x)
+				right = maxf(right, p.x)
+			var share := (right - left) / screen.size.x
+			yes(share >= shape[2], "%s, side %d takes %.2f of the width, wanted %.2f" % [shape[0], side, share, shape[2]])
+	tree().root.size = before
+	close(w)
+
+func test_the_log_is_only_as_tall_as_its_text() -> void:
+	var w := open([IRON, DRG])
+	await tree().process_frame
+	w.ui.say("Knight to c3.", 0)
+	await tree().process_frame
+	var one := w.ui.log_box()
+	yes(one.size.y < 60, "one line: %d px" % one.size.y)
+	for i in 40:
+		w.ui.say("Pawn to d6.", 1)
+	await tree().process_frame
+	var many := w.ui.log_box()
+	yes(many.size.y > 180 and many.size.y <= 221, "many lines: %d px" % many.size.y)
+	yes(absf(many.end.y - one.end.y) < 1.0, "it grows upwards")
+	close(w)
