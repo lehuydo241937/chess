@@ -1,0 +1,931 @@
+## The whole match as pure data plus the rules that change it. It knows nothing
+## about nodes, so the computer player and the tests can run it on their own.
+##
+## Everything goes through apply(action):
+##   {"t": "move",  "id", "to"}
+##   {"t": "skill", "id", "skill", "to"}
+##   {"t": "card",  "card", "to", "section"}
+##   {"t": "end"}
+## Each change is also written to `events`, which the 3D view plays back.
+class_name GameState
+extends RefCounted
+
+const AP_PER_TURN := 3
+const FIRST_TURN_AP := 2
+const MANA_GROWTH_CAP := 10
+const MANA_CAP := 12
+const HAND_LIMIT := 8
+const DRAW_TURN := 150
+const RESPAWN_TURNS := 2
+const FLOCK_LIMIT := 6
+const PART_HP := 3
+const TIER_AT := [4, 9, 15]
+const BACK_RANK := ["Rook", "Knight", "Bishop", "Queen", "King", "Bishop", "Knight", "Rook"]
+## Which MegaMech square holds which part.
+const PART_ORDER := ["Tanker", "Fighter", "Archer", "Supporter"]
+
+var units: Dictionary = {}       ## id -> UnitState
+var grid: Dictionary = {}        ## cell -> id
+var tiles: Dictionary = {}       ## cell -> {env, level, owner}
+var scrap: Dictionary = {}       ## cell -> amount
+var en_passant: Dictionary = {}  ## skipped cell -> pawn id
+var players: Array[PlayerState] = [PlayerState.new(), PlayerState.new()]
+var turn := 0
+var turn_number := 1
+var winner := -1
+var is_draw := false
+var next_id := 1
+var rng_state := 1
+
+var events: Array[Dictionary] = []
+var recording := true
+
+# --- Setup ---------------------------------------------------------------
+
+static func blank(factions: Array) -> GameState:
+	var s := GameState.new()
+	for side in 2:
+		s.players[side].faction = factions[side]
+	for x in 8:
+		for y in 8:
+			s.tiles[Vector2i(x, y)] = {"env": "", "level": 0, "owner": 0 if y < 4 else 1}
+	return s
+
+static func new_match(factions: Array, styles: Array, match_seed: int) -> GameState:
+	var s := blank(factions)
+	s.rng_state = (match_seed & 0x7fffffff) | 1
+	for x in 8:
+		s.add_piece(0, BACK_RANK[x], Vector2i(x, 0))
+		s.add_piece(0, "Pawn", Vector2i(x, 1))
+		s.add_piece(1, "Pawn", Vector2i(x, 6))
+		s.add_piece(1, BACK_RANK[x], Vector2i(x, 7))
+	for side in 2:
+		var p := s.players[side]
+		p.style = styles[side]
+		p.deck = s.shuffled(GameData.deck_list(factions[side], styles[side]))
+		for i in 4 + side:
+			s.draw(side)
+	s.players[0].max_mana = 1
+	s.players[0].mana = 1
+	s.players[0].ap = FIRST_TURN_AP
+	s.events.clear()
+	return s
+
+func clone() -> GameState:
+	var s := GameState.new()
+	for id in units:
+		s.units[id] = units[id].copy()
+	s.grid = grid.duplicate()
+	s.tiles = tiles
+	s.scrap = scrap
+	s.en_passant = en_passant
+	s.players = [players[0].copy(), players[1].copy()]
+	s.turn = turn
+	s.turn_number = turn_number
+	s.winner = winner
+	s.is_draw = is_draw
+	s.next_id = next_id
+	s.rng_state = rng_state
+	s.recording = false
+	return s
+
+## A copy holding only what `side` may know: enemy traps are gone, enemy cards are
+## unknown and dice are rerolled. The computer player thinks on one of these.
+func clone_seen_by(side: int, salt: int) -> GameState:
+	var s := clone()
+	s.rng_state = (rng_state ^ (salt * 7919)) & 0x7fffffff | 1
+	for u in s.units.values():
+		if u.side == side:
+			continue
+		u.slots = u.slots.filter(func(c): return GameData.cards[c].type != "Trap")
+		if not u.parts.is_empty():
+			u.parts = u.parts.map(func(p): return {"role": p.role, "hp": p.hp, "max": p.max, "trap": ""})
+	var foe := s.players[1 - side]
+	foe.hand = []
+	foe.deck = []
+	foe.discard = []
+	s.players[side].deck = s.shuffled(s.players[side].deck)
+	return s
+
+func add_piece(side: int, base: String, pos: Vector2i) -> UnitState:
+	var u := UnitState.new()
+	u.id = next_id
+	next_id += 1
+	u.side = side
+	u.base = base
+	u.faction = players[side].faction
+	u.pos = pos
+	units[u.id] = u
+	grid[pos] = u.id
+	return u
+
+func add_hero(side: int, base: String, role: String, pos: Vector2i) -> UnitState:
+	var u := add_piece(side, base, pos)
+	make_hero(u, role)
+	return u
+
+func make_hero(u: UnitState, role: String) -> void:
+	u.form = "hero"
+	u.role = role
+	u.lives = 2 if is_host(u) else 0
+	refresh_hp(u)
+
+# --- Queries -------------------------------------------------------------
+
+func unit_at(c: Vector2i) -> UnitState:
+	return units.get(grid.get(c, 0))
+
+func cells_of(u: UnitState) -> Array:
+	return u.offsets.map(func(o): return u.pos + o)
+
+func king_of(side: int) -> UnitState:
+	for u in units.values():
+		if u.base == "King" and u.side == side:
+			return u
+	return null
+
+func is_free(c: Vector2i) -> bool:
+	return tiles.has(c) and not grid.has(c)
+
+static func dist(a: Vector2i, b: Vector2i) -> int:
+	return maxi(absi(a.x - b.x), absi(a.y - b.y))
+
+func unit_dist(u: UnitState, c: Vector2i) -> int:
+	var best := 99
+	for o in u.offsets:
+		best = mini(best, dist(u.pos + o, c))
+	return best
+
+func units_dist(a: UnitState, b: UnitState) -> int:
+	var best := 99
+	for o in b.offsets:
+		best = mini(best, unit_dist(a, b.pos + o))
+	return best
+
+## Units of `side` within `reach` squares of `u`, nearest first, without `u`.
+func near(u: UnitState, side: int, reach: int) -> Array:
+	var found: Array = []
+	for t in units.values():
+		if t.side == side and t.id != u.id and units_dist(u, t) <= reach:
+			found.append(t)
+	found.sort_custom(func(a, b):
+		var da := units_dist(u, a)
+		var db := units_dist(u, b)
+		return da < db if da != db else a.id < b.id)
+	return found
+
+func free_cells_around(u: UnitState) -> Array:
+	var out: Array = []
+	for o in u.offsets:
+		for d in MoveFunctions.ALL8:
+			var c: Vector2i = u.pos + o + d
+			if is_free(c) and not c in out:
+				out.append(c)
+	return out
+
+## Eldritch Archers and Fighters: weak bodies that come back and spread the Virus.
+func is_host(u: UnitState) -> bool:
+	return u.form == "hero" and u.faction == "Eldritch Pact" and u.base != "King" and (u.role == "Archer" or u.role == "Fighter")
+
+func has_aether() -> bool:
+	return players[0].faction == "Aether-Mech" or players[1].faction == "Aether-Mech"
+
+func max_hp_of(u: UnitState) -> int:
+	if u.base == "King" or u.form == "thrall":
+		return 1
+	if u.form == "helling":
+		return u.offsets.size()
+	if u.form == "husk":
+		return u.max_hp
+	var n := 1
+	if u.form == "hero":
+		n = int(u.config().hp)
+		if u.base == "Rook":
+			n += 1
+		if players[u.side].tier >= 1:
+			n += 1
+		if players[u.side].dragon_eye:
+			n += 1
+		if u.evolved:
+			n += 1
+	return n + u.items.count("plate_armor")
+
+func damage_of(u: UnitState) -> int:
+	var p := players[u.side]
+	var d := 1
+	match u.form:
+		"hero":
+			d = int(u.config().damage)
+			if p.tier >= 3:
+				d += 1
+			if p.dragon_eye:
+				d += 1
+			if u.evolved:
+				d += 1
+			if u.base != "King":
+				var k := king_of(u.side)
+				if k != null and k.form == "hero" and k.role == "Fighter":
+					d += 1
+		"helling":
+			d = 1 + u.offsets.size() / 2
+		"dragon":
+			d = 3
+		"dragoneye", "megamech":
+			d = 2
+	d += u.next_bonus + u.items.count("iron_sword") + u.slots.count("rune_might")
+	if p.war_cry:
+		d += 1
+	for t in units.values():
+		if t.side == u.side and t.id != u.id and "war_banner" in t.items and units_dist(t, u) == 1:
+			d += 1
+			break
+	return d
+
+func threatens_king(u: UnitState) -> bool:
+	if u.stunned > 0:
+		return false
+	for c in MoveFunctions.options(self, u).attacks:
+		for t in MoveFunctions.victims(self, u, c):
+			if t.base == "King":
+				return true
+	return false
+
+func king_threatened(side: int) -> bool:
+	for u in units.values():
+		if u.side != side and threatens_king(u):
+			return true
+	return false
+
+func skill_list(u: UnitState) -> Array:
+	return SkillRules.list(self, u)
+
+## Every legal action for the player whose turn it is, except ending the turn.
+func actions() -> Array:
+	var out: Array = []
+	if winner != -1 or is_draw or players[turn].ap < 1:
+		return out
+	for u in units.values():
+		if u.side != turn:
+			continue
+		if can_act(u):
+			var o := MoveFunctions.options(self, u)
+			for c in o.attacks:
+				out.append({"t": "move", "id": u.id, "to": c, "hit": true})
+			for c in o.moves:
+				out.append({"t": "move", "id": u.id, "to": c})
+		for id in SkillRules.ids(u):
+			if SkillRules.why_not(self, u, id) == "":
+				for c in SkillRules.targets(self, u, id):
+					out.append({"t": "skill", "id": u.id, "skill": id, "to": c})
+	var seen := {}
+	for card in players[turn].hand:
+		if not seen.has(card):
+			seen[card] = true
+			out.append_array(CardRules.options(self, card))
+	return out
+
+func can_act(u: UnitState) -> bool:
+	return u.side == turn and not u.acted and u.stunned == 0 and winner == -1
+
+# --- Actions -------------------------------------------------------------
+
+func apply(a: Dictionary) -> bool:
+	if winner != -1 or is_draw:
+		return false
+	match a.t:
+		"move":
+			return _move(a.id, a.to)
+		"skill":
+			return SkillRules.use(self, a.id, a.skill, a.to)
+		"card":
+			return CardRules.play(self, a)
+		"end":
+			_end_turn()
+			return true
+	return false
+
+func ev(data: Dictionary) -> void:
+	if recording:
+		events.append(data)
+
+func _move(id: int, to: Vector2i) -> bool:
+	var u: UnitState = units.get(id)
+	if u == null or not can_act(u) or players[turn].ap < 1:
+		return false
+	var o := MoveFunctions.options(self, u)
+	if to in o.moves:
+		players[turn].ap -= 1
+		u.acted = true
+		_walk(u, to)
+		return true
+	if to in o.attacks:
+		players[turn].ap -= 1
+		u.acted = true
+		_attack(u, to)
+		return true
+	return false
+
+func _walk(u: UnitState, to: Vector2i) -> void:
+	var from := u.pos
+	if u.base == "King" and u.offsets.size() == 1 and not u.has_moved and u.form in ["normal", "hero"] and absi(to.x - from.x) == 2 and to.y == from.y:
+		var step := signi(to.x - from.x)
+		var rook := unit_at(Vector2i(7 if step > 0 else 0, from.y))
+		if rook != null:
+			var rook_from := rook.pos
+			place(rook, from + Vector2i(step, 0))
+			rook.has_moved = true
+			ev({"e": "move", "id": rook.id, "from": rook_from, "to": rook.pos})
+	if u.base == "Pawn" and absi(to.y - from.y) == 2 and MoveFunctions.move_pattern(u) == "pawn":
+		en_passant = en_passant.duplicate()
+		en_passant[Vector2i(from.x, (from.y + to.y) / 2)] = u.id
+	step_to(u, to)
+
+## Moves a unit, tells the view and applies what is on the square.
+func step_to(u: UnitState, to: Vector2i, how := "move") -> void:
+	var from := u.pos
+	place(u, to)
+	u.has_moved = true
+	ev({"e": how, "id": u.id, "from": from, "to": to})
+	_arrive(u)
+
+func place(u: UnitState, to: Vector2i) -> void:
+	for o in u.offsets:
+		if grid.get(u.pos + o, 0) == u.id:
+			grid.erase(u.pos + o)
+	u.pos = to
+	for o in u.offsets:
+		grid[to + o] = u.id
+
+func rebuild_grid() -> void:
+	grid.clear()
+	for u in units.values():
+		for o in u.offsets:
+			grid[u.pos + o] = u.id
+
+func _arrive(u: UnitState) -> void:
+	if not scrap.is_empty() and u.faction == "Aether-Mech" and (u.form == "hero" or u.form == "megamech"):
+		_collect_scrap(u)
+	if u.base == "Pawn" and u.form != "thrall" and u.pos.y == (7 if u.side == 0 else 0):
+		u.base = "Queen"
+		refresh_hp(u)
+		ev({"e": "promote", "id": u.id})
+
+func _collect_scrap(u: UnitState) -> void:
+	var reach := 1 if "scrap_magnet" in u.items else 0
+	var got := 0
+	for c in scrap.keys():
+		if unit_dist(u, c) <= reach:
+			got += scrap[c]
+			take_scrap(c)
+	if got == 0:
+		return
+	ev({"e": "scrap_taken", "id": u.id, "n": got})
+	if u.form == "megamech":
+		mend(u, got)
+		return
+	u.scrap += got
+	mend(u, 1)
+	if u.scrap >= 3 and not u.evolved:
+		evolve(u)
+
+func evolve(u: UnitState) -> void:
+	u.evolved = true
+	refresh_hp(u)
+	ev({"e": "evolve", "id": u.id})
+
+func add_scrap(c: Vector2i, n: int) -> void:
+	scrap = scrap.duplicate()
+	scrap[c] = scrap.get(c, 0) + n
+	ev({"e": "scrap", "to": c, "n": scrap[c]})
+
+func take_scrap(c: Vector2i) -> int:
+	var n: int = scrap.get(c, 0)
+	scrap = scrap.duplicate()
+	scrap.erase(c)
+	ev({"e": "scrap", "to": c, "n": 0})
+	return n
+
+# --- Combat --------------------------------------------------------------
+
+func _attack(u: UnitState, to: Vector2i) -> void:
+	var ranged := MoveFunctions.is_ranged(u)
+	var mass := u.offsets.size() > 1 or u.form == "helling"
+	var victims := MoveFunctions.victims(self, u, to)
+	var damage := damage_of(u)
+	u.next_bonus = 0
+	u.has_moved = true
+	ev({"e": "attack", "id": u.id, "to": to, "ranged": ranged, "targets": victims.map(func(t): return t.id)})
+	var side := u.side
+	var killed := false
+	for t in victims:
+		var cell := to
+		if mass or t.offsets.size() > 1:
+			for c in cells_of(t):
+				if (mass and unit_dist(u, c) <= 1) or c == to:
+					cell = c
+					break
+		elif t.pos != to:
+			cell = t.pos
+		if _strike(u, t, damage, cell):
+			killed = true
+		if winner != -1:
+			break
+		if not units.has(u.id) or u.side != side:
+			return
+	if "vampire_fang" in u.items:
+		mend(u, 1)
+	if not killed:
+		return
+	if u.base == "Knight" and u.form == "hero" and not u.charge_used:
+		u.charge_used = true
+		players[side].ap += 1
+	if ranged or MoveFunctions.is_rooted(u):
+		return
+	for o in u.offsets:
+		var id: int = grid.get(to + o, 0)
+		if id != 0 and id != u.id:
+			return
+	step_to(u, to)
+
+## One attack against one target, with everything that can interfere.
+## Returns true if whoever ended up as the target died.
+func _strike(u: UnitState, t: UnitState, damage: int, cell: Vector2i) -> bool:
+	if t.is_bare_king():
+		for h in near(t, t.side, 2):
+			if "royal_switch" in h.slots and h.offsets.size() == 1 and h.base != "King":
+				h.slots = _without(h.slots, "royal_switch")
+				_swap(h, t)
+				ev({"e": "trap", "id": h.id, "card": "royal_switch"})
+				t = h
+				break
+	var trap := _take_trap(t)
+	if trap != "":
+		ev({"e": "trap", "id": t.id, "card": trap})
+		var side := u.side
+		match trap:
+			"spike_trap":
+				hit(u, 2, "trap", t, u.pos)
+			"minefield":
+				var beside := near(u, u.side, 1)
+				hit(u, 2, "trap", t, u.pos)
+				for x in beside:
+					hit(x, 2, "trap", t, x.pos)
+			"backdraft":
+				for x in near(t, 1 - t.side, 1):
+					hit(x, 1, "trap", t, x.pos)
+			"spore_sac":
+				infect(u, 2, t.side)
+			"counter_sigil":
+				return false
+			"emp":
+				u.stunned = 2
+				ev({"e": "stun", "id": u.id})
+				return false
+		if not units.has(u.id) or u.side != side:
+			return false
+	if not (t.form == "hero" and t.role == "Tanker"):
+		for g in near(t, t.side, 1):
+			if g.form == "hero" and g.role == "Tanker" and g.base != "King" and g.guard_ready and g.stunned == 0:
+				g.guard_ready = false
+				ev({"e": "guard", "id": g.id, "for": t.id})
+				hit(g, damage, "attack", u, g.pos)
+				return false
+	var thorns: bool = "thorn_mail" in t.items
+	var dead := hit(t, damage, "attack", u, cell)
+	if not dead and (is_host(u) or "parasite_crown" in u.items):
+		infect(t, 1, u.side)
+	if thorns:
+		hit(u, 1, "thorn", t, u.pos)
+	return dead
+
+func _swap(a: UnitState, b: UnitState) -> void:
+	var pa := a.pos
+	a.pos = b.pos
+	b.pos = pa
+	grid[a.pos] = a.id
+	grid[b.pos] = b.id
+	ev({"e": "swap", "id": a.id, "with": b.id})
+
+func _take_trap(t: UnitState) -> String:
+	for i in t.parts.size():
+		var trap: String = t.parts[i].trap
+		if trap != "":
+			t.parts = t.parts.duplicate(true)
+			t.parts[i].trap = ""
+			return trap
+	for c in t.slots:
+		if c != "royal_switch" and GameData.cards[c].type == "Trap":
+			t.slots = _without(t.slots, c)
+			return c
+	return ""
+
+static func _without(list: Array, value) -> Array:
+	var out := list.duplicate()
+	out.erase(value)
+	return out
+
+## Deals damage. kind is "attack", or "skill"/"trap"/... which cannot touch a bare King.
+## Returns true if the unit left the board.
+func hit(t: UnitState, amount: int, kind: String, by: UnitState, cell: Vector2i) -> bool:
+	if winner != -1 or not units.has(t.id) or amount <= 0:
+		return false
+	if t.is_bare_king() and kind != "attack":
+		return false
+	if t.shield > 0:
+		var soaked := mini(t.shield, amount)
+		t.shield -= soaked
+		amount -= soaked
+		ev({"e": "blocked", "id": t.id, "n": soaked})
+		if amount == 0:
+			return false
+	if by != null and by.side != t.side and not by.id in t.hitters:
+		t.hitters = t.hitters + [by.id]
+	if t.form == "megamech":
+		_hit_part(t, amount, cell)
+		return false
+	if t.armor > 0:
+		t.armor = maxi(0, t.armor - amount)
+		ev({"e": "damage", "id": t.id, "n": amount, "at": cell})
+		return false
+	t.hp = maxi(0, t.hp - amount)
+	ev({"e": "damage", "id": t.id, "n": amount, "at": cell})
+	if t.hp == 0:
+		_die(t, by)
+		return true
+	if t.form == "helling":
+		_shrink(t, cell)
+	return false
+
+func _shrink(t: UnitState, cell: Vector2i) -> void:
+	while t.offsets.size() > t.hp:
+		var order: Array = [cell - t.pos]
+		for i in range(t.offsets.size() - 1, -1, -1):
+			order.append(t.offsets[i])
+		for o in order:
+			if o in t.offsets and _connected(_without(t.offsets, o)):
+				grid.erase(t.pos + o)
+				_set_cells(t, _without(t.offsets, o))
+				break
+	t.max_hp = t.offsets.size()
+	ev({"e": "reshape", "id": t.id})
+
+static func _connected(cells: Array) -> bool:
+	var open: Array = [cells[0]]
+	var seen := {cells[0]: true}
+	while not open.is_empty():
+		var c: Vector2i = open.pop_back()
+		for d in MoveFunctions.ALL8:
+			if c + d in cells and not seen.has(c + d):
+				seen[c + d] = true
+				open.append(c + d)
+	return seen.size() == cells.size()
+
+## Sets a new body shape and keeps the anchor on one of its cells.
+func _set_cells(t: UnitState, offsets: Array) -> void:
+	var anchor: Vector2i = Vector2i.ZERO if Vector2i.ZERO in offsets else offsets[0]
+	t.pos += anchor
+	t.offsets = offsets.map(func(o): return o - anchor)
+	t.offsets.sort_custom(func(a, b): return a == Vector2i.ZERO and b != Vector2i.ZERO)
+	for o in t.offsets:
+		grid[t.pos + o] = t.id
+
+func _hit_part(t: UnitState, amount: int, cell: Vector2i) -> void:
+	var at := t.offsets.find(cell - t.pos)
+	var index := 0
+	for i in t.parts.size():
+		if at >= 0 and t.parts[i].role == PART_ORDER[at]:
+			index = i
+	t.parts = t.parts.duplicate(true)
+	var part: Dictionary = t.parts[index]
+	part.hp -= amount
+	ev({"e": "damage", "id": t.id, "n": amount, "at": cell})
+	if part.hp > 0:
+		return
+	t.parts.remove_at(index)
+	ev({"e": "part_lost", "id": t.id, "role": part.role})
+	if t.parts.is_empty():
+		for o in t.offsets:
+			grid.erase(t.pos + o)
+		t.pos = cell if at >= 0 else t.pos
+		t.offsets = [Vector2i.ZERO]
+		grid[t.pos] = t.id
+		t.form = "hero" if t.role != "" else "normal"
+		ev({"e": "disassemble", "id": t.id})
+
+func remove(u: UnitState) -> void:
+	for o in u.offsets:
+		if grid.get(u.pos + o, 0) == u.id:
+			grid.erase(u.pos + o)
+	units.erase(u.id)
+
+func _die(t: UnitState, by: UnitState) -> void:
+	remove(t)
+	ev({"e": "death", "id": t.id, "at": t.pos})
+	if t.base == "King":
+		winner = 1 - t.side
+		ev({"e": "win", "side": winner})
+		return
+	var killer_side := by.side if by != null else 1 - t.side
+	var returns := false
+	if is_host(t):
+		if by != null:
+			infect(by, 2, t.side)
+		for id in t.hitters:
+			if units.has(id) and (by == null or id != by.id):
+				infect(units[id], 1, t.side)
+		if t.lives > 0:
+			returns = true
+			var p := players[t.side]
+			p.respawns = p.respawns + [{"base": t.base, "role": t.role, "lives": t.lives - 1, "turns": RESPAWN_TURNS}]
+	if not t.is_token() and t.form != "thrall":
+		if killer_side != t.side:
+			gain_mana(killer_side, 1)
+		if not returns:
+			gain_mana(t.side, 2)
+		if has_aether():
+			add_scrap(t.pos, 1)
+
+func gain_mana(side: int, n: int) -> void:
+	var p := players[side]
+	if side == turn:
+		p.mana = mini(MANA_CAP, p.mana + n)
+	else:
+		p.momentum += n
+
+func infect(t: UnitState, n: int, by_side: int) -> void:
+	if t.side == by_side or t.base == "King" or t.is_token() or t.form == "thrall" or not units.has(t.id):
+		return
+	t.infection += n
+	ev({"e": "infect", "id": t.id, "n": t.infection})
+	if t.infection < infection_limit(t):
+		return
+	gain_mana(t.side, 2)
+	t.side = by_side
+	t.form = "thrall"
+	t.role = ""
+	t.items = []
+	t.slots = []
+	t.hitters = []
+	t.cooldowns = {}
+	t.infection = 0
+	t.lives = 0
+	t.shield = 0
+	t.next_bonus = 0
+	t.evolved = false
+	t.hp = 1
+	t.max_hp = 1
+	t.acted = true
+	ev({"e": "convert", "id": t.id, "side": by_side})
+
+func infection_limit(t: UnitState) -> int:
+	return 3 if t.form == "hero" else 2
+
+# --- Healing and growth --------------------------------------------------
+
+func refresh_hp(u: UnitState) -> void:
+	var n := max_hp_of(u)
+	u.hp = clampi(u.hp + maxi(0, n - u.max_hp), 1, n)
+	u.max_hp = n
+
+func refresh_heroes(side: int) -> void:
+	for u in units.values():
+		if u.side == side and u.form == "hero":
+			refresh_hp(u)
+
+func mend(u: UnitState, n: int) -> void:
+	if not units.has(u.id):
+		return
+	if u.form == "megamech":
+		u.parts = u.parts.duplicate(true)
+		for part in u.parts:
+			var fix := mini(n, part.max - part.hp)
+			part.hp += fix
+			n -= fix
+			if fix > 0:
+				ev({"e": "heal", "id": u.id, "n": fix})
+		return
+	var healed := mini(n, u.max_hp - u.hp)
+	if healed > 0:
+		u.hp += healed
+		ev({"e": "heal", "id": u.id, "n": healed})
+
+func add_shield(u: UnitState, n: int) -> void:
+	if u.is_bare_king():
+		return
+	u.shield = mini(4, u.shield + n)
+	ev({"e": "shield", "id": u.id, "n": u.shield})
+
+func add_research(side: int, n: int) -> void:
+	var p := players[side]
+	p.research += n
+	while p.tier < 3 and p.research >= TIER_AT[p.tier]:
+		p.tier += 1
+		refresh_heroes(side)
+		ev({"e": "tier", "side": side, "tier": p.tier})
+
+func hatch(k: UnitState) -> void:
+	k.timer = 0
+	k.role = ""
+	if k.egg_kind == "wings":
+		k.form = "dragon"
+		k.armor = 5
+	else:
+		k.form = "dragoneye"
+		k.armor = 2
+		players[k.side].dragon_eye = true
+		refresh_heroes(k.side)
+	ev({"e": "hatch", "id": k.id, "form": k.form})
+
+func advance_egg(k: UnitState) -> void:
+	if k != null and k.form == "egg":
+		k.timer -= 1
+		if k.timer <= 0:
+			hatch(k)
+
+func spawn_helling(side: int, c: Vector2i) -> UnitState:
+	var u := add_piece(side, "Helling", c)
+	u.form = "helling"
+	u.acted = true
+	ev({"e": "spawn", "id": u.id})
+	return u
+
+# --- Turn flow -----------------------------------------------------------
+
+func _end_turn() -> void:
+	for u in units.values():
+		if u.side == turn and u.stunned > 0:
+			u.stunned -= 1
+	players[turn].war_cry = false
+	turn = 1 - turn
+	if turn == 0:
+		turn_number += 1
+		if turn_number > DRAW_TURN:
+			is_draw = true
+			ev({"e": "draw_game"})
+			return
+	_start_turn()
+
+func _start_turn() -> void:
+	var p := players[turn]
+	p.max_mana = mini(MANA_GROWTH_CAP, p.max_mana + 1)
+	p.mana = mini(MANA_CAP, p.max_mana + p.momentum)
+	p.momentum = 0
+	p.ap = AP_PER_TURN
+	ev({"e": "turn", "side": turn})
+	for c in en_passant.keys():
+		var pawn: UnitState = units.get(en_passant[c])
+		if pawn == null or pawn.side == turn:
+			en_passant = en_passant.duplicate()
+			en_passant.erase(c)
+	var king := king_of(turn)
+	var inspired := false
+	for u in units.values():
+		if u.side != turn:
+			continue
+		u.acted = false
+		u.guard_ready = true
+		u.charge_used = false
+		u.shield = 0
+		if not u.cooldowns.is_empty():
+			var cd := {}
+			for k in u.cooldowns:
+				if u.cooldowns[k] > 1:
+					cd[k] = u.cooldowns[k] - 1
+			u.cooldowns = cd
+		var ward: int = u.slots.count("rune_ward") + u.items.count("dragonscale")
+		if ward > 0:
+			add_shield(u, ward)
+		if u.form == "hero":
+			if u.role == "Supporter":
+				inspired = true
+			if king != null and king.form == "hero" and u.id != king.id:
+				if king.role == "Supporter":
+					mend(u, 1)
+				elif king.role == "Tanker":
+					add_shield(u, 1)
+	if inspired:
+		gain_mana(turn, 1)
+	advance_egg(king)
+	_land_effects()
+	_return_hosts()
+	draw(turn)
+	if king != null and king.form == "hero" and king.role == "Archer":
+		draw(turn)
+
+func _land_effects() -> void:
+	var p := players[turn]
+	if p.sections.is_empty():
+		return
+	match p.faction:
+		"Iron Sovereignty":
+			add_research(turn, p.sections.size())
+		"Dragon Soul":
+			for u in units.values():
+				if u.side == turn and _stands_on_land(u, turn):
+					mend(u, 1)
+		"Eldritch Pact":
+			for u in units.values():
+				if u.side != turn and _stands_on_land(u, turn):
+					infect(u, 1, turn)
+			for key in p.sections:
+				if p.sections[key] >= 2:
+					var c = random_free_cell(key)
+					if c != null:
+						spawn_helling(turn, c)
+		"Aether-Mech":
+			for key in p.sections:
+				var c = random_free_cell(key)
+				if c != null:
+					add_scrap(c, 1)
+
+func _stands_on_land(u: UnitState, side: int) -> bool:
+	var t: Dictionary = tiles[u.pos]
+	return t.env != "" and t.owner == side
+
+func random_free_cell(section: String):
+	var free := section_cells(turn, section).filter(func(c): return is_free(c) and not scrap.has(c))
+	return free[roll(free.size())] if not free.is_empty() else null
+
+func _return_hosts() -> void:
+	var p := players[turn]
+	if p.respawns.is_empty():
+		return
+	var waiting: Array = []
+	for r in p.respawns:
+		var c = home_cell_near(4) if r.turns <= 1 else null
+		if c == null:
+			waiting.append({"base": r.base, "role": r.role, "lives": r.lives, "turns": maxi(1, r.turns - 1)})
+			continue
+		var u := add_hero(turn, r.base, r.role, c)
+		u.lives = r.lives
+		u.has_moved = true
+		ev({"e": "spawn", "id": u.id})
+	p.respawns = waiting
+
+## First free square of the active player's home rows, back row first.
+func home_cell_near(x: int):
+	for row in 4:
+		for d in [0, -1, 1, -2, 2, -3, 3, -4, 4]:
+			var c := Vector2i(x + d, row if turn == 0 else 7 - row)
+			if c.x >= 0 and c.x < 8 and is_free(c):
+				return c
+	return null
+
+# --- Land ----------------------------------------------------------------
+
+static func section_cells(side: int, section: String) -> Array:
+	var r := Rect2i(0, 0 if side == 0 else 4, 8, 4)
+	match section:
+		"left": r = Rect2i(-8, 0, 8, 8)
+		"right": r = Rect2i(8, 0, 8, 8)
+		"back": r = Rect2i(0, -8 if side == 0 else 8, 8, 8)
+	var out: Array = []
+	for y in r.size.y:
+		for x in r.size.x:
+			out.append(r.position + Vector2i(x, y))
+	return out
+
+func shape_land(side: int, section: String) -> void:
+	var p := players[side]
+	p.sections = p.sections.duplicate()
+	p.sections[section] = p.sections.get(section, 0) + 1
+	tiles = tiles.duplicate()
+	var cells := section_cells(side, section)
+	for c in cells:
+		tiles[c] = {"env": p.faction, "level": p.sections[section], "owner": side}
+	ev({"e": "land", "side": side, "section": section, "cells": cells, "level": p.sections[section]})
+
+# --- Cards and chance ----------------------------------------------------
+
+func draw(side: int) -> void:
+	var p := players[side]
+	if p.deck.is_empty():
+		if p.discard.is_empty():
+			return
+		p.deck = shuffled(p.discard)
+		p.discard = []
+	var card: String = p.deck[-1]
+	p.deck = p.deck.slice(0, -1)
+	give_card(side, card)
+
+func give_card(side: int, card: String) -> void:
+	var p := players[side]
+	if p.hand.size() >= HAND_LIMIT:
+		p.discard = p.discard + [card]
+		ev({"e": "burn", "side": side, "card": card})
+		return
+	p.hand = p.hand + [card]
+	ev({"e": "draw", "side": side, "card": card})
+
+func roll(n: int) -> int:
+	rng_state = (rng_state * 1103515245 + 12345) & 0x7fffffff
+	return (rng_state >> 8) % n
+
+func shuffled(list: Array) -> Array:
+	var out := list.duplicate()
+	for i in range(out.size() - 1, 0, -1):
+		var j := roll(i + 1)
+		var x = out[i]
+		out[i] = out[j]
+		out[j] = x
+	return out

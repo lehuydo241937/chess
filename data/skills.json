@@ -1,0 +1,28 @@
+{
+	"triage": {"name": "Triage", "ap": 1, "cooldown": 1, "target": "ally_hurt", "range": 3, "power": 2, "text": "Heal an ally within 3 squares for {p}."},
+	"railgun": {"name": "Railgun", "ap": 2, "cooldown": 2, "target": "enemy_line", "range": 5, "power": 2, "text": "Hit the first two enemies in a straight line (5 squares) for {p}."},
+	"stim": {"name": "Stim Pack", "ap": 1, "cooldown": 2, "target": "self", "range": 0, "power": 2, "text": "Lose 1 HP. Next attack deals +{p} and this piece can act again."},
+	"fortify": {"name": "Fortify", "ap": 1, "cooldown": 2, "target": "self", "range": 1, "power": 2, "text": "Gain {p} shield. Adjacent allies gain 1."},
+	"research": {"name": "Research", "ap": 1, "cooldown": 1, "target": "self", "range": 0, "power": 2, "text": "Spend this piece's move to add research. Medicine and Armour scholars add 3, the others 2."},
+	"synthesize": {"name": "Synthesize", "ap": 1, "cooldown": 2, "target": "self", "range": 0, "power": 1, "text": "Spend this piece's move to make a random spell or item. Ballistics and Warfare scholars make two."},
+
+	"spawn_helling": {"name": "Spawn Helling", "ap": 1, "cooldown": 1, "target": "empty", "range": 1, "power": 1, "text": "Hatch {p} Helling(s) next to this structure."},
+	"spawn_husk": {"name": "Spawn Husk", "ap": 1, "cooldown": 2, "target": "empty", "range": 1, "power": 2, "text": "Hatch a Husk with {p} HP next to this structure."},
+	"spore_burst": {"name": "Spore Burst", "ap": 1, "cooldown": 2, "target": "enemy", "range": 3, "power": 1, "text": "Infect an enemy within 3 squares, and every enemy beside it, by {p}."},
+	"devour": {"name": "Devour", "ap": 1, "cooldown": 2, "target": "enemy", "range": 1, "power": 1, "text": "Bite an adjacent enemy for {p}, infect it by 1 and heal 1."},
+	"join": {"name": "Join Flock", "ap": 1, "cooldown": 1, "target": "self", "range": 0, "power": 0, "text": "Merge with touching Hellings into one flock (up to 6) that moves together."},
+
+	"blessing": {"name": "Dragon's Blessing", "ap": 1, "cooldown": 1, "target": "ally", "range": 3, "power": 1, "text": "An ally within 3 squares gains 1 shield and +{p} on its next attack. A dragon egg hatches 1 turn sooner instead."},
+	"flame_line": {"name": "Flame Arrow", "ap": 2, "cooldown": 2, "target": "enemy_line", "range": 4, "power": 1, "text": "Burn every enemy in a straight line (4 squares) for {p}."},
+	"claw_sweep": {"name": "Claw Sweep", "ap": 1, "cooldown": 2, "target": "self_near_enemy", "range": 1, "power": 1, "text": "Hit every adjacent enemy for {p}."},
+	"roar": {"name": "Roar", "ap": 1, "cooldown": 2, "target": "self", "range": 1, "power": 1, "text": "Gain {p} shield and push adjacent enemies back a square."},
+	"fire_breath": {"name": "Fire Breath", "ap": 2, "cooldown": 1, "target": "enemy_line", "range": 4, "power": 2, "text": "Burn every enemy in a straight line (4 squares) for {p}."},
+	"dragon_fist": {"name": "Dragon Fist", "ap": 1, "cooldown": 1, "target": "enemy", "range": 1, "power": 3, "text": "Strike an adjacent enemy for {p} and knock it back."},
+
+	"salvage": {"name": "Salvage", "ap": 1, "cooldown": 1, "target": "self_near_scrap", "range": 3, "power": 3, "text": "Recycle Scrap within 3 squares. Each gives 1 mana, up to {p}."},
+	"missiles": {"name": "Missile Pod", "ap": 2, "cooldown": 2, "target": "self_near_enemy", "range": 4, "power": 3, "text": "Hit up to {p} of the nearest enemies within 4 squares for 1."},
+	"rocket_dash": {"name": "Rocket Dash", "ap": 1, "cooldown": 2, "target": "enemy_line_clear", "range": 4, "power": 2, "text": "Fly in a clear line to an enemy within 4 squares and hit it for {p}."},
+	"magnet": {"name": "Magnet", "ap": 1, "cooldown": 2, "target": "enemy_line_clear", "range": 4, "power": 1, "text": "Pull an enemy in a clear line next to this piece and gain {p} shield."},
+	"assemble": {"name": "Assemble MegaMech", "ap": 2, "cooldown": 1, "target": "self", "range": 0, "power": 0, "text": "Needs 3 heroes of different roles. The King mounts them and becomes the MegaMech."},
+	"reconnect": {"name": "Reconnect Part", "ap": 1, "cooldown": 1, "target": "ally_part", "range": 2, "power": 0, "text": "Mount a hero within 2 squares to restore the missing body part of its role."}
+}

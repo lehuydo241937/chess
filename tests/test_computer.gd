@@ -1,0 +1,67 @@
+extends TestCase
+
+## Lets the computer play until the turn passes. Returns what it did.
+func play_turn(s: GameState, level: int) -> Array:
+	var side := s.turn
+	var did: Array = []
+	for i in 12:
+		var a := ComputerPlayer.choose(s, level, 5)
+		did.append(a)
+		if not s.apply(a):
+			failures.append("illegal action %s" % a)
+			return did
+		if a.t == "end" or s.winner != -1:
+			return did
+	failures.append("never ended its turn (side %d)" % side)
+	return did
+
+func test_takes_the_king_when_it_can() -> void:
+	for level in 3:
+		var s := duel()
+		s.add_piece(0, "Rook", sq("h2"))
+		s.add_piece(1, "Queen", sq("a5"))
+		play_turn(s, level)
+		eq(s.winner, 0, "level %d" % level)
+
+func test_clears_a_guard_to_reach_the_king() -> void:
+	# The archer shoots the pawn off g7 without moving in, which opens the diagonal.
+	var s := duel()
+	s.add_piece(0, "Bishop", sq("c3"))
+	s.add_piece(1, "Pawn", sq("g7"))
+	s.add_hero(0, "Pawn", "Archer", sq("g5"))
+	play_turn(s, 1)
+	eq(s.winner, 0, "archer shoots g7, bishop takes h8")
+
+func test_moves_its_king_out_of_danger() -> void:
+	for level in [1, 2]:
+		var s := duel()
+		s.add_piece(1, "Rook", sq("a6"))
+		yes(s.king_threatened(0), "in danger before")
+		play_turn(s, level)
+		no(s.king_threatened(0), "safe after, level %d" % level)
+
+func test_takes_a_free_queen() -> void:
+	var s := duel()
+	s.add_piece(0, "Rook", sq("c3"))
+	s.add_piece(1, "Queen", sq("c6"))
+	play_turn(s, 1)
+	eq(s.units.values().filter(func(u): return u.base == "Queen").size(), 0, "queen taken")
+
+func test_cannot_see_enemy_traps_or_cards() -> void:
+	var s := duel()
+	var h := s.add_hero(1, "Rook", "Tanker", sq("d6"))
+	h.slots = ["spike_trap", "rune_might"]
+	s.players[1].hand = ["mend"]
+	var seen := s.clone_seen_by(0, 1)
+	eq(seen.units[h.id].slots, ["rune_might"], "trap hidden, rune visible")
+	eq(seen.players[1].hand, [], "hand hidden")
+	eq(h.slots.size(), 2, "real state untouched")
+
+func test_plays_legal_turns_quickly_from_the_start() -> void:
+	var s := GameState.new_match([DRG, ELD], ["Wings and Claws", "Helling Spawner"], 21)
+	var worst := 0
+	for i in 6:
+		var t := Time.get_ticks_msec()
+		play_turn(s, 2)
+		worst = maxi(worst, Time.get_ticks_msec() - t)
+	yes(worst < 8000, "slowest hard turn took %d ms" % worst)

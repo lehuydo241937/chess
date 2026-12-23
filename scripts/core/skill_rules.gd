@@ -1,0 +1,364 @@
+## Hero abilities: who has which, what they can target and what they do.
+class_name SkillRules
+extends RefCounted
+
+const ROLE_SKILL := {"Supporter": "salvage", "Archer": "missiles", "Fighter": "rocket_dash", "Tanker": "magnet"}
+## These use up the piece's move for the turn.
+const USES_MOVE := ["research", "synthesize", "join"]
+
+static func ids(u: UnitState) -> Array:
+	match u.form:
+		"hero":
+			var out: Array = [u.config().skill]
+			if u.faction == "Iron Sovereignty" and u.base == "Bishop":
+				out.append_array(["research", "synthesize"])
+			if u.faction == "Aether-Mech" and u.base == "King":
+				out.append("assemble")
+			return out
+		"normal":
+			if u.base == "King" and u.faction == "Aether-Mech":
+				return ["assemble"]
+		"helling":
+			return ["join"]
+		"dragon":
+			return ["fire_breath"]
+		"dragoneye":
+			return ["dragon_fist"]
+		"megamech":
+			var out: Array = []
+			for part in u.parts:
+				out.append(ROLE_SKILL[part.role])
+			if u.parts.size() < 4:
+				out.append("reconnect")
+			return out
+	return []
+
+static func power(s: GameState, u: UnitState, id: String) -> int:
+	var n := int(GameData.skills[id].power)
+	if u.form != "hero" or id in ["research", "synthesize"]:
+		return n
+	var p := s.players[u.side]
+	return n + int(p.tier >= 2) + int(u.base == "Queen") + int(p.dragon_eye) + int(u.evolved)
+
+## Empty if the ability can be used right now, otherwise the reason it cannot.
+static func why_not(s: GameState, u: UnitState, id: String) -> String:
+	if u.side != s.turn:
+		return "Not your turn"
+	if u.stunned > 0:
+		return "Stunned"
+	if u.cooldowns.has(id):
+		return "Ready in %d turn%s" % [u.cooldowns[id], "" if u.cooldowns[id] == 1 else "s"]
+	if s.players[u.side].ap < int(GameData.skills[id].ap):
+		return "Not enough AP"
+	if id in USES_MOVE and u.acted:
+		return "Already moved this turn"
+	if id == "stim" and u.hp < 2:
+		return "Needs 2 HP"
+	return ""
+
+static func list(s: GameState, u: UnitState) -> Array:
+	var out: Array = []
+	for id in ids(u):
+		var d: Dictionary = GameData.skills[id]
+		var why := why_not(s, u, id)
+		if why == "" and targets(s, u, id).is_empty():
+			why = "No target"
+			if id == "assemble":
+				why = "Needs 3 hero roles and 2x2 space"
+		out.append({"id": id, "name": d.name, "ap": int(d.ap), "text": d.text.format({"p": power(s, u, id)}), "why_not": why})
+	return out
+
+static func targets(s: GameState, u: UnitState, id: String) -> Array:
+	var d: Dictionary = GameData.skills[id]
+	var reach := int(d.range)
+	var foe := 1 - u.side
+	var out: Array = []
+	match d.target:
+		"self":
+			if id == "join" and _flock_neighbours(s, u).is_empty():
+				return []
+			if id == "assemble" and (_crew(s, u).size() < 3 or _mech_spot(s, u, _crew(s, u)) == null):
+				return []
+			return [u.pos]
+		"self_near_enemy":
+			for t in s.near(u, foe, reach):
+				if not t.is_bare_king():
+					return [u.pos]
+		"self_near_scrap":
+			for c in s.scrap:
+				if s.unit_dist(u, c) <= reach:
+					return [u.pos]
+		"empty":
+			return s.free_cells_around(u)
+		"enemy":
+			for t in s.near(u, foe, reach):
+				if t.is_bare_king() or (id == "spore_burst" and (t.is_token() or t.form == "thrall" or t.base == "King")):
+					continue
+				out.append(_closest_cell(s, u, t))
+		"ally":
+			for t in s.near(u, u.side, reach):
+				if not t.is_bare_king():
+					out.append(t.pos)
+		"ally_hurt":
+			for t in s.near(u, u.side, reach):
+				if t.hp < t.max_hp:
+					out.append(t.pos)
+			if u.hp < u.max_hp:
+				out.append(u.pos)
+		"ally_part":
+			var have: Array = u.parts.map(func(p): return p.role)
+			for t in s.near(u, u.side, reach):
+				if t.form == "hero" and t.base != "King" and not t.role in have:
+					out.append(t.pos)
+		"enemy_line":
+			for line in _lines(s, u, reach):
+				for c in line:
+					var t := s.unit_at(c)
+					if t != null and t.side == foe and not t.is_bare_king():
+						if not c in out:
+							out.append(c)
+						break
+		"enemy_line_clear":
+			for line in _lines(s, u, reach):
+				for c in line:
+					var t := s.unit_at(c)
+					if t == null:
+						continue
+					var movable: bool = t.base != "King" and t.offsets.size() == 1 and not MoveFunctions.is_rooted(t)
+					if t.side == foe and not t.is_bare_king() and (id != "magnet" or movable) and not c in out:
+						out.append(c)
+					break
+	return out
+
+static func _closest_cell(s: GameState, u: UnitState, t: UnitState) -> Vector2i:
+	var best: Vector2i = t.pos
+	for c in s.cells_of(t):
+		if s.unit_dist(u, c) < s.unit_dist(u, best):
+			best = c
+	return best
+
+## Straight rays of cells in all eight directions, from every square the unit covers.
+static func _lines(s: GameState, u: UnitState, reach: int) -> Array:
+	var out: Array = []
+	for o in u.offsets:
+		for d in MoveFunctions.ALL8:
+			if u.offsets.has(o + d):
+				continue
+			var line: Array = []
+			for i in range(1, reach + 1):
+				var c: Vector2i = u.pos + o + d * i
+				if not s.tiles.has(c):
+					break
+				line.append(c)
+			if not line.is_empty():
+				out.append(line)
+	return out
+
+static func _line_through(s: GameState, u: UnitState, reach: int, to: Vector2i) -> Array:
+	for line in _lines(s, u, reach):
+		if to in line:
+			return line
+	return []
+
+static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
+	var u: UnitState = s.units.get(unit_id)
+	if u == null or not id in ids(u) or why_not(s, u, id) != "" or not to in targets(s, u, id):
+		return false
+	var d: Dictionary = GameData.skills[id]
+	var n := power(s, u, id)
+	var reach := int(d.range)
+	var foe := 1 - u.side
+	s.players[u.side].ap -= int(d.ap)
+	var cd := maxi(1, int(d.cooldown) - int(u.form == "hero" and u.base == "Bishop"))
+	u.cooldowns = u.cooldowns.duplicate()
+	u.cooldowns[id] = cd
+	if id in USES_MOVE:
+		u.acted = true
+	s.ev({"e": "skill", "id": u.id, "skill": id, "to": to})
+	var t := s.unit_at(to)
+	match id:
+		"triage":
+			s.mend(t, n)
+		"railgun":
+			var left := 2
+			for c in _line_through(s, u, reach, to):
+				var x := s.unit_at(c)
+				if x != null and x.side == foe and not x.is_bare_king() and left > 0:
+					left -= 1
+					s.hit(x, n, "skill", u, c)
+		"stim":
+			u.hp -= 1
+			s.ev({"e": "damage", "id": u.id, "n": 1, "at": u.pos})
+			u.next_bonus += n
+			u.acted = false
+		"fortify":
+			s.add_shield(u, n)
+			for x in s.near(u, u.side, 1):
+				s.add_shield(x, 1)
+		"research":
+			s.add_research(u.side, 3 if u.role in ["Supporter", "Tanker"] else 2)
+		"synthesize":
+			for i in (2 if u.role in ["Archer", "Fighter"] else 1):
+				s.give_card(u.side, CardRules.random_card(s, u.side))
+		"spawn_helling":
+			s.spawn_helling(u.side, to)
+			for i in n - 1:
+				var free := s.free_cells_around(u)
+				if not free.is_empty():
+					s.spawn_helling(u.side, free[s.roll(free.size())])
+		"spawn_husk":
+			var h := s.add_piece(u.side, "Helling", to)
+			h.form = "husk"
+			h.hp = n
+			h.max_hp = n
+			h.acted = true
+			s.ev({"e": "spawn", "id": h.id})
+		"spore_burst":
+			var cloud := s.near(t, foe, 1)
+			s.infect(t, n, u.side)
+			for x in cloud:
+				s.infect(x, n, u.side)
+		"devour":
+			if not s.hit(t, n, "skill", u, to):
+				s.infect(t, 1, u.side)
+			s.mend(u, 1)
+		"join":
+			_join(s, u)
+		"blessing":
+			if t.form == "egg":
+				s.advance_egg(t)
+			else:
+				s.add_shield(t, 1)
+				t.next_bonus += n
+		"flame_line", "fire_breath":
+			for c in _line_through(s, u, reach, to):
+				var x := s.unit_at(c)
+				if x != null and x.side == foe:
+					s.hit(x, n, "skill", u, c)
+		"claw_sweep":
+			for x in s.near(u, foe, 1):
+				s.hit(x, n, "skill", u, _closest_cell(s, u, x))
+		"roar":
+			s.add_shield(u, n)
+			for x in s.near(u, foe, 1):
+				_push(s, u, x)
+		"dragon_fist":
+			if not s.hit(t, n, "skill", u, to):
+				_push(s, u, t)
+		"salvage":
+			var got := 0
+			for c in s.scrap.keys():
+				if s.unit_dist(u, c) <= reach:
+					got += s.take_scrap(c)
+			s.gain_mana(u.side, mini(got, n))
+		"missiles":
+			var left := n
+			for x in s.near(u, foe, reach):
+				if left > 0 and not x.is_bare_king():
+					left -= 1
+					s.hit(x, 1, "skill", u, _closest_cell(s, u, x))
+		"rocket_dash":
+			if u.offsets.size() == 1:
+				var line := _line_through(s, u, reach, to)
+				var at := line.find(to)
+				if at > 0:
+					s.step_to(u, line[at - 1], "dash")
+			s.hit(t, n, "skill", u, to)
+		"magnet":
+			var line := _line_through(s, u, reach, to)
+			if line[0] != to:
+				s.step_to(t, line[0], "dash")
+			s.add_shield(u, n)
+		"assemble":
+			_assemble(s, u)
+		"reconnect":
+			u.parts = u.parts + [_part_from(t)]
+			s.remove(t)
+			s.ev({"e": "assemble", "id": u.id, "absorbed": [t.id]})
+	return true
+
+static func _push(s: GameState, u: UnitState, x: UnitState) -> void:
+	if x.base == "King" or x.offsets.size() > 1 or MoveFunctions.is_rooted(x):
+		return
+	var away := x.pos
+	var from := u.pos
+	for c in s.cells_of(u):
+		if GameState.dist(c, x.pos) == 1:
+			from = c
+	away += (x.pos - from).sign()
+	if s.is_free(away):
+		s.step_to(x, away, "dash")
+
+static func _flock_neighbours(s: GameState, u: UnitState) -> Array:
+	var body := u.offsets.size()
+	var out: Array = []
+	if body >= GameState.FLOCK_LIMIT:
+		return out
+	for t in s.near(u, u.side, 1):
+		if t.form == "helling" and body + t.offsets.size() <= GameState.FLOCK_LIMIT:
+			body += t.offsets.size()
+			out.append(t)
+	return out
+
+static func _join(s: GameState, u: UnitState) -> void:
+	var others := _flock_neighbours(s, u)
+	var cells := s.cells_of(u)
+	for t in others:
+		cells.append_array(s.cells_of(t))
+		u.infection = 0
+		s.remove(t)
+	u.offsets = cells.map(func(c): return c - u.pos)
+	u.hp = u.offsets.size()
+	u.max_hp = u.hp
+	for c in cells:
+		s.grid[c] = u.id
+	# A flock whose members had not moved yet can still march this turn.
+	u.acted = others.any(func(t): return t.acted)
+	s.ev({"e": "join", "id": u.id, "absorbed": others.map(func(t): return t.id)})
+
+## The healthiest hero of each role that could be mounted.
+static func _crew(s: GameState, k: UnitState) -> Array:
+	var best := {}
+	for t in s.units.values():
+		if t.side == k.side and t.form == "hero" and t.base != "King" and t.faction == "Aether-Mech":
+			if not best.has(t.role) or t.hp > best[t.role].hp:
+				best[t.role] = t
+	return best.values()
+
+static func _mech_spot(s: GameState, k: UnitState, crew: Array):
+	for shift in [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]:
+		var ok := true
+		for o in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+			var c: Vector2i = k.pos + shift + o
+			var t := s.unit_at(c)
+			if not s.tiles.has(c) or (t != null and t != k and not t in crew):
+				ok = false
+				break
+		if ok:
+			return k.pos + shift
+	return null
+
+static func _part_from(t: UnitState) -> Dictionary:
+	var trap := ""
+	for c in t.slots:
+		if GameData.cards[c].type == "Trap" and c != "royal_switch":
+			trap = c
+			break
+	var hp := GameState.PART_HP + int(t.evolved)
+	return {"role": t.role, "hp": hp, "max": hp, "trap": trap}
+
+static func _assemble(s: GameState, k: UnitState) -> void:
+	var crew := _crew(s, k)
+	var spot: Vector2i = _mech_spot(s, k, crew)
+	k.parts = crew.map(func(t): return _part_from(t))
+	for t in crew:
+		s.remove(t)
+	s.grid.erase(k.pos)
+	k.pos = spot
+	k.offsets = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
+	k.form = "megamech"
+	k.items = []
+	k.slots = []
+	for c in s.cells_of(k):
+		s.grid[c] = k.id
+	s.ev({"e": "assemble", "id": k.id, "absorbed": crew.map(func(t): return t.id)})

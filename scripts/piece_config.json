@@ -3,95 +3,1307 @@
 		"Placeholder_base": {
 			"Placeholder_role": {
 				"model": "xxx",
-				"occupy": [
-					[0,0]
-				],
+				"occupy": [[0,0]],
 				"move": "step_forward_1",
 				"attack": "step_forward_1",
 				"skill": "step_leap_1",
 				"attack_effect": "poke",
-				"skill_effect": "poke_r" 
+				"skill_effect": "poke_r"
+			}
+		}
+	},
+	"Common": {
+		"Pawn": {
+			"Normal": {
+				"name": "Pawn",
+				"model": "res://scr/model/character/normal/pawn.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "pawn",
+				"attack": "as_move",
+				"skill": "",
+				"attack_effect": "strike",
+				"skill_effect": ""
+			}
+		},
+		"Rook": {
+			"Normal": {
+				"name": "Rook",
+				"model": "res://scr/model/character/normal/rook.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "rook",
+				"attack": "as_move",
+				"skill": "",
+				"attack_effect": "strike",
+				"skill_effect": ""
+			}
+		},
+		"Knight": {
+			"Normal": {
+				"name": "Knight",
+				"model": "res://scr/model/character/normal/knight.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "knight",
+				"attack": "as_move",
+				"skill": "",
+				"attack_effect": "strike",
+				"skill_effect": ""
+			}
+		},
+		"Bishop": {
+			"Normal": {
+				"name": "Bishop",
+				"model": "res://scr/model/character/normal/bishop.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "bishop",
+				"attack": "as_move",
+				"skill": "",
+				"attack_effect": "strike",
+				"skill_effect": ""
+			}
+		},
+		"Queen": {
+			"Normal": {
+				"name": "Queen",
+				"model": "res://scr/model/character/normal/queen.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "queen",
+				"attack": "as_move",
+				"skill": "",
+				"attack_effect": "strike",
+				"skill_effect": ""
+			}
+		},
+		"King": {
+			"Normal": {
+				"name": "King",
+				"model": "res://scr/model/character/normal/king.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "king",
+				"attack": "as_move",
+				"skill": "",
+				"attack_effect": "strike",
+				"skill_effect": ""
 			}
 		}
 	},
 	"Iron Sovereignty": {
 		"Pawn": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Field Medic",
+				"model": "res://scr/model/character/iron/pawn_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "step_1",
+				"attack": "as_move",
+				"skill": "triage",
+				"attack_effect": "strike",
+				"skill_effect": "heal"
+			},
+			"Archer": {
+				"name": "Rifle Conscript",
+				"model": "res://scr/model/character/iron/pawn_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "step_1",
+				"attack": "pawn_shot",
+				"skill": "railgun",
+				"attack_effect": "shot",
+				"skill_effect": "beam"
+			},
+			"Fighter": {
+				"name": "Stim Trooper",
+				"model": "res://scr/model/character/iron/pawn_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "step_1",
+				"attack": "as_move",
+				"skill": "stim",
+				"attack_effect": "strike",
+				"skill_effect": "stim"
+			},
+			"Tanker": {
+				"name": "Shield Guard",
+				"model": "res://scr/model/character/iron/pawn_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "step_1",
+				"attack": "as_move",
+				"skill": "fortify",
+				"attack_effect": "strike",
+				"skill_effect": "shield"
+			}
+		},
 		"Rook": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Supply Hauler",
+				"model": "res://scr/model/character/iron/rook_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "rook",
+				"attack": "as_move",
+				"skill": "triage",
+				"attack_effect": "strike",
+				"skill_effect": "heal"
+			},
+			"Archer": {
+				"name": "Siege Cannon",
+				"model": "res://scr/model/character/iron/rook_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "rook",
+				"attack": "rook_shot",
+				"skill": "railgun",
+				"attack_effect": "shot",
+				"skill_effect": "beam"
+			},
+			"Fighter": {
+				"name": "Breacher Tank",
+				"model": "res://scr/model/character/iron/rook_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "rook",
+				"attack": "as_move",
+				"skill": "stim",
+				"attack_effect": "strike",
+				"skill_effect": "stim"
+			},
+			"Tanker": {
+				"name": "Bunker Crawler",
+				"model": "res://scr/model/character/iron/rook_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "rook",
+				"attack": "as_move",
+				"skill": "fortify",
+				"attack_effect": "strike",
+				"skill_effect": "shield"
+			}
+		},
 		"Knight": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+			"Supporter": {
+				"name": "Scout Engineer",
+				"model": "res://scr/model/character/iron/knight_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "knight",
+				"attack": "as_move",
+				"skill": "triage",
+				"attack_effect": "strike",
+				"skill_effect": "heal"
+			},
+			"Archer": {
+				"name": "Outrider Gunner",
+				"model": "res://scr/model/character/iron/knight_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "knight",
+				"attack": "knight_shot",
+				"skill": "railgun",
+				"attack_effect": "shot",
+				"skill_effect": "beam"
+			},
+			"Fighter": {
+				"name": "Hussar Walker",
+				"model": "res://scr/model/character/iron/knight_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "knight",
+				"attack": "as_move",
+				"skill": "stim",
+				"attack_effect": "strike",
+				"skill_effect": "stim"
+			},
+			"Tanker": {
+				"name": "Iron Cavalier",
+				"model": "res://scr/model/character/iron/knight_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "knight",
+				"attack": "as_move",
+				"skill": "fortify",
+				"attack_effect": "strike",
+				"skill_effect": "shield"
+			}
 		},
 		"Bishop": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Scholar of Medicine",
+				"model": "res://scr/model/character/iron/bishop_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "bishop",
+				"attack": "as_move",
+				"skill": "triage",
+				"attack_effect": "strike",
+				"skill_effect": "heal"
+			},
+			"Archer": {
+				"name": "Scholar of Ballistics",
+				"model": "res://scr/model/character/iron/bishop_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "bishop",
+				"attack": "bishop_shot",
+				"skill": "railgun",
+				"attack_effect": "shot",
+				"skill_effect": "beam"
+			},
+			"Fighter": {
+				"name": "Scholar of Warfare",
+				"model": "res://scr/model/character/iron/bishop_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "bishop",
+				"attack": "as_move",
+				"skill": "stim",
+				"attack_effect": "strike",
+				"skill_effect": "stim"
+			},
+			"Tanker": {
+				"name": "Scholar of Armour",
+				"model": "res://scr/model/character/iron/bishop_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "bishop",
+				"attack": "as_move",
+				"skill": "fortify",
+				"attack_effect": "strike",
+				"skill_effect": "shield"
+			}
+		},
 		"Queen": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Quartermaster General",
+				"model": "res://scr/model/character/iron/queen_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "queen",
+				"attack": "as_move",
+				"skill": "triage",
+				"attack_effect": "strike",
+				"skill_effect": "heal"
+			},
+			"Archer": {
+				"name": "Sky Marshal",
+				"model": "res://scr/model/character/iron/queen_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "queen",
+				"attack": "queen_shot",
+				"skill": "railgun",
+				"attack_effect": "shot",
+				"skill_effect": "beam"
+			},
+			"Fighter": {
+				"name": "War Marshal",
+				"model": "res://scr/model/character/iron/queen_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "queen",
+				"attack": "as_move",
+				"skill": "stim",
+				"attack_effect": "strike",
+				"skill_effect": "stim"
+			},
+			"Tanker": {
+				"name": "Iron Matron",
+				"model": "res://scr/model/character/iron/queen_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "queen",
+				"attack": "as_move",
+				"skill": "fortify",
+				"attack_effect": "strike",
+				"skill_effect": "shield"
+			}
+		},
 		"King": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+			"Supporter": {
+				"name": "Logistics Sovereign",
+				"model": "res://scr/model/character/iron/king_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "king",
+				"attack": "as_move",
+				"skill": "triage",
+				"attack_effect": "strike",
+				"skill_effect": "heal"
+			},
+			"Archer": {
+				"name": "Artillery Sovereign",
+				"model": "res://scr/model/character/iron/king_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "king",
+				"attack": "queen_2_shot",
+				"skill": "railgun",
+				"attack_effect": "shot",
+				"skill_effect": "beam"
+			},
+			"Fighter": {
+				"name": "Conquering Sovereign",
+				"model": "res://scr/model/character/iron/king_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 2,
+				"move": "king",
+				"attack": "as_move",
+				"skill": "stim",
+				"attack_effect": "strike",
+				"skill_effect": "stim"
+			},
+			"Tanker": {
+				"name": "Fortress Sovereign",
+				"model": "res://scr/model/character/iron/king_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "king",
+				"attack": "as_move",
+				"skill": "fortify",
+				"attack_effect": "strike",
+				"skill_effect": "shield"
+			}
 		}
-	}, 
+	},
 	"Eldritch Pact": {
 		"Pawn": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Spawning Pod",
+				"model": "res://scr/model/character/eldritch/pawn_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "none",
+				"attack": "none",
+				"skill": "spawn_helling",
+				"attack_effect": "strike",
+				"skill_effect": "spawn"
+			},
+			"Archer": {
+				"name": "Spore Spitter",
+				"model": "res://scr/model/character/eldritch/pawn_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 2,
+				"damage": 1,
+				"move": "step_1",
+				"attack": "pawn_shot",
+				"skill": "spore_burst",
+				"attack_effect": "shot",
+				"skill_effect": "spore"
+			},
+			"Fighter": {
+				"name": "Plague Ghoul",
+				"model": "res://scr/model/character/eldritch/pawn_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 2,
+				"damage": 2,
+				"move": "step_1",
+				"attack": "as_move",
+				"skill": "devour",
+				"attack_effect": "strike",
+				"skill_effect": "bite"
+			},
+			"Tanker": {
+				"name": "Flesh Mound",
+				"model": "res://scr/model/character/eldritch/pawn_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "none",
+				"attack": "step_1",
+				"skill": "spawn_husk",
+				"attack_effect": "strike",
+				"skill_effect": "spawn"
+			}
+		},
 		"Rook": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Hive Tower",
+				"model": "res://scr/model/character/eldritch/rook_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "none",
+				"attack": "none",
+				"skill": "spawn_helling",
+				"attack_effect": "strike",
+				"skill_effect": "spawn"
+			},
+			"Archer": {
+				"name": "Bile Obelisk",
+				"model": "res://scr/model/character/eldritch/rook_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 2,
+				"damage": 1,
+				"move": "rook",
+				"attack": "rook_shot",
+				"skill": "spore_burst",
+				"attack_effect": "shot",
+				"skill_effect": "spore"
+			},
+			"Fighter": {
+				"name": "Siege Abomination",
+				"model": "res://scr/model/character/eldritch/rook_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 2,
+				"damage": 2,
+				"move": "rook",
+				"attack": "as_move",
+				"skill": "devour",
+				"attack_effect": "strike",
+				"skill_effect": "bite"
+			},
+			"Tanker": {
+				"name": "Bone Bastion",
+				"model": "res://scr/model/character/eldritch/rook_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "none",
+				"attack": "step_1",
+				"skill": "spawn_husk",
+				"attack_effect": "strike",
+				"skill_effect": "spawn"
+			}
+		},
 		"Knight": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+			"Supporter": {
+				"name": "Brood Burrow",
+				"model": "res://scr/model/character/eldritch/knight_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "none",
+				"attack": "none",
+				"skill": "spawn_helling",
+				"attack_effect": "strike",
+				"skill_effect": "spawn"
+			},
+			"Archer": {
+				"name": "Spine Stalker",
+				"model": "res://scr/model/character/eldritch/knight_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 2,
+				"damage": 1,
+				"move": "knight",
+				"attack": "knight_shot",
+				"skill": "spore_burst",
+				"attack_effect": "shot",
+				"skill_effect": "spore"
+			},
+			"Fighter": {
+				"name": "Rabid Hunter",
+				"model": "res://scr/model/character/eldritch/knight_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 2,
+				"damage": 2,
+				"move": "knight",
+				"attack": "as_move",
+				"skill": "devour",
+				"attack_effect": "strike",
+				"skill_effect": "bite"
+			},
+			"Tanker": {
+				"name": "Chitin Den",
+				"model": "res://scr/model/character/eldritch/knight_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "none",
+				"attack": "step_1",
+				"skill": "spawn_husk",
+				"attack_effect": "strike",
+				"skill_effect": "spawn"
+			}
 		},
 		"Bishop": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Whisper Shrine",
+				"model": "res://scr/model/character/eldritch/bishop_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "none",
+				"attack": "none",
+				"skill": "spawn_helling",
+				"attack_effect": "strike",
+				"skill_effect": "spawn"
+			},
+			"Archer": {
+				"name": "Blight Prophet",
+				"model": "res://scr/model/character/eldritch/bishop_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 2,
+				"damage": 1,
+				"move": "bishop",
+				"attack": "bishop_shot",
+				"skill": "spore_burst",
+				"attack_effect": "shot",
+				"skill_effect": "spore"
+			},
+			"Fighter": {
+				"name": "Cult Reaper",
+				"model": "res://scr/model/character/eldritch/bishop_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 2,
+				"damage": 2,
+				"move": "bishop",
+				"attack": "as_move",
+				"skill": "devour",
+				"attack_effect": "strike",
+				"skill_effect": "bite"
+			},
+			"Tanker": {
+				"name": "Idol of Rot",
+				"model": "res://scr/model/character/eldritch/bishop_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "none",
+				"attack": "step_1",
+				"skill": "spawn_husk",
+				"attack_effect": "strike",
+				"skill_effect": "spawn"
+			}
+		},
 		"Queen": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Brood Mother",
+				"model": "res://scr/model/character/eldritch/queen_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "none",
+				"attack": "none",
+				"skill": "spawn_helling",
+				"attack_effect": "strike",
+				"skill_effect": "spawn"
+			},
+			"Archer": {
+				"name": "Mistress of Spores",
+				"model": "res://scr/model/character/eldritch/queen_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 2,
+				"damage": 1,
+				"move": "queen",
+				"attack": "queen_shot",
+				"skill": "spore_burst",
+				"attack_effect": "shot",
+				"skill_effect": "spore"
+			},
+			"Fighter": {
+				"name": "Queen of Maggots",
+				"model": "res://scr/model/character/eldritch/queen_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 2,
+				"damage": 2,
+				"move": "queen",
+				"attack": "as_move",
+				"skill": "devour",
+				"attack_effect": "strike",
+				"skill_effect": "bite"
+			},
+			"Tanker": {
+				"name": "Womb of Stone",
+				"model": "res://scr/model/character/eldritch/queen_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "none",
+				"attack": "step_1",
+				"skill": "spawn_husk",
+				"attack_effect": "strike",
+				"skill_effect": "spawn"
+			}
+		},
 		"King": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+			"Supporter": {
+				"name": "The Nesting King",
+				"model": "res://scr/model/character/eldritch/king_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "king",
+				"attack": "as_move",
+				"skill": "spawn_helling",
+				"attack_effect": "strike",
+				"skill_effect": "spawn"
+			},
+			"Archer": {
+				"name": "The Weeping King",
+				"model": "res://scr/model/character/eldritch/king_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "king",
+				"attack": "queen_2_shot",
+				"skill": "spore_burst",
+				"attack_effect": "shot",
+				"skill_effect": "spore"
+			},
+			"Fighter": {
+				"name": "The Hollow King",
+				"model": "res://scr/model/character/eldritch/king_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 2,
+				"move": "king",
+				"attack": "as_move",
+				"skill": "devour",
+				"attack_effect": "strike",
+				"skill_effect": "bite"
+			},
+			"Tanker": {
+				"name": "The Buried King",
+				"model": "res://scr/model/character/eldritch/king_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "king",
+				"attack": "as_move",
+				"skill": "spawn_husk",
+				"attack_effect": "strike",
+				"skill_effect": "spawn"
+			}
 		}
 	},
 	"Dragon Soul": {
 		"Pawn": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Shrine Acolyte",
+				"model": "res://scr/model/character/dragon/pawn_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "step_1",
+				"attack": "as_move",
+				"skill": "blessing",
+				"attack_effect": "strike",
+				"skill_effect": "bless"
+			},
+			"Archer": {
+				"name": "Ember Archer",
+				"model": "res://scr/model/character/dragon/pawn_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "step_1",
+				"attack": "pawn_shot",
+				"skill": "flame_line",
+				"attack_effect": "shot",
+				"skill_effect": "fire"
+			},
+			"Fighter": {
+				"name": "Claw Initiate",
+				"model": "res://scr/model/character/dragon/pawn_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "step_1",
+				"attack": "as_move",
+				"skill": "claw_sweep",
+				"attack_effect": "strike",
+				"skill_effect": "claw"
+			},
+			"Tanker": {
+				"name": "Scale Guard",
+				"model": "res://scr/model/character/dragon/pawn_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "step_1",
+				"attack": "as_move",
+				"skill": "roar",
+				"attack_effect": "strike",
+				"skill_effect": "roar"
+			}
+		},
 		"Rook": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Temple Keeper",
+				"model": "res://scr/model/character/dragon/rook_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "rook",
+				"attack": "as_move",
+				"skill": "blessing",
+				"attack_effect": "strike",
+				"skill_effect": "bless"
+			},
+			"Archer": {
+				"name": "Flame Pagoda",
+				"model": "res://scr/model/character/dragon/rook_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "rook",
+				"attack": "rook_shot",
+				"skill": "flame_line",
+				"attack_effect": "shot",
+				"skill_effect": "fire"
+			},
+			"Fighter": {
+				"name": "Drake Breaker",
+				"model": "res://scr/model/character/dragon/rook_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "rook",
+				"attack": "as_move",
+				"skill": "claw_sweep",
+				"attack_effect": "strike",
+				"skill_effect": "claw"
+			},
+			"Tanker": {
+				"name": "Mountain Guardian",
+				"model": "res://scr/model/character/dragon/rook_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "rook",
+				"attack": "as_move",
+				"skill": "roar",
+				"attack_effect": "strike",
+				"skill_effect": "roar"
+			}
+		},
 		"Knight": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+			"Supporter": {
+				"name": "Wind Rider",
+				"model": "res://scr/model/character/dragon/knight_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "knight",
+				"attack": "as_move",
+				"skill": "blessing",
+				"attack_effect": "strike",
+				"skill_effect": "bless"
+			},
+			"Archer": {
+				"name": "Comet Lancer",
+				"model": "res://scr/model/character/dragon/knight_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "knight",
+				"attack": "knight_shot",
+				"skill": "flame_line",
+				"attack_effect": "shot",
+				"skill_effect": "fire"
+			},
+			"Fighter": {
+				"name": "Drake Rider",
+				"model": "res://scr/model/character/dragon/knight_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "knight",
+				"attack": "as_move",
+				"skill": "claw_sweep",
+				"attack_effect": "strike",
+				"skill_effect": "claw"
+			},
+			"Tanker": {
+				"name": "Jade Charger",
+				"model": "res://scr/model/character/dragon/knight_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "knight",
+				"attack": "as_move",
+				"skill": "roar",
+				"attack_effect": "strike",
+				"skill_effect": "roar"
+			}
 		},
 		"Bishop": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Dragon Oracle",
+				"model": "res://scr/model/character/dragon/bishop_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "bishop",
+				"attack": "as_move",
+				"skill": "blessing",
+				"attack_effect": "strike",
+				"skill_effect": "bless"
+			},
+			"Archer": {
+				"name": "Fire Sage",
+				"model": "res://scr/model/character/dragon/bishop_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "bishop",
+				"attack": "bishop_shot",
+				"skill": "flame_line",
+				"attack_effect": "shot",
+				"skill_effect": "fire"
+			},
+			"Fighter": {
+				"name": "Monk of the Fang",
+				"model": "res://scr/model/character/dragon/bishop_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "bishop",
+				"attack": "as_move",
+				"skill": "claw_sweep",
+				"attack_effect": "strike",
+				"skill_effect": "claw"
+			},
+			"Tanker": {
+				"name": "Monk of the Scale",
+				"model": "res://scr/model/character/dragon/bishop_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "bishop",
+				"attack": "as_move",
+				"skill": "roar",
+				"attack_effect": "strike",
+				"skill_effect": "roar"
+			}
+		},
 		"Queen": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Jade Empress",
+				"model": "res://scr/model/character/dragon/queen_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "queen",
+				"attack": "as_move",
+				"skill": "blessing",
+				"attack_effect": "strike",
+				"skill_effect": "bless"
+			},
+			"Archer": {
+				"name": "Phoenix Empress",
+				"model": "res://scr/model/character/dragon/queen_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "queen",
+				"attack": "queen_shot",
+				"skill": "flame_line",
+				"attack_effect": "shot",
+				"skill_effect": "fire"
+			},
+			"Fighter": {
+				"name": "Crimson Empress",
+				"model": "res://scr/model/character/dragon/queen_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "queen",
+				"attack": "as_move",
+				"skill": "claw_sweep",
+				"attack_effect": "strike",
+				"skill_effect": "claw"
+			},
+			"Tanker": {
+				"name": "Golden Empress",
+				"model": "res://scr/model/character/dragon/queen_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "queen",
+				"attack": "as_move",
+				"skill": "roar",
+				"attack_effect": "strike",
+				"skill_effect": "roar"
+			}
+		},
 		"King": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+			"Supporter": {
+				"name": "Emperor of Bonds",
+				"model": "res://scr/model/character/dragon/king_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "king",
+				"attack": "as_move",
+				"skill": "blessing",
+				"attack_effect": "strike",
+				"skill_effect": "bless"
+			},
+			"Archer": {
+				"name": "Emperor of Flame",
+				"model": "res://scr/model/character/dragon/king_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "king",
+				"attack": "queen_2_shot",
+				"skill": "flame_line",
+				"attack_effect": "shot",
+				"skill_effect": "fire"
+			},
+			"Fighter": {
+				"name": "Emperor of Claws",
+				"model": "res://scr/model/character/dragon/king_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 2,
+				"move": "king",
+				"attack": "as_move",
+				"skill": "claw_sweep",
+				"attack_effect": "strike",
+				"skill_effect": "claw"
+			},
+			"Tanker": {
+				"name": "Emperor of Scales",
+				"model": "res://scr/model/character/dragon/king_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "king",
+				"attack": "as_move",
+				"skill": "roar",
+				"attack_effect": "strike",
+				"skill_effect": "roar"
+			}
 		}
 	},
 	"Aether-Mech": {
 		"Pawn": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Salvage Drone",
+				"model": "res://scr/model/character/aether/pawn_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "step_1",
+				"attack": "as_move",
+				"skill": "salvage",
+				"attack_effect": "strike",
+				"skill_effect": "salvage"
+			},
+			"Archer": {
+				"name": "Dart Drone",
+				"model": "res://scr/model/character/aether/pawn_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "step_1",
+				"attack": "pawn_shot",
+				"skill": "missiles",
+				"attack_effect": "shot",
+				"skill_effect": "missile"
+			},
+			"Fighter": {
+				"name": "Saw Drone",
+				"model": "res://scr/model/character/aether/pawn_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "step_1",
+				"attack": "as_move",
+				"skill": "rocket_dash",
+				"attack_effect": "strike",
+				"skill_effect": "dash"
+			},
+			"Tanker": {
+				"name": "Plate Drone",
+				"model": "res://scr/model/character/aether/pawn_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "step_1",
+				"attack": "as_move",
+				"skill": "magnet",
+				"attack_effect": "strike",
+				"skill_effect": "magnet"
+			}
+		},
 		"Rook": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Recycler Unit",
+				"model": "res://scr/model/character/aether/rook_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "rook",
+				"attack": "as_move",
+				"skill": "salvage",
+				"attack_effect": "strike",
+				"skill_effect": "salvage"
+			},
+			"Archer": {
+				"name": "Missile Tower",
+				"model": "res://scr/model/character/aether/rook_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "rook",
+				"attack": "rook_shot",
+				"skill": "missiles",
+				"attack_effect": "shot",
+				"skill_effect": "missile"
+			},
+			"Fighter": {
+				"name": "Piston Golem",
+				"model": "res://scr/model/character/aether/rook_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "rook",
+				"attack": "as_move",
+				"skill": "rocket_dash",
+				"attack_effect": "strike",
+				"skill_effect": "dash"
+			},
+			"Tanker": {
+				"name": "Bulkhead Golem",
+				"model": "res://scr/model/character/aether/rook_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "rook",
+				"attack": "as_move",
+				"skill": "magnet",
+				"attack_effect": "strike",
+				"skill_effect": "magnet"
+			}
+		},
 		"Knight": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+			"Supporter": {
+				"name": "Courier Strider",
+				"model": "res://scr/model/character/aether/knight_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "knight",
+				"attack": "as_move",
+				"skill": "salvage",
+				"attack_effect": "strike",
+				"skill_effect": "salvage"
+			},
+			"Archer": {
+				"name": "Rail Strider",
+				"model": "res://scr/model/character/aether/knight_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "knight",
+				"attack": "knight_shot",
+				"skill": "missiles",
+				"attack_effect": "shot",
+				"skill_effect": "missile"
+			},
+			"Fighter": {
+				"name": "Rocket Strider",
+				"model": "res://scr/model/character/aether/knight_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "knight",
+				"attack": "as_move",
+				"skill": "rocket_dash",
+				"attack_effect": "strike",
+				"skill_effect": "dash"
+			},
+			"Tanker": {
+				"name": "Magnet Strider",
+				"model": "res://scr/model/character/aether/knight_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "knight",
+				"attack": "as_move",
+				"skill": "magnet",
+				"attack_effect": "strike",
+				"skill_effect": "magnet"
+			}
 		},
 		"Bishop": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Tinker Savant",
+				"model": "res://scr/model/character/aether/bishop_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "bishop",
+				"attack": "as_move",
+				"skill": "salvage",
+				"attack_effect": "strike",
+				"skill_effect": "salvage"
+			},
+			"Archer": {
+				"name": "Targeting Savant",
+				"model": "res://scr/model/character/aether/bishop_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "bishop",
+				"attack": "bishop_shot",
+				"skill": "missiles",
+				"attack_effect": "shot",
+				"skill_effect": "missile"
+			},
+			"Fighter": {
+				"name": "Arc Savant",
+				"model": "res://scr/model/character/aether/bishop_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "bishop",
+				"attack": "as_move",
+				"skill": "rocket_dash",
+				"attack_effect": "strike",
+				"skill_effect": "dash"
+			},
+			"Tanker": {
+				"name": "Field Savant",
+				"model": "res://scr/model/character/aether/bishop_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "bishop",
+				"attack": "as_move",
+				"skill": "magnet",
+				"attack_effect": "strike",
+				"skill_effect": "magnet"
+			}
+		},
 		"Queen": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
-		}, 
+			"Supporter": {
+				"name": "Prime Assembler",
+				"model": "res://scr/model/character/aether/queen_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "queen",
+				"attack": "as_move",
+				"skill": "salvage",
+				"attack_effect": "strike",
+				"skill_effect": "salvage"
+			},
+			"Archer": {
+				"name": "Prime Bombardier",
+				"model": "res://scr/model/character/aether/queen_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 3,
+				"damage": 1,
+				"move": "queen",
+				"attack": "queen_shot",
+				"skill": "missiles",
+				"attack_effect": "shot",
+				"skill_effect": "missile"
+			},
+			"Fighter": {
+				"name": "Prime Executor",
+				"model": "res://scr/model/character/aether/queen_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 4,
+				"damage": 2,
+				"move": "queen",
+				"attack": "as_move",
+				"skill": "rocket_dash",
+				"attack_effect": "strike",
+				"skill_effect": "dash"
+			},
+			"Tanker": {
+				"name": "Prime Defender",
+				"model": "res://scr/model/character/aether/queen_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 5,
+				"damage": 1,
+				"move": "queen",
+				"attack": "as_move",
+				"skill": "magnet",
+				"attack_effect": "strike",
+				"skill_effect": "magnet"
+			}
+		},
 		"King": {
-			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+			"Supporter": {
+				"name": "Core Regent",
+				"model": "res://scr/model/character/aether/king_supporter.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "king",
+				"attack": "as_move",
+				"skill": "salvage",
+				"attack_effect": "strike",
+				"skill_effect": "salvage"
+			},
+			"Archer": {
+				"name": "Ballistic Regent",
+				"model": "res://scr/model/character/aether/king_archer.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "king",
+				"attack": "queen_2_shot",
+				"skill": "missiles",
+				"attack_effect": "shot",
+				"skill_effect": "missile"
+			},
+			"Fighter": {
+				"name": "Piston Regent",
+				"model": "res://scr/model/character/aether/king_fighter.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 2,
+				"move": "king",
+				"attack": "as_move",
+				"skill": "rocket_dash",
+				"attack_effect": "strike",
+				"skill_effect": "dash"
+			},
+			"Tanker": {
+				"name": "Armoured Regent",
+				"model": "res://scr/model/character/aether/king_tanker.glb",
+				"occupy": [[0,0]],
+				"hp": 1,
+				"damage": 1,
+				"move": "king",
+				"attack": "as_move",
+				"skill": "magnet",
+				"attack_effect": "strike",
+				"skill_effect": "magnet"
+			}
 		}
 	}
 }
