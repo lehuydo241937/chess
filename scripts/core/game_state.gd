@@ -714,7 +714,7 @@ func infect(t: UnitState, n: int, by_side: int) -> void:
 	ev({"e": "convert", "id": t.id, "side": by_side})
 
 func infection_limit(t: UnitState) -> int:
-	return 4 if t.form == "hero" else 3
+	return 5 if t.form == "hero" else 3
 
 # --- Healing and growth --------------------------------------------------
 

@@ -292,3 +292,11 @@ func test_reconnect_restores_a_lost_part() -> void:
 	s.add_hero(0, "Pawn", "Supporter", sq("c3"))
 	yes(use(s, k, "reconnect", sq("c3")), "mount the spare")
 	eq(k.parts.size(), 4, "four parts")
+
+func test_a_hero_resists_infection_longer_than_a_plain_piece() -> void:
+	var s := duel(ELD)
+	var h := s.add_hero(1, "Rook", "Tanker", sq("d6"))
+	s.infect(h, 4, 0)
+	eq(h.side, 1, "still loyal at 4")
+	s.infect(h, 1, 0)
+	eq(h.side, 0, "changes sides at 5")

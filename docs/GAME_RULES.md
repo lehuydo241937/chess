@@ -47,7 +47,7 @@ King | Stays at 1 HP, costs 8 mana and 2 AP, and gives an army-wide aura
 - **Eldritch Pact**: Supporters and Tankers become structures that spawn
   Hellings; adjacent Hellings join into a flock that moves together. Archers
   and Fighters are Virus hosts: weak, they respawn at base once and infect whoever
-  killed them (2) and whoever helped (1). A plain piece flips at 3, a hero at 4, and
+  killed them (2) and whoever helped (1). A plain piece flips at 3, a hero at 5, and
   becomes a weakened Thrall. No cure. 3x the dimension cards, which can also upgrade land.
 - **Dragon Soul**: the King becomes an egg. It hatches into a Dragon (Wings and
   Claws, 4 turns) or a Dragon-Eyed human who turns every hero into a dragon (3 turns).
