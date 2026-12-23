@@ -8,6 +8,7 @@ M, A, G, B, S, F = "EldMain", "EldAccent", "EldGlow", "Bone", "EldDeep", "EldFle
 
 # --- Growths
 
+@part_of("spike")
 def tentacle(k, a, out, up, ln, r=.09, mat=M, curl=1.0):
     """Tentacle leaving a point at angle a (radians), curling up at the tip."""
     c, s = math.cos(a), math.sin(a)
@@ -20,6 +21,7 @@ def tentacle(k, a, out, up, ln, r=.09, mat=M, curl=1.0):
     k.tube(pts, rad, mat)
 
 
+@part_of("sac")
 def eye(k, loc, r, face=(0, -1, 0), lid=True):
     f = Vector(face).normalized()
     with k.whole():
@@ -30,6 +32,7 @@ def eye(k, loc, r, face=(0, -1, 0), lid=True):
             k.ball(r * 1.12, Vector(loc) - f * r * .22 + Vector((0, 0, r * .10)), S, 1)
 
 
+@part_of("sac")
 def eggs(k, places, wrap=A):
     """[(x, y, z, radius), ...]: glowing eggs in fleshy cups."""
     for x, y, z, r in places:
@@ -43,6 +46,7 @@ def roots(k, z, rad, n, ln=.42, r=.10, start=.3):
         tentacle(k, math.tau * i / n + start, rad, z + .10, ln * (1 + .25 * (i % 3 - 1)), r, S if i % 2 else M)
 
 
+@part_of("cloth")
 def banner(k, p, w=.34, h=.56, tilt=-8):
     """Skin in the side's colour keeps ownership obvious."""
     x, y, z = p
@@ -55,6 +59,7 @@ def banner(k, p, w=.34, h=.56, tilt=-8):
     k.drape(rows, "Team", .035)
 
 
+@part_of("head", True)
 def maw(k, p, r, up=70, teeth=9):
     """Round mouth full of teeth."""
     with k.whole(), k.at(p, rx=up - 90):
@@ -65,10 +70,12 @@ def maw(k, p, r, up=70, teeth=9):
             k.cyl(r * .16, 0, r * .62, (math.cos(a) * r * .95, math.sin(a) * r * .95, .05), B, (0, -30, math.degrees(a)), 5)
 
 
+@part_of("spike")
 def rib(k, pts, r=.10, mat=B):
     k.tube(pts, [r * (1 - .8 * i / (len(pts) - 1)) for i in range(len(pts))], mat, 7)
 
 
+@part_of("spike")
 def shell(k, a, dist, z, w, h, tilt=14, mat=B):
     """Curved plate standing in a circle at angle a."""
     c, s = math.cos(a), math.sin(a)
@@ -80,6 +87,7 @@ def shell(k, a, dist, z, w, h, tilt=14, mat=B):
     k.drape(rows, mat, .07)
 
 
+@part_of("head", True)
 def horse_skull(k, s=1.0, mat=B):
     """Skull of a horse looking along -Y, origin where it meets the neck."""
     with k.whole(), k.at(s=s):
@@ -95,6 +103,7 @@ def horse_skull(k, s=1.0, mat=B):
                 k.cyl(.022, 0, .09, (sx * .06, -.36 - i * .10, -.08 - i * .035), "Paper", (180, 0, 0), 4)
 
 
+@part_of("head", True)
 def skull(k, s=1.0, jaw=.0):
     """Human-like skull looking along -Y, origin under the chin line."""
     with k.whole(), k.at(s=s):
@@ -389,12 +398,14 @@ HUNCH = {"archer": dict(lean=20, step=.10, spread=.22, crouch=.35, twist=0), "fi
 GIRTH = {"pawn": (.92, 1.02), "bishop": (.96, 1.16), "queen": (.98, 1.22), "king": (1.12, 1.24)}
 
 
+@part_of("spike")
 def claw(k, p, aim=100, s=1.0, n=3):
     for t in range(n):
         q = t - (n - 1) / 2
         k.cyl(.030 * s, 0, .20 * s, Vector(p) + Vector((q * .055 * s, -.03, 0)), B, (aim, 0, q * 14), 5)
 
 
+@part_of("spike")
 def scythe(k, p, s=1.0, rx=0, rz=0):
     """Blade of bone growing out of an arm."""
     with k.whole(), k.at(p, rx, 0, rz, s):
@@ -443,6 +454,7 @@ def ghoul(k, z, base, role):
     return b
 
 
+@part_of("sac")
 def back_sacs(k, b, s=1.0):
     for x, y, zz, r in ((.16, .26, .06, .15), (-.17, .24, .0, .17), (.02, .34, -.14, .16), (.02, .26, .20, .12)):
         k.ball(r * s * b.w, b.chest + Vector((x, y, zz)) * b.w, G, 1)

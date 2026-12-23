@@ -6,6 +6,7 @@ ROLES = ["supporter", "archer", "fighter", "tanker"]
 SIDES = ((0, 1), (1, -1))  # (index, sign): right first
 
 
+@part_of("head", True)
 def crest(k, base, mat="Team", s=1.0):
     """Chess emblem worn on top of the head; origin is the top of the head."""
     with k.whole(), k.at(s=s):
@@ -65,9 +66,15 @@ class Body:
         self.feet = [Vector((sx * spread * w, -sx * step, z)) for _, sx in SIDES]
         self.hips = [self.hip + Vector((sx * .12 * w, 0, 0)) for _, sx in SIDES]
 
+    @contextlib.contextmanager
     def on_chest(self, k):
         c = self.chest
-        return k.at((c.x, c.y, c.z), rx=self.lean, rz=self.twist)
+        with k.at((c.x, c.y, c.z), rx=self.lean, rz=self.twist):
+            if k.now()[0] == "weapon":  # what is not in the hands is on the back
+                with k.kind("gear"):
+                    yield
+            else:
+                yield
 
     def on_head(self, k, s=None):
         n = self.neck + self.up * .06 * self.h
@@ -101,10 +108,13 @@ def reach(k, b, i, hand, upper, lower, r=.085, hint=None, fist="Dark"):
     s, w = b.sh[i], b.w
     hand = Vector(hand)
     e = ik(s, hand, .27 * w, hint or (sx * .7, .5, -.8))
-    k.tube([s, e], [r * w, r * .85 * w], upper, 8)
-    k.tube([e + (s - e) * .06, hand], [r * 1.05 * w, r * .95 * w], lower, 8)
-    k.ball(r * .95 * w, e, upper, 1)
-    k.ball(r * 1.12 * w, hand, fist, 1)
+    k.tips.append(hand)
+    with k.kind("arm", s):
+        k.tube([s, e], [r * w, r * .85 * w], upper, 8)
+        k.ball(r * .95 * w, e, upper, 1)
+    with k.kind("arm", e):
+        k.tube([e + (s - e) * .06, hand], [r * 1.05 * w, r * .95 * w], lower, 8)
+        k.ball(r * 1.12 * w, hand, fist, 1)
     return e
 
 
@@ -115,10 +125,12 @@ def stride(k, b, thigh, shin, boot, knee, r=.10):
         foot = b.feet[i]
         ankle = foot + Vector((0, .03, .13 * w))
         j = ik(b.hips[i], ankle, .245 * b.h, (sx * .25, -1, 0))
-        k.tube([b.hips[i], j], [r * 1.1 * w, r * .9 * w], thigh, 8)
-        k.tube([j, j + (ankle - j) * .4, ankle], [r * .95 * w, r * 1.10 * w, r * .72 * w], shin, 8)
-        k.ball(r * .88 * w, j + Vector((0, -.03, 0)), knee, 1)
-        k.box((.20 * w, .33 * w, .13 * w), foot + Vector((0, -.04 * w, .065 * w)), boot, bevel=.035)
+        with k.kind("body", b.hips[i]):
+            k.tube([b.hips[i], j], [r * 1.1 * w, r * .9 * w], thigh, 8)
+        with k.kind("legs", j, True):  # greave, knee and boot are one piece of armour
+            k.tube([j, j + (ankle - j) * .4, ankle], [r * .95 * w, r * 1.10 * w, r * .72 * w], shin, 8)
+            k.ball(r * .88 * w, j + Vector((0, -.03, 0)), knee, 1)
+            k.box((.20 * w, .33 * w, .13 * w), foot + Vector((0, -.04 * w, .065 * w)), boot, bevel=.035)
 
 
 def cape(k, b, mat, wide=.30, flare=.52, low=.10, back=.42, z=None, folds=.03, trim_mat=None):
@@ -133,12 +145,15 @@ def cape(k, b, mat, wide=.30, flare=.52, low=.10, back=.42, z=None, folds=.03, t
         y = top.y + .04 + back * w * (t ** 1.3)
         zz = top.z + (end - top.z) * t
         rows.append([(half * (j / 3 - 1), y - .16 * w * ((j / 3 - 1) ** 2), zz) for j in range(7)])
-    k.drape(rows, mat, .045, (0, folds * w, 0))
-    if trim_mat:
+    with k.kind("cloth", top, True):
+        k.drape(rows, mat, .045, (0, folds * w, 0))
+        if not trim_mat:
+            return
         a, c = rows[-2], rows[-1]
         k.drape([[(p[0] * 1.02, p[1] + .025, p[2] + .02) for p in a], [(p[0] * 1.02, p[1] + .025, p[2] - .01) for p in c]], trim_mat, .05, (0, folds * w, 0))
 
 
+@part_of("legs")
 def skirt(k, z0, z1, r0, r1, n, mat, other=None, gap=.90, open_front=0, thick=.05, tilt=0):
     """Ring of plates around the hips; r0 is the radius at the bottom (z0)."""
     for i in range(n):
@@ -152,6 +167,7 @@ def skirt(k, z0, z1, r0, r1, n, mat, other=None, gap=.90, open_front=0, thick=.0
         k.drape(rows, other if other and i % 2 else mat, thick)
 
 
+@part_of("wheel")
 def wheel(k, loc, r, wide, tyre, hub, glow=None, axis=90):
     """Wheel whose axle runs along X."""
     x, y, z = loc

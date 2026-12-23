@@ -74,9 +74,19 @@ Everyone who stands on two feet, slim towers (Bile Obelisk, Flame Pagoda, Missil
 
 ## Transformation scene
 **[mine]** The first time in a match that a hero appears, on either side, it gets a scene
-of about 3 seconds: the chess piece leaves in its own way, the new model is put together in
-the style of its faction, and its class shows itself. The Egg, the Dragon, the Dragon-Eyed
-and the MegaMech have one too. After that the same hero gets a short version (0.6 seconds).
+of about 3.5 seconds (4 for growing into a dragon) in which the chess piece itself is
+transformed in the way of its faction, and its class shows itself:
+- **Iron Sovereignty**: armour flies in and slams onto the piece from the feet up, then the
+  helmet, and the weapon last. Vehicles are bolted together around it the same way.
+- **Eldritch Pact**: pawns, knights and most others are infested; limbs break out of the
+  piece until it bursts. Bishops, kings, the Rook Archer and Tanker and the Queen Tanker are
+  called in a rite: tentacles drag the piece under, and something else climbs out.
+- **Dragon Soul**: a dragon flies in, coils around the piece and leaves it in armour. Knights
+  jump onto the back of their dragon. The Rook Tanker and Fighter and the Elder Dragon grow
+  out of the piece themselves.
+- **Aether-Mech**: the piece turns like a lock, opens in panels, and unfolds into a robot.
+
+The Egg, the Dragon-Eyed and the MegaMech have a scene too. After that the same hero gets a short version (0.6 seconds).
 A click or any key skips a scene, and *Settings > Transformation scenes* turns them off. It
 changes nothing in the rules.
 

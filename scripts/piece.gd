@@ -16,6 +16,8 @@ var height := 2.0
 var selected := false
 ## The transformation scene moves the body itself while this is on.
 var posing := false
+## Use the chess pieces that are cut into shards.
+var in_shards := false
 var _look := ""
 var _body := Node3D.new()
 var _spin: Array[Node3D] = []
@@ -118,7 +120,7 @@ func _build(wings: bool) -> void:
 	height = 0.0
 	match info.form:
 		"normal", "thrall":
-			_add("normal/%s.glb" % info.base.to_lower())
+			_add(("shards/%s.glb" if in_shards else "normal/%s.glb") % info.base.to_lower())
 			if info.form == "thrall":
 				_add("special/infection.glb")
 		"hero":

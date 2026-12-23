@@ -72,3 +72,51 @@ func test_baked_shading_reaches_the_screen() -> void:
 				var a := m.surface_get_arrays(i)
 				yes(a[Mesh.ARRAY_COLOR] != null, "%s surface %d has colours" % [file, i])
 				yes(m.surface_get_material(i).vertex_color_use_as_albedo, "%s: %s shows them" % [file, m.surface_get_material(i).resource_name])
+
+## What the parts of a hero are, as {kind: how many}.
+func _kinds(file: String) -> Dictionary:
+	var n := {}
+	for m: Mesh in _meshes(file):
+		for part in ModelParts.of(m):
+			n[part.kind] = n.get(part.kind, 0) + 1
+	return n
+
+func test_every_part_knows_what_it_is() -> void:
+	var files := _heroes().map(func(h): return GameData.hero(h[0], h[1], h[2]).model)
+	files.append_array(SPECIAL.map(func(n): return DIR + "special/%s.glb" % n))
+	for file: String in files:
+		var box := _box(file).grow(0.4)
+		var name := file.trim_prefix(DIR)
+		for m: Mesh in _meshes(file):
+			var parts := ModelParts.of(m)
+			yes(not parts.is_empty(), name + " has parts with a kind and a joint")
+			for part in parts:
+				if not part.kind in ModelParts.KINDS or not box.has_point(part.joint):
+					yes(false, "%s: %s with its joint at %s" % [name, part.kind, part.joint])
+					break
+		if name.begins_with("special/mech") or name in ["special/helling.glb", "special/husk.glb"]:
+			continue
+		yes(_kinds(file).has("base"), name + " has a base")
+
+func test_warriors_carry_what_their_scene_puts_on() -> void:
+	for f in [Look.FACTIONS.keys()[0], "Dragon Soul"]:
+		for b in ["Pawn", "Bishop", "Queen", "King", "Knight"]:
+			for r in ["Supporter", "Archer", "Fighter", "Tanker"]:
+				var file: String = GameData.hero(f, b, r).model
+				var n := _kinds(file)
+				for kind in ["head", "torso", "shoulder", "arm", "weapon"]:
+					yes(n.has(kind), "%s has a %s: %s" % [file.trim_prefix(DIR), kind, n])
+	for r in ["Supporter", "Archer", "Fighter", "Tanker"]:
+		eq(_kinds(GameData.hero("Dragon Soul", "Knight", r).model).get("mount", 0), 1, r + ": the riding dragon is one piece")
+	for file in ["dragon/queen_archer.glb", "special/dragon.glb"]:
+		yes(_kinds(DIR + file).has("wing"), file + " has wings")
+
+func test_the_chess_set_can_be_broken_and_folded() -> void:
+	for b in ["pawn", "rook", "knight", "bishop", "queen", "king"]:
+		var whole := _box(DIR + "normal/%s.glb" % b)
+		var shards := _box(DIR + "shards/%s.glb" % b)
+		yes(whole.position.distance_to(shards.position) < 0.03 and whole.end.distance_to(shards.end) < 0.03, "%s: shards make up the piece, %s and %s" % [b, whole, shards])
+		var n := 0
+		for m: Mesh in _meshes(DIR + "shards/%s.glb" % b):
+			n += ModelParts.of(m).size()
+		yes(n >= 30 and n <= 120, "%s breaks into %d shards" % [b, n])

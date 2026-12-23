@@ -67,6 +67,7 @@ def husk(k):
 
 
 @themed("dragon")
+@part_of("torso")
 def egg(k):
     z = plinth(k, .78)
     for i in range(18):  # nest
@@ -91,7 +92,13 @@ def egg(k):
 
 
 def wing(k, sx, base, span, mat, bone, s=1.0):
-    """Bat wing spread to the side and back: an arm, four fingers and skin with folds."""
+    """Bat wing spread to the side and back, folded at its shoulder."""
+    with k.kind("wing", base, True):
+        bat_wing(k, sx, base, span, mat, bone, s)
+
+
+def bat_wing(k, sx, base, span, mat, bone, s):
+    """An arm, four fingers and skin with folds."""
     b = Vector(base)
     x0, y0, z0 = b
     elbow = b + Vector((sx * span * .24, .16 * s, .52 * s))
@@ -133,6 +140,7 @@ def dragon_wings(k):
 
 
 @themed("dragon")
+@part_of("body")
 def elder_dragon(k):
     """Stands on 2x2 squares."""
     z = big_plinth(k, 2, 2)
@@ -180,6 +188,7 @@ def elder_dragon(k):
 
 
 @themed("dragon")
+@part_of("weapon")
 def dragon_eyed(k):
     z = plinth(k, .80)
     b = dragon.warrior(k, z, "king", "fighter")
@@ -190,7 +199,7 @@ def dragon_eyed(k):
     for p, aim in ((r, -14), (l, 6)):
         dragon.talons(k, p, w, 1.25, 0, aim)
         dragon.flame(k, p + Vector((0, -.02, .16)), 1.0)
-    with k.at((0, b.neck.y + .40, b.neck.z + .06)):  # the eye behind him
+    with k.kind("gear", join=True), k.at((0, b.neck.y + .40, b.neck.z + .06)):  # the eye behind him
         k.ring(.64, .07, (0, 0, 0), DA, (90, 0, 0), 26, h=.06)
         lid = [(math.cos(t) * .58, math.sin(t) * .34 * (1 - .25 * abs(math.cos(t)))) for t in [math.tau * i / 16 for i in range(16)]]
         k.plate(lid, .04, DG)
@@ -203,6 +212,7 @@ def dragon_eyed(k):
 
 # --- MegaMech. The core stands over the middle of 2x2 squares. Each part stands on its
 # own square, faces outwards (-Y) and reaches back to the core at (0, 1.41).
+@part_of("torso")
 def mech_core(k):
     k.lathe([(.50, 1.66), (.84, 1.80), (.88, 1.98), (.70, 2.06)], "Dark", seg=20)
     k.lathe([(.88, 1.98), (1.10, 2.22), (1.14, 2.46), (1.00, 2.76), (.62, 3.00)], "Team", seg=22)
@@ -234,6 +244,7 @@ def mech_core(k):
         crest(k, "king", "Team", 1.5)
 
 
+@part_of("legs")
 def mech_leg(k, trim):
     """Shared leg: foot, piston, knee and the shoulder that meets the core."""
     k.lathe([(.58, 0), (.62, .06), (.60, .18), (.50, .22)], "Team", seg=22)
@@ -252,6 +263,7 @@ def mech_leg(k, trim):
         k.tube([(sx * .28, .10, .90), (sx * .28, .18, 1.46)], .032, "Steel", 8)
 
 
+@part_of("weapon")
 def mech_tanker(k):
     mech_leg(k, AA)
     aether.slab(k, (0, -.46, 1.30), .76, .84, 0, -6)
@@ -259,6 +271,7 @@ def mech_tanker(k):
         aether.limb(k, [(sx * .30, .18, 1.72), (sx * .62, -.04, 1.52), (sx * .56, -.38, 1.42)], .075)
 
 
+@part_of("weapon")
 def mech_fighter(k):
     mech_leg(k, "Red")
     aether.limb(k, [(.10, .22, 1.80), (.52, .02, 1.86), (.40, -.44, 1.66)], .13)
@@ -267,6 +280,7 @@ def mech_fighter(k):
     aether.jet(k, (-.42, .16, 1.62), 2.0, 156, "Red")
 
 
+@part_of("weapon")
 def mech_archer(k):
     mech_leg(k, AA)
     aether.pod(k, (0, -.06, 2.26), 4, 3, 1.42, -12)
@@ -274,6 +288,7 @@ def mech_archer(k):
     aether.optic(k, (.0, -.46, 1.78), .09)
 
 
+@part_of("weapon")
 def mech_supporter(k):
     mech_leg(k, "Gold")
     aether.limb(k, [(0, .22, 1.80), (.14, .10, 2.62), (.04, -.58, 2.74)], .11, "Gold")

@@ -1,5 +1,5 @@
 """blender --background --factory-startup --python tools/blender/build.py -- <set> [--sheet out.png] [--only a,b] [--no-export]
-Sets: normal, iron, eldritch, dragon, aether, special, tiles"""
+Sets: normal, iron, eldritch, dragon, aether, special, shards, props, tiles"""
 import importlib
 import os
 import sys

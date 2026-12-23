@@ -4,10 +4,12 @@ Conventions: Z up, one board square is 2x2, a piece stands on z=0 and faces -Y.
 Each model becomes one mesh; colours come from named materials so the game can
 recolour "Team" and "Ring" for White and Black.
 
-Every shape is a "part". Its centre and a random number are stored in the two UV maps
-(there are no textures), so the game can fly a model together from its parts. Soft
-shadows are baked into the vertex colours.
+Every shape is a "part". Its centre, a random number, what it is and the joint it turns
+around are stored in four UV maps (there are no textures), so the game can put armour on,
+unfold a robot or fly in a dragon. Soft shadows are baked into the vertex colours.
 """
+import contextlib
+import functools
 import math
 import random
 import bmesh
@@ -52,7 +54,26 @@ MATS = {
     "Rock": ((.23, .22, .27), .0, .95, 0),
     "Slime": ((.36, .13, .40), .0, .25, 0),
     "AetherGlow": ((.20, .90, 1.0), .0, .4, 1.6),
+    "Core": ((.12, .12, .15), .5, .5, 0),
 }
+
+# What a part can be, in the order of ModelParts.KINDS in the game.
+KINDS = ("base", "body", "legs", "torso", "shoulder", "arm", "head", "gear", "weapon", "mount", "wheel", "wing", "cloth", "spike", "sac")
+# Shapes of these kinds that touch each other move as one.
+CLUSTERS = ("weapon", "gear", "head")
+# Where a part without a joint of its own is attached: how much of the way out from the axis.
+ROOTS = {"torso": 0, "shoulder": .45, "gear": .25, "legs": .55, "wheel": .55, "mount": .4, "body": 0}
+
+
+def part_of(kind, join=False, joint=None):
+    """Everything the decorated function builds is of this kind."""
+    def wrap(fn):
+        @functools.wraps(fn)
+        def run(k, *args, **more):
+            with k.kind(kind, joint, join):
+                return fn(k, *args, **more)
+        return run
+    return wrap
 
 
 def material(name):
@@ -86,6 +107,11 @@ class Kit:
         self.part = self.bm.faces.layers.int.new("part")
         self.parts = 0
         self.held = 0
+        self.frames = []
+        self.groups = 0
+        self.what = {}  # part: (kind, joint, group)
+        self.tips = []  # hands, for the weapons they hold
+        self.closed = False  # every face already looks outwards
 
     # --- transforms: with k.at((x, y, z), rx, ry, rz, scale): ...
     def at(self, loc=(0, 0, 0), rx=0, ry=0, rz=0, s=1.0):
@@ -115,6 +141,20 @@ class Kit:
                 kit.held -= 1
         return Ctx()
 
+    @contextlib.contextmanager
+    def kind(self, name, joint=None, join=False):
+        """Says what the parts built inside are and what they turn around. With `join`
+        they move as one, whatever is said further in."""
+        if join:
+            self.groups += 1
+        self.frames.append((name, self.stack[-1] @ Vector(joint) if joint is not None else None, self.groups if join else 0))
+        yield
+        self.frames.pop()
+
+    def now(self):
+        """(kind, joint, group) of what is being built."""
+        return next((f for f in self.frames if f[2]), self.frames[-1] if self.frames else (None, None, 0))
+
     def both(self, fn):
         """Runs fn(sign) for the right and the left side."""
         for sx in (1, -1):
@@ -138,6 +178,7 @@ class Kit:
         for f in faces:
             f.material_index = idx
             f[self.part] = self.parts
+        self.what.setdefault(self.parts, self.now() + (mat,))
         if m.determinant() < 0:
             bmesh.ops.reverse_faces(self.bm, faces=list(faces))
 
@@ -272,15 +313,49 @@ class Kit:
         self._finish([v for row in a + b for v in row], mat, (0, 0, 0), (0, 0, 0))
 
     # --- output
-    def build(self, name):
-        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
-        self.bm.faces.ensure_lookup_table()
-        centre = {}
+    def units(self):
+        """Which parts move together: ({part: unit}, {unit: (centre, joint, kind)})."""
+        heavy, box = {}, {}
         for f in self.bm.faces:
-            c = centre.setdefault(f[self.part], [Vector(), 0.0])
+            p = f[self.part]
+            c = heavy.setdefault(p, [Vector(), 0.0])
             c[0] += f.calc_center_median() * f.calc_area()
             c[1] += f.calc_area()
-        part_of = [f[self.part] for f in self.bm.faces]
+            lo, hi = box.setdefault(p, (Vector((9, 9, 9)), Vector((-9, -9, -9))))
+            for v in f.verts:
+                for i in range(3):
+                    lo[i], hi[i] = min(lo[i], v.co[i]), max(hi[i], v.co[i])
+        kind = {p: self.what[p][0] or {"Bone": "spike", "EldGlow": "sac"}.get(self.what[p][3], "body") for p in heavy}
+        unit_of = {p: ("group", self.what[p][2]) if self.what[p][2] else ("part", p) for p in heavy}
+        for name in CLUSTERS:
+            loose = [p for p in heavy if kind[p] == name and not self.what[p][2]]
+            for i, p in enumerate(loose):
+                for q in loose[:i]:
+                    if unit_of[p] != unit_of[q] and all(box[p][0][a] <= box[q][1][a] + .01 and box[q][0][a] <= box[p][1][a] + .01 for a in range(3)):
+                        old, new = unit_of[p], unit_of[q]
+                        unit_of.update({r: new for r in loose if unit_of[r] == old})
+        about = {}
+        for u in set(unit_of.values()):
+            ps = [p for p in heavy if unit_of[p] == u]
+            c = sum((heavy[p][0] for p in ps), Vector()) / max(sum(heavy[p][1] for p in ps), 1e-9)
+            joint = next((self.what[p][1] for p in ps if self.what[p][1] is not None), None)
+            if joint is None and kind[ps[0]] == "weapon":
+                near = min(self.tips, key=lambda t: (t - c).length, default=None)
+                if near is not None and (near - c).length < .9:
+                    joint = near
+            if joint is None:
+                out = ROOTS.get(kind[ps[0]], 1)
+                joint = Vector((c.x * out, c.y * out, c.z))
+            about[u] = (c, joint, kind[ps[0]])
+        return unit_of, about
+
+    def build(self, name):
+        if not self.closed:
+            bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        self.bm.normal_update()
+        self.bm.faces.ensure_lookup_table()
+        unit_of, about = self.units()
+        units = [unit_of[f[self.part]] for f in self.bm.faces]
         tree = BVHTree.FromBMesh(self.bm)
         me = bpy.data.meshes.new(name)
         self.bm.to_mesh(me)
@@ -290,17 +365,16 @@ class Kit:
         me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
         me.set_sharp_from_angle(angle=math.radians(38))
         dice = random.Random(name)
-        luck = {p: dice.random() for p in sorted(centre)}
-        first, second = me.uv_layers.new(name="Part"), me.uv_layers.new(name="Order")
-        a, b = [], []
+        luck = {u: dice.random() for u in sorted(about)}
+        rows = [[], [], [], []]
         for poly in me.polygons:
-            p = part_of[poly.index]
-            c = centre[p][0] / max(centre[p][1], 1e-9)
+            u = units[poly.index]
+            c, j, kind = about[u]
             # In the game's axes: x right, y up, z towards the viewer. V is flipped on export.
-            a += [c.x, 1 - c.z] * poly.loop_total
-            b += [-c.y, 1 - luck[p]] * poly.loop_total
-        first.data.foreach_set("uv", a)
-        second.data.foreach_set("uv", b)
+            for row, pair in zip(rows, ((c.x, 1 - c.z), (-c.y, 1 - luck[u]), (j.x, 1 - j.z), (-j.y, 1 - KINDS.index(kind)))):
+                row += pair * poly.loop_total
+        for name_, row in zip(("Part", "Order", "Joint", "Kind"), rows):
+            me.uv_layers.new(name=name_).data.foreach_set("uv", row)
         shade(me, tree)
         ob = bpy.data.objects.new(name, me)
         bpy.context.scene.collection.objects.link(ob)
@@ -417,6 +491,7 @@ def trim(k, h, rad=0, wide=0, long=0):
                 k.tube([(x + math.cos(r) * .05, y + math.sin(r) * .05, 0), (x + math.cos(r) * .04, y + math.sin(r) * .04, h * .7), (x - math.cos(r) * .16, y - math.sin(r) * .16, h * 1.12)], [.07, .05, .01], "EldDeep")
 
 
+@part_of("base")
 def plinth(k, rad=.74, h=.24):
     """The base every piece stands on, with the coloured side ring."""
     with k.whole():
@@ -443,6 +518,7 @@ def slab(k, hx, hy, z0, z1, mat, inset=0.0, cut=.34):
     k._finish(a + b, mat, (0, 0, 0), (0, 0, 0))
 
 
+@part_of("base")
 def big_plinth(k, wide, long, h=.24):
     """plinth() for a piece that covers wide x long squares of 2 m."""
     x, y = wide - .24, long - .24

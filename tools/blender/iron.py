@@ -8,6 +8,7 @@ M, A, G, D, S, T = "IronMain", "IronAccent", "IronGlow", "Dark", "IronDeep", "St
 
 # --- Parts of the soldier
 
+@part_of("head", True)
 def helmet(k, base, role="", plume=True):
     """Built at the origin of the head, about .34 high."""
     with k.whole():
@@ -25,22 +26,28 @@ def helmet(k, base, role="", plume=True):
         crest(k, base, "Team", .92)
 
 
+@part_of("torso")
 def torso(k, b):
     w, h = b.w, b.h
-    k.box((.36 * w, .28 * w, .15 * h), b.hip, S, bevel=.04)
-    k.box((.42 * w, .33 * w, .05), b.hip + Vector((0, 0, .07 * h)), A, bevel=.015)
-    for x in (-.13, 0, .13):
-        k.box((.09 * w, .07, .09), b.hip + Vector((x * w, -.18 * w, .035 * h)), "Leather", bevel=.02)
-    k.tube([b.waist - b.up * .02, b.waist + b.up * .12 * h], [.155 * w, .175 * w], D, 8)
+    with k.kind("legs", join=True):  # belt
+        k.box((.36 * w, .28 * w, .15 * h), b.hip, S, bevel=.04)
+        k.box((.42 * w, .33 * w, .05), b.hip + Vector((0, 0, .07 * h)), A, bevel=.015)
+        for x in (-.13, 0, .13):
+            k.box((.09 * w, .07, .09), b.hip + Vector((x * w, -.18 * w, .035 * h)), "Leather", bevel=.02)
+    with k.kind("body"):
+        k.tube([b.waist - b.up * .02, b.waist + b.up * .12 * h], [.155 * w, .175 * w], D, 8)
     with b.on_chest(k):
-        k.box((.50 * w, .36 * w, .34 * h), (0, 0, .02 * h), "Team", taper=(1.16, 1.06), bevel=.08)
-        k.box((.40 * w, .10, .20 * h), (0, -.185 * w, .05 * h), M, bevel=.04)
-        k.cyl(.085 * w, .085 * w, .05, (0, -.225 * w, .05 * h), S, (90, 0, 0), 10)
-        k.cyl(.060 * w, .060 * w, .06, (0, -.235 * w, .05 * h), G, (90, 0, 0), 10)
-        k.box((.38 * w, .12, .28 * h), (0, .20 * w, .03 * h), S, bevel=.04)
-        k.ring(.155 * w, .07, (0, -.01, .20 * h), M, seg=10, h=.10)
+        with k.kind("torso", join=True):  # breastplate
+            k.box((.50 * w, .36 * w, .34 * h), (0, 0, .02 * h), "Team", taper=(1.16, 1.06), bevel=.08)
+            k.box((.40 * w, .10, .20 * h), (0, -.185 * w, .05 * h), M, bevel=.04)
+            k.cyl(.085 * w, .085 * w, .05, (0, -.225 * w, .05 * h), S, (90, 0, 0), 10)
+            k.cyl(.060 * w, .060 * w, .06, (0, -.235 * w, .05 * h), G, (90, 0, 0), 10)
+        with k.kind("torso", join=True):  # backplate with the collar
+            k.box((.38 * w, .12, .28 * h), (0, .20 * w, .03 * h), S, bevel=.04)
+            k.ring(.155 * w, .07, (0, -.01, .20 * h), M, seg=10, h=.10)
 
 
+@part_of("shoulder")
 def pauldrons(k, b, s=1.0, mat=M, stripe="Team"):
     w = b.w * s
     for i, sx in SIDES:
@@ -56,8 +63,9 @@ def soldier(k, z, base, role, legs=True, **more):
     b = pose(z, base, role, **more)
     if legs:
         stride(k, b, D, M, S, "Team")
-        for i, sx in SIDES:  # thigh plates
-            k.box((.17 * b.w, .06, .20 * b.h), b.hips[i] + Vector((sx * .03, -.15 * b.w, -.10 * b.h)), "Team", (-12, 0, sx * 6), .02)
+        with k.kind("legs"):
+            for i, sx in SIDES:  # thigh plates
+                k.box((.17 * b.w, .06, .20 * b.h), b.hips[i] + Vector((sx * .03, -.15 * b.w, -.10 * b.h)), "Team", (-12, 0, sx * 6), .02)
     torso(k, b)
     pauldrons(k, b, 1.18 if role == "tanker" else 1.0)
     with b.on_head(k):
@@ -67,6 +75,7 @@ def soldier(k, z, base, role, legs=True, **more):
 
 # --- Equipment
 
+@part_of("weapon", True)
 def rifle(k, p, ln, s=1.0, rx=0, rz=0):
     """Gun pointing forward from p."""
     with k.whole(), k.at(p, rx, 0, rz, s):
@@ -85,6 +94,7 @@ def cross(k, loc, s, r=(0, 0, 0)):
         k.box((s * .34, .05, s), loc, "Red", r, 0)
 
 
+@part_of("weapon", True)
 def tower_shield(k, loc, w, h, r=(0, 0, 0)):
     with k.whole(), k.at(loc, *r):
         k.plate([(-w, -h), (w, -h), (w * 1.08, h * .72), (w * .6, h), (-w * .6, h), (-w * 1.08, h * .72)], .12, M, bevel=.035)
@@ -96,6 +106,7 @@ def tower_shield(k, loc, w, h, r=(0, 0, 0)):
                 k.cyl(.035, .03, .03, (x * w, -.06, y * h), T, (90, 0, 0), 6)
 
 
+@part_of("weapon", True)
 def chainsword(k, p, ln, rx=0, ry=0, rz=0, s=1.0):
     with k.whole(), k.at(p, rx, ry, rz, s):
         k.box((.09, .10, .24), (0, 0, -.02), "Leather", bevel=.02)
@@ -108,6 +119,7 @@ def chainsword(k, p, ln, rx=0, ry=0, rz=0, s=1.0):
                 k.cyl(.045, 0, .08, (0, sy * .09, .24 + i * ln * .92 / n), G, (-90 * sy, 0, 0), 4)
 
 
+@part_of("weapon", True)
 def hammer(k, p, ln, rx=0, ry=0, s=1.0):
     with k.whole(), k.at(p, rx, ry, 0, s):
         k.cyl(.035, .035, ln, (0, 0, -.25), "Leather", seg=8)
@@ -117,6 +129,7 @@ def hammer(k, p, ln, rx=0, ry=0, s=1.0):
         k.box((.25, .12, .08), (0, 0, ln - .24), G, bevel=.01)
 
 
+@part_of("gear", True)
 def engine(k, b, s=1.0, pipes=2):
     """Back-mounted engine with exhausts."""
     with b.on_chest(k), k.at((0, .32 * b.w, .02), s=s * b.w):
@@ -130,6 +143,7 @@ def engine(k, b, s=1.0, pipes=2):
                 k.cyl(.055, .055, .03, (sx * .20, .205, .525), G, (-25, 0, 0), 8)
 
 
+@part_of("gear", True)
 def medic_pack(k, b, s=1.0):
     with b.on_chest(k), k.at((0, .36 * b.w, .04), s=s * b.w):
         k.box((.56, .30, .50), (0, 0, 0), "Paper", bevel=.05)
@@ -138,6 +152,7 @@ def medic_pack(k, b, s=1.0):
         k.cyl(.09, .09, .54, (-.27, 0, .31), "Team", (0, 90, 0), 8)
 
 
+@part_of("weapon", True)
 def flag(k, p, tall):
     x, y, z = p
     k.cyl(.028, .028, tall, (x, y, z), D, seg=8)
@@ -147,6 +162,7 @@ def flag(k, p, tall):
     cross(k, (x + .30, y - .0, top - .22), .24)
 
 
+@part_of("legs")
 def coat(k, b, mat="Team", edge=A):
     """A scholar's long coat, open at the front."""
     z0, z1 = b.z + .10, b.hip.z + .07 * b.h
@@ -154,6 +170,7 @@ def coat(k, b, mat="Team", edge=A):
     skirt(k, z0 - .015, z0 + .07, .46 * b.w, .435 * b.w, 10, edge, None, 1.02, 1, .05)
 
 
+@part_of("legs")
 def gown(k, b, dome=False):
     """The queens' armoured gown."""
     z, w = b.z, b.w
@@ -186,6 +203,7 @@ def foot_hero(k, base, role):
     {"supporter": supporter, "archer": archer, "fighter": fighter, "tanker": tanker}[role](k, b, base)
 
 
+@part_of("weapon")
 def supporter(k, b, base):
     w = b.w
     r, l = b.hand(0, .14, -.34, -.22), b.hand(1, .06, -.40, -.26)
@@ -223,6 +241,7 @@ def supporter(k, b, base):
         flag(k, r - Vector((0, 0, .60)), 1.50)
 
 
+@part_of("weapon")
 def archer(k, b, base):
     w = b.w
     r, l = b.hand(0, -.16, -.36, -.13), b.hand(1, -.24, -.60, -.12)
@@ -262,6 +281,7 @@ def archer(k, b, base):
                 k.cyl(.035, .015, .16, (-.20 + i * .09, .36 * w, .14), A, (0, 0, 0), 8)
 
 
+@part_of("weapon")
 def fighter(k, b, base):
     w = b.w
     r, l = b.hand(0, .16, -.26, .22), b.hand(1, .12, -.44, -.12)
@@ -297,6 +317,7 @@ def fighter(k, b, base):
     engine(k, b, 1.05 if base != "king" else .9)
 
 
+@part_of("weapon")
 def tanker(k, b, base):
     w = b.w
     r, l = b.hand(0, .10, -.34, -.18), b.hand(1, -.06, -.42, -.24)
@@ -333,6 +354,7 @@ def tanker(k, b, base):
 
 # --- Two squares long
 
+@part_of("mount")
 def steed(k, z, role):
     """Mechanical war horse, 3.3 long. Its back is at z + 1.05."""
     heavy = role == "tanker"
@@ -376,15 +398,16 @@ def rider(k, z, role):
         v.z += delta
         v.y += .10
     b.hip.y += .10
-    for i, sx in SIDES:
-        foot = Vector((sx * .44, b.hip.y - .22, z - .52))
-        j = ik(b.hips[i], foot, .34, (sx * .6, -1, .2))
-        k.tube([b.hips[i], j], [.12, .10], D, 8)
-        k.tube([j, foot], [.10, .08], M, 8)
-        k.ball(.095, j, "Team", 1)
-        k.box((.15, .28, .12), foot + Vector((0, -.05, -.03)), S, bevel=.03)
-    k.box((.50, .70, .14), (0, b.hip.y + .08, z - .02), "Leather", bevel=.05)
-    k.box((.44, .10, .24), (0, b.hip.y + .40, z + .10), "Leather", (-12, 0, 0), .04)
+    with k.kind("legs"):
+        for i, sx in SIDES:
+            foot = Vector((sx * .44, b.hip.y - .22, z - .52))
+            j = ik(b.hips[i], foot, .34, (sx * .6, -1, .2))
+            k.tube([b.hips[i], j], [.12, .10], D, 8)
+            k.tube([j, foot], [.10, .08], M, 8)
+            k.ball(.095, j, "Team", 1)
+            k.box((.15, .28, .12), foot + Vector((0, -.05, -.03)), S, bevel=.03)
+        k.box((.50, .70, .14), (0, b.hip.y + .08, z - .02), "Leather", bevel=.05)
+        k.box((.44, .10, .24), (0, b.hip.y + .40, z + .10), "Leather", (-12, 0, 0), .04)
     torso(k, b)
     pauldrons(k, b)
     with b.on_head(k):
@@ -392,6 +415,7 @@ def rider(k, z, role):
     return b
 
 
+@part_of("weapon")
 def knight(k, role):
     z = big_plinth(k, 1, 2)
     b = rider(k, steed(k, z, role), role)
@@ -442,6 +466,7 @@ def knight(k, role):
     reach(k, b, 1, l, D, M)
 
 
+@part_of("head", True)
 def battlement(k, x, y, z, hx, hy, n=(3, 3), s=.20, mat="Team"):
     """Crenellated rim around a rectangle: the sign of the rook."""
     with k.whole():
@@ -451,6 +476,7 @@ def battlement(k, x, y, z, hx, hy, n=(3, 3), s=.20, mat="Team"):
                     k.box((s, s, s * 1.1), (x + hx * (2 * i / (n[0] - 1) - 1), y + hy * (2 * j / (n[1] - 1) - 1), z), mat, bevel=.03)
 
 
+@part_of("torso")
 def hauler(k):
     """Supply Hauler: a six-wheeled truck with a keep for a cabin."""
     z = big_plinth(k, 1, 2)
@@ -473,14 +499,17 @@ def hauler(k):
         for i in range(2):
             k.box((.06, 1.90, .12), (sx * .50, .62, z + .76 + i * .18), M, bevel=.02)
     for x, y, zz, sz, mat in ((-.20, .02, .90, .46, "Paper"), (.24, .06, .86, .38, "Wood"), (-.18, .56, .92, .50, "Wood"), (.24, .52, .90, .46, "Paper"), (0, 1.14, .94, .54, "Paper"), (.0, .30, 1.30, .40, "Paper")):
-        k.box((sz * .92, sz, sz), (x, y, z + zz), mat, (0, 0, (x * 30)), .035)
-        if mat == "Paper":
-            cross(k, (x, y, z + zz + sz / 2 + .01), sz * .55, (90, 0, x * 30))
-    k.tube([(.30, 1.44, z + .70), (.30, 1.46, z + 1.50), (.18, 1.10, z + 1.96), (0, .52, z + 2.06)], [.075, .07, .06, .045], A, 8)
-    k.tube([(0, .52, z + 2.05), (0, .52, z + 1.80)], .014, D, 5)
-    k.ring(.05, .025, (0, .52, z + 1.75), T, (90, 0, 0), 8)
+        with k.kind("gear", join=True):
+            k.box((sz * .92, sz, sz), (x, y, z + zz), mat, (0, 0, (x * 30)), .035)
+            if mat == "Paper":
+                cross(k, (x, y, z + zz + sz / 2 + .01), sz * .55, (90, 0, x * 30))
+    with k.kind("weapon", join=True):
+        k.tube([(.30, 1.44, z + .70), (.30, 1.46, z + 1.50), (.18, 1.10, z + 1.96), (0, .52, z + 2.06)], [.075, .07, .06, .045], A, 8)
+        k.tube([(0, .52, z + 2.05), (0, .52, z + 1.80)], .014, D, 5)
+        k.ring(.05, .025, (0, .52, z + 1.75), T, (90, 0, 0), 8)
 
 
+@part_of("torso")
 def cannon(k):
     """Siege Cannon: a barrel on a fortified carriage."""
     z = big_plinth(k, 1, 2)
@@ -492,7 +521,7 @@ def cannon(k):
         k.tube([(sx * .28, -.20, z + .60), (sx * .34, .80, z + .38), (sx * .42, 1.56, z + .10)], [.13, .12, .10], M, 8)
         k.box((.26, .12, .36), (sx * .42, 1.60, z + .16), A, (18, 0, 0), .03)
     k.box((.70, .80, .50), (0, -.16, z + .66), M, bevel=.08)
-    with k.at((0, .02, z + 1.08), rx=-20):  # everything on the gun tilts up
+    with k.kind("weapon", join=True), k.at((0, .02, z + 1.08), rx=-20):  # everything on the gun tilts up
         k.lathe([(.27, -.62), (.31, -.50), (.31, -.10), (.25, .10), (.21, .90), (.17, 1.56), (.215, 1.60), (.215, 1.82), (.15, 1.84)], T, (0, 0, 0), (90, 0, 0), 12)
         for y, r in ((.36, .33), (-.24, .27), (-.80, .235)):
             k.ring(r, .06, (0, y, 0), A, (90, 0, 0), 12, h=.10)
@@ -514,6 +543,7 @@ def cannon(k):
 
 # --- Four squares
 
+@part_of("wheel")
 def tracks(k, z, x, ln, r=.30, wide=.44):
     for sx in (1, -1):
         k.plate([(-ln + r, 0), (ln - r, 0), (ln, r * .9), (ln - r * .4, r * 1.9), (-ln + r * .4, r * 1.9), (-ln, r * .9)], wide, D, (sx * x, 0, z), (0, 0, 90), .05)
@@ -527,6 +557,7 @@ def tracks(k, z, x, ln, r=.30, wide=.44):
         k.box((wide + .10, 2 * ln - .30, .08), (sx * x, 0, z + r * 2.2), "Team", bevel=.03)
 
 
+@part_of("torso")
 def breacher(k):
     """Breacher Tank: drills, dozer blade and a fighting tower."""
     z = big_plinth(k, 2, 2)
@@ -546,10 +577,11 @@ def breacher(k):
     battlement(k, 0, .16, z + 2.32, .56, .56, (4, 4), .23)
     k.cyl(.30, .30, .10, (0, .16, z + 2.20), S, seg=10)
     for sx in (1, -1):  # drill arms
-        k.ball(.30, (sx * .84, -.10, z + 1.58), M, 1)
-        k.tube([(sx * .84, -.10, z + 1.58), (sx * 1.02, -.62, z + 1.46)], [.22, .20], S, 10)
-        k.cyl(.27, .27, .24, (sx * 1.02, -.56, z + 1.46), A, (90, 0, 0), 10)
-        with k.at((sx * 1.02, -.80, z + 1.46), rx=90):
+        with k.kind("arm"):
+            k.ball(.30, (sx * .84, -.10, z + 1.58), M, 1)
+            k.tube([(sx * .84, -.10, z + 1.58), (sx * 1.02, -.62, z + 1.46)], [.22, .20], S, 10)
+        with k.kind("weapon", join=True), k.at((sx * 1.02, -.80, z + 1.46), rx=90):
+            k.cyl(.27, .27, .24, (0, 0, -.24), A, seg=10)
             k.lathe([(.25, 0), (.24, .10), (.18, .34), (.10, .60), (.01, .84)], T, seg=12)
             for t in range(3):
                 k.ring(.23 - t * .065, .05, (0, 0, .16 + t * .20), S, (0, 10, 0), 10, h=.05)
@@ -560,6 +592,7 @@ def breacher(k):
         k.box((1.0, .05, .05), (0, 1.47, z + .94 + i * .08), M, bevel=0)
 
 
+@part_of("torso")
 def bunker(k):
     """Bunker Crawler: an eight-sided bunker behind walls of steel."""
     z = big_plinth(k, 2, 2)
@@ -570,12 +603,14 @@ def bunker(k):
         a = math.tau * i / 6 - math.pi / 2
         k.box((.62, .14, .14), (math.cos(a) * 1.02, math.sin(a) * 1.02, z + 1.22), G, (0, 0, math.degrees(a) + 90), .02)
         k.box((.78, .20, .07), (math.cos(a) * 1.04, math.sin(a) * 1.04, z + 1.34), S, (0, 0, math.degrees(a) + 90), .02)
-    k.lathe([(.60, z + 1.66), (.56, z + 2.10), (.66, z + 2.16), (.66, z + 2.28)], "Team", seg=12)
-    for i in range(8):
-        a = math.tau * i / 8
-        k.box((.22, .20, .22), (math.cos(a) * .56, math.sin(a) * .56, z + 2.38), "Team", (0, 0, math.degrees(a)), .03)
-    k.cyl(.10, .10, .60, (0, -.40, z + 1.94), T, (90, 0, 0), 10)
-    k.cyl(.13, .13, .12, (0, -.92, z + 1.94), A, (90, 0, 0), 10)
+    with k.kind("head", join=True):
+        k.lathe([(.60, z + 1.66), (.56, z + 2.10), (.66, z + 2.16), (.66, z + 2.28)], "Team", seg=12)
+        for i in range(8):
+            a = math.tau * i / 8
+            k.box((.22, .20, .22), (math.cos(a) * .56, math.sin(a) * .56, z + 2.38), "Team", (0, 0, math.degrees(a)), .03)
+    with k.kind("weapon", join=True):
+        k.cyl(.10, .10, .60, (0, -.40, z + 1.94), T, (90, 0, 0), 10)
+        k.cyl(.13, .13, .12, (0, -.92, z + 1.94), A, (90, 0, 0), 10)
     tower_shield(k, (0, -1.46, z + .86), .74, .74)
     for sx in (1, -1):
         tower_shield(k, (sx * 1.46, 0, z + .82), .74, .68, (0, 0, sx * 90))

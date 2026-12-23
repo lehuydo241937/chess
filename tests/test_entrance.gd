@@ -244,3 +244,107 @@ func test_two_kinds_of_hero_never_share_a_scene_name() -> void:
 				var s := duel(f)
 				keys[Entrance.key(s.add_hero(0, b, r, sq("d4")))] = true
 	eq(keys.size(), 96, "different scenes")
+
+func test_every_faction_transforms_in_its_own_way() -> void:
+	var s := duel(IRON)
+	var ways := {}
+	for f in [IRON, ELD, DRG, AET]:
+		for b in ["Pawn", "Rook", "Knight", "Bishop", "Queen", "King"]:
+			for r in ["Supporter", "Archer", "Fighter", "Tanker"]:
+				var u := duel(f).add_hero(0, b, r, sq("d4"))
+				ways["%s %s %s" % [f, b, r]] = Entrance.way(u)
+	for h in ways:
+		if h.begins_with(IRON):
+			eq(ways[h], "armoury", h)
+		elif h.begins_with(AET):
+			eq(ways[h], "unfold", h)
+	eq(ways[ELD + " Pawn Fighter"], "infest", "a ghoul bursts out of the piece")
+	eq(ways[ELD + " Knight Archer"], "infest", "so does a beast")
+	eq(ways[ELD + " Bishop Supporter"], "ritual", "a shrine is called from below")
+	eq(ways[ELD + " King Tanker"], "ritual", "so is a king")
+	eq(ways[DRG + " Pawn Fighter"], "warrior", "a warrior is dressed by a dragon")
+	eq(ways[DRG + " Knight Fighter"], "rider", "a rider's dragon comes flying")
+	eq(ways[DRG + " Rook Tanker"], "become", "the dragon turtle grows out of the piece")
+	var king := s.king_of(0)
+	king.form = "dragon"
+	eq(Entrance.way(king), "become", "Elder Dragon")
+	king.form = "megamech"
+	eq(Entrance.way(king), "unfold", "MegaMech")
+	king.form = "normal"
+	eq(Entrance.way(king), "armoury", "a crowned pawn follows its faction")
+
+func test_the_old_piece_is_part_of_the_scene() -> void:
+	for f in [IRON, ELD, DRG, AET]:
+		var w := live([f, DRG if f != DRG else IRON], pawns(f), 1.0)
+		w.do({"t": "card", "card": "rite_fighter", "to": sq("b2"), "section": ""})
+		var from := Time.get_ticks_msec()
+		while w.camera.focus < 0.5 and Time.get_ticks_msec() - from < 3000:
+			await tree().process_frame
+		var old: ChessPiece = w.entrance.old_piece()
+		yes(old != null, f + ": the old piece is still there")
+		if old != null:
+			eq(old.info.form, "normal", f + ": and it is the pawn")
+			yes(old.meshes().size() > 0, f + ": with a body")
+		w.entrance.skip()
+		if w.busy:
+			await w.settled
+		for i in 3:
+			await tree().process_frame
+		eq(w.entrance.old_piece(), null, f + ": gone afterwards")
+		eq(leftovers(w), "", f)
+		end(w)
+
+func test_a_scene_has_a_time_for_every_kind_of_part() -> void:
+	for how in Entrance.TIMES:
+		for kind in ModelParts.KINDS:
+			yes(Entrance.TIMES[how].has(kind), "%s: %s" % [how, kind])
+			var t: Vector2 = Entrance.TIMES[how].get(kind, Vector2(0, 1))
+			yes(t.x >= 0.0 and t.y > 0.0 and t.x + t.y <= 1.0, "%s: %s is done by the end, %s" % [how, kind, t])
+
+func rings(p: ChessPiece) -> Array:
+	return p.meshes().filter(func(m): return m.material_override != null)
+
+func test_the_ring_of_an_evolved_unit_waits_until_the_model_is_there() -> void:
+	var s := pawns(AET)
+	var pawn := s.unit_at(sq("b2"))
+	s.make_hero(pawn, "Fighter")
+	pawn.evolved = true
+	s.events.clear()
+	var w := live([AET, IRON], s, 1.0)
+	var piece: ChessPiece = w.pieces[pawn.id]
+	var next := pawn.copy()
+	next.role = "Tanker"
+	w.entrance.play(piece, next, "transform", Color.WHITE)
+	await tree().process_frame
+	var old := rings(w.entrance.old_piece())
+	var now := rings(piece)
+	eq([old.size(), now.size()], [1, 1], "both forms have a ring")
+	yes(not old.any(func(r): return r.visible), "the old one does not hang in the air")
+	yes(not now.any(func(r): return r.visible), "nor does the new one before its model is there")
+	w.entrance.skip()
+	for i in 3:
+		await tree().process_frame
+	yes(now.all(func(r): return r.visible), "it is back afterwards")
+	eq(leftovers(w), "", "nothing else is left")
+	end(w)
+
+func test_a_scene_ends_cleanly_when_its_piece_is_gone() -> void:
+	var s := pawns(AET)
+	var pawn := s.unit_at(sq("b2"))
+	s.make_hero(pawn, "Fighter")
+	pawn.evolved = true
+	s.events.clear()
+	var w := live([AET, IRON], s, 1.0)
+	var piece: ChessPiece = w.pieces[pawn.id]
+	var next := pawn.copy()
+	next.role = "Tanker"
+	w.entrance.play(piece, next, "transform", Color.WHITE)
+	await tree().process_frame
+	w.pieces.erase(pawn.id)
+	piece.free()
+	w.entrance.skip()
+	for i in 3:
+		await tree().process_frame
+	eq(w.entrance.is_playing(), false, "it is over")
+	eq(w.entrance.old_piece(), null, "and the stage is empty")
+	end(w)
