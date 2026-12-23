@@ -562,7 +562,7 @@ func _attack(u: UnitState, to: Vector2i) -> void:
 ## One attack against one target, with everything that can interfere.
 ## Returns true if whoever ended up as the target died.
 func _strike(u: UnitState, t: UnitState, damage: int, cell: Vector2i) -> bool:
-	if t.is_bare_king():
+	if t.is_bare_king() and t.offsets.size() == 1:
 		for h in near(t, t.side, 2):
 			if "royal_switch" in h.slots and h.offsets.size() == 1 and h.base != "King":
 				h.slots = _without(h.slots, "royal_switch")
@@ -604,7 +604,7 @@ func _strike(u: UnitState, t: UnitState, damage: int, cell: Vector2i) -> bool:
 				return false
 	var thorns: bool = "thorn_mail" in t.items
 	var dead := hit(t, damage, "attack", u, cell)
-	if not dead and (is_host(u) or "parasite_crown" in u.items):
+	if not dead and "parasite_crown" in u.items:
 		infect(t, 1, u.side)
 	if thorns:
 		hit(u, 1, "thorn", t, u.pos)

@@ -86,7 +86,7 @@ changes nothing in the rules.
 - **Eldritch Pact**: Supporters and Tankers become structures that spawn
   Hellings; adjacent Hellings join into a flock that moves together. Archers
   and Fighters are Virus hosts: weak, they respawn at base once and infect whoever
-  killed them (2) and whoever helped (1). A plain piece flips at 3, a hero at 5, and
+  killed them (2) and whoever helped (1), but not by attacking. A plain piece flips at 3, a hero at 5, and
   becomes a weakened Thrall. No cure. 3x the dimension cards, which can also upgrade land.
 - **Dragon Soul**: the King becomes an egg. It hatches into a Dragon (Wings and
   Claws, 6 turns; 4 scales, damage 2) or a Dragon-Eyed human who turns every hero into a

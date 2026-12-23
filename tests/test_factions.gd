@@ -107,6 +107,18 @@ func test_virus_host_infects_the_killer_and_respawns() -> void:
 			back += 1
 	eq(back, 1, "respawned")
 
+func test_a_virus_host_infects_by_dying_not_by_attacking() -> void:
+	var s := duel(ELD, IRON)
+	var h := s.add_hero(0, "Rook", "Archer", sq("d4"))
+	var t := s.add_hero(1, "Pawn", "Tanker", sq("d6"))
+	go(s, "d4", "d6")
+	eq(t.hp, 4, "hit")
+	eq(t.infection, 0, "a plain attack does not infect")
+	pass_turns(s, 2)
+	h.items = ["parasite_crown"]
+	go(s, "d4", "d6")
+	eq(t.infection, 1, "with the Parasite Crown it does")
+
 func test_one_kill_never_flips_the_killer_at_once() -> void:
 	var s := duel(IRON, ELD)
 	var pawn := s.add_piece(0, "Pawn", sq("d4"))

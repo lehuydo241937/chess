@@ -272,6 +272,27 @@ func test_attacks_are_clicked_on_the_enemy() -> void:
 	eq(names(squares.keys()), "e6", "only the enemy's square")
 	eq(names(squares.values()), "d6", "leads to the right action")
 
+func test_royal_switch_does_not_swap_a_dragon_of_four_squares() -> void:
+	var s := duel(IRON, DRG)
+	var r := s.add_piece(0, "Rook", sq("g2"))
+	var k := s.king_of(1)
+	s.place(k, sq("g6"))
+	k.form = "egg"
+	k.egg_kind = "wings"
+	s.hatch(k)
+	eq(k.offsets.size(), 4, "a big King")
+	k.armor = 0
+	var h := s.add_hero(1, "Pawn", "Fighter", sq("e8"))
+	h.slots = ["royal_switch"]
+	var at: Array = MoveFunctions.options(s, r).attacks
+	yes(s.apply({"t": "move", "id": r.id, "to": at[0], "hit": true}), "attack")
+	for u in s.units.values():
+		for c in s.cells_of(u):
+			yes(s.tiles.has(c), "%s stands on the board at %s" % [u.title(), c])
+			eq(s.unit_at(c), u, "%s owns %s" % [u.title(), c])
+	eq(h.pos, sq("e8"), "the hero stays")
+	eq(s.winner, 0, "a dragon without scales falls")
+
 func test_royal_switch_cannot_be_set_on_a_hero_too_big_to_swap() -> void:
 	var s := duel()
 	s.add_hero(0, "Rook", "Tanker", sq("d4"))

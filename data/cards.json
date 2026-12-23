@@ -19,7 +19,7 @@
 
 		"spike_trap": {"name": "Spike Trap", "type": "Trap", "cost": 1, "target": "ally_trap", "faction": "", "text": "When this hero is attacked, the attacker takes 2 damage first."},
 		"counter_sigil": {"name": "Counter Sigil", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "", "text": "Cancels the next attack on this hero."},
-		"royal_switch": {"name": "Royal Switch", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "", "text": "If your King is attacked within 2 squares, this hero trades places and takes the hit. Not for big heroes."},
+		"royal_switch": {"name": "Royal Switch", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "", "text": "If your King is attacked within 2 squares, this hero trades places and takes the hit. Not for big heroes or a big King."},
 
 		"rite_supporter": {"name": "Supporter Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Supporter", "text": "Turn a piece into its Supporter hero. Some cover 2 or 4 squares."},
 		"rite_archer": {"name": "Archer Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Archer", "text": "Turn a piece into its Archer hero. Some cover 2 or 4 squares."},
