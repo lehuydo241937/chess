@@ -35,7 +35,7 @@ static func choose(real: GameState, level: int, salt: int) -> Dictionary:
 		var try_job := func(i: int) -> void:
 			var plan: Dictionary = jobs[i][0]
 			var a: Dictionary = jobs[i][1]
-			var c: GameState = plan.s.clone()
+			var c: GameState = plan.s.clone_light()
 			c.apply(a)
 			var noise: float = (float(hash(noise_seed * 1009 + i) % 1000) / 1000.0 - 0.5) * NOISE[level]
 			next[i] = {"s": c, "first": a if plan.first.is_empty() else plan.first, "score": score(c, side) + noise}
@@ -75,7 +75,7 @@ static func _distinct(plans: Array, limit: int) -> Array:
 static func enemy_can_kill(s: GameState) -> bool:
 	if s.winner != -1:
 		return false
-	var c := s.clone()
+	var c := s.clone_light()
 	c.apply({"t": "end"})
 	return not find_kill(c, [150]).is_empty()
 
@@ -89,7 +89,7 @@ static func find_kill(s: GameState, budget: Array) -> Array:
 			var a := {"t": "move", "id": u.id, "to": c, "hit": true}
 			for t in MoveFunctions.victims(s, u, c):
 				if t.base == "King":
-					var end := s.clone()
+					var end := s.clone_light()
 					end.apply(a)
 					if end.winner == s.turn:
 						return [a]
@@ -100,7 +100,7 @@ static func find_kill(s: GameState, budget: Array) -> Array:
 		budget[0] -= 1
 		if budget[0] < 0:
 			return []
-		var c := s.clone()
+		var c := s.clone_light()
 		c.apply(a)
 		if c.winner != -1:
 			continue
@@ -116,7 +116,12 @@ static func score(s: GameState, side: int) -> float:
 	var theirs := s.players[1 - side]
 	var total := _wealth(mine) - _wealth(theirs)
 	for u in s.units.values():
-		total += worth(s, u) if u.side == side else -worth(s, u)
+		var value := worth(s, u)
+		if u.faction == "Aether-Mech" and u.form == "hero" and not u.evolved:
+			for c in s.scrap:
+				if GameState.dist(u.pos, c) <= 2:
+					value += 0.35 * s.scrap[c]
+		total += value if u.side == side else -value
 	return total - _danger(s, side)
 
 static func _wealth(p: PlayerState) -> float:
@@ -147,19 +152,21 @@ static func worth(s: GameState, u: UnitState) -> float:
 		"dragon", "dragoneye":
 			v = 16.0 + u.armor * 1.5
 		"megamech":
-			v = 6.0
+			v = 9.0
 			for part in u.parts:
-				v += 3.5 + part.hp
+				v += 4.0 + part.hp
 	v += u.items.size() * 1.3 + u.slots.size() * 0.9 + u.next_bonus * 0.3 + u.shield * 0.3
 	v -= u.infection * (0.35 + v * 0.12)
+	var steps := _advance(u)
 	if u.base == "Pawn":
-		var steps := _advance(u)
-		v += steps * 0.06 + (1.5 if steps >= 5 else 0.0)
-	elif u.base != "King" and u.form != "egg":
-		if u.pos.y == (0 if u.side == 0 else 7) and u.base != "Rook":
-			v -= 0.25
-		if u.pos.x >= 2 and u.pos.x <= 5 and u.pos.y >= 2 and u.pos.y <= 5:
-			v += 0.15
+		v += steps * 0.12 + (1.5 if steps >= 5 else 0.0)
+	elif u.base != "King" and u.form != "egg" and not MoveFunctions.is_rooted(u):
+		# Get off the back rank, towards the middle and towards the enemy King.
+		v += mini(steps, 4) * 0.14
+		if steps == 0 and u.base != "Rook":
+			v -= 0.3
+		if u.pos.x >= 2 and u.pos.x <= 5 and steps >= 2:
+			v += 0.2
 	return v
 
 static func _advance(u: UnitState) -> int:
@@ -168,6 +175,7 @@ static func _advance(u: UnitState) -> int:
 ## What the enemy could take next turn with three actions, minus a little for what we threaten.
 static func _danger(s: GameState, side: int) -> float:
 	var hurt := {}
+	var cheapest := {}
 	var chances := {}
 	var king_attackers := 0
 	var king: UnitState = null
@@ -194,6 +202,7 @@ static func _danger(s: GameState, side: int) -> float:
 					for part in t.parts:
 						pool += part.hp
 					hurt[t.id] = minf(1.0, hurt.get(t.id, 0.0) + float(damage) / pool)
+					cheapest[t.id] = minf(cheapest.get(t.id, 99.0), worth(s, u))
 	var total := 0.0
 	if king_attackers > 0 and king != null:
 		var saves := 0
@@ -203,14 +212,44 @@ static func _danger(s: GameState, side: int) -> float:
 		total += KING_LOST if king_attackers > saves else 6.0
 	var losses: Array = []
 	for id in hurt:
-		losses.append(worth(s, s.units[id]) * hurt[id])
+		var loss: float = worth(s, s.units[id]) * hurt[id]
+		if _is_covered(s, s.units[id]):
+			loss = maxf(loss * 0.2, loss - cheapest[id] * 0.7)
+		losses.append(loss)
 	losses.sort()
 	losses.reverse()
 	for i in mini(3, losses.size()):
-		total += losses[i] * [0.75, 0.5, 0.3][i]
+		total += losses[i] * [0.7, 0.4, 0.2][i]
 	var gains: Array = chances.values()
 	gains.sort()
 	gains.reverse()
 	for i in mini(2, gains.size()):
-		total -= gains[i] * 0.12
+		total -= gains[i] * 0.25
 	return total
+
+## Could a friend strike back if something took this piece? Good enough guess: a pawn
+## behind it, any piece beside it, or a slider or knight with a clear way to it.
+static func _is_covered(s: GameState, t: UnitState) -> bool:
+	var back := -MoveFunctions.forward(t.side)
+	for dx in [-1, 1]:
+		var p := s.unit_at(t.pos + Vector2i(dx, back))
+		if p != null and p.side == t.side:
+			return true
+	for d in MoveFunctions.JUMPS:
+		var n := s.unit_at(t.pos + d)
+		if n != null and n.side == t.side and n.base == "Knight" and not MoveFunctions.is_rooted(n):
+			return true
+	for d in MoveFunctions.ALL8:
+		for i in range(1, 8):
+			var c: Vector2i = t.pos + d * i
+			if not s.tiles.has(c):
+				break
+			var u := s.unit_at(c)
+			if u == null:
+				continue
+			if u.side == t.side and not MoveFunctions.is_rooted(u):
+				var straight: bool = d.x == 0 or d.y == 0
+				if u.base == "Queen" or u.base == ("Rook" if straight else "Bishop") or (i == 1 and u.base == "King"):
+					return true
+			break
+	return false

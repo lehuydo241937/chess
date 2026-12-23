@@ -255,6 +255,12 @@ func test_megamech_falls_apart_into_a_king_when_all_parts_are_gone() -> void:
 	s.hit(k, 1, "attack", null, k.pos)
 	eq(s.winner, 1, "now it is")
 
+func test_assembly_mounts_the_cheapest_hero_of_a_role() -> void:
+	var s := mech()
+	var rook := s.add_hero(0, "Rook", "Fighter", sq("g4"))
+	use(s, s.unit_at(sq("a1")), "assemble")
+	yes(s.units.has(rook.id), "the rook stays on the board")
+
 func test_reconnect_restores_a_lost_part() -> void:
 	var s := mech()
 	var k := s.unit_at(sq("a1"))

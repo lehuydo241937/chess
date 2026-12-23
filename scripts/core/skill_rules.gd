@@ -316,12 +316,14 @@ static func _join(s: GameState, u: UnitState) -> void:
 	u.acted = others.any(func(t): return t.acted)
 	s.ev({"e": "join", "id": u.id, "absorbed": others.map(func(t): return t.id)})
 
-## The healthiest hero of each role that could be mounted.
+## The cheapest hero of each role that could be mounted: every part has the same HP,
+## so a pawn does the job as well as a queen.
 static func _crew(s: GameState, k: UnitState) -> Array:
 	var best := {}
 	for t in s.units.values():
 		if t.side == k.side and t.form == "hero" and t.base != "King" and t.faction == "Aether-Mech":
-			if not best.has(t.role) or t.hp > best[t.role].hp:
+			var price: int = GameData.rite_cost[t.base]
+			if not best.has(t.role) or price < GameData.rite_cost[best[t.role].base]:
 				best[t.role] = t
 	return best.values()
 

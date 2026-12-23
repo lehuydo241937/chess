@@ -39,6 +39,7 @@ var rng_state := 1
 
 var events: Array[Dictionary] = []
 var recording := true
+var _shares_units := false
 
 # --- Setup ---------------------------------------------------------------
 
@@ -88,6 +89,32 @@ func clone() -> GameState:
 	s.rng_state = rng_state
 	s.recording = false
 	return s
+
+## A copy for searching: it shares its pieces with this state until an action changes
+## them. Only safe while this state itself stays as it is.
+func clone_light() -> GameState:
+	var s := GameState.new()
+	s.units = units.duplicate()
+	s._shares_units = true
+	s.grid = grid.duplicate()
+	s.tiles = tiles
+	s.scrap = scrap
+	s.en_passant = en_passant
+	s.players = [players[0].copy(), players[1].copy()]
+	s.turn = turn
+	s.turn_number = turn_number
+	s.winner = winner
+	s.is_draw = is_draw
+	s.next_id = next_id
+	s.rng_state = rng_state
+	s.recording = false
+	return s
+
+func _own_all() -> void:
+	if _shares_units:
+		_shares_units = false
+		for id in units:
+			units[id] = units[id].copy()
 
 ## A copy holding only what `side` may know: enemy traps are gone, enemy cards are
 ## unknown and dice are rerolled. The computer player thinks on one of these.
@@ -292,9 +319,10 @@ func can_act(u: UnitState) -> bool:
 func apply(a: Dictionary) -> bool:
 	if winner != -1 or is_draw:
 		return false
+	if a.t == "move":
+		return _move(a.id, a.to)
+	_own_all()
 	match a.t:
-		"move":
-			return _move(a.id, a.to)
 		"skill":
 			return SkillRules.use(self, a.id, a.skill, a.to)
 		"card":
@@ -314,11 +342,19 @@ func _move(id: int, to: Vector2i) -> bool:
 		return false
 	var o := MoveFunctions.options(self, u)
 	if to in o.moves:
+		if _shares_units and u.base != "King":
+			u = u.copy()
+			units[id] = u
+		else:
+			_own_all()
+			u = units[id]
 		players[turn].ap -= 1
 		u.acted = true
 		_walk(u, to)
 		return true
 	if to in o.attacks:
+		_own_all()
+		u = units[id]
 		players[turn].ap -= 1
 		u.acted = true
 		_attack(u, to)

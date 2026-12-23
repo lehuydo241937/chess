@@ -65,3 +65,30 @@ func test_plays_legal_turns_quickly_from_the_start() -> void:
 		play_turn(s, 2)
 		worst = maxi(worst, Time.get_ticks_msec() - t)
 	yes(worst < 8000, "slowest hard turn took %d ms" % worst)
+
+func test_wants_scrap_next_to_its_heroes() -> void:
+	var s := duel(AET)
+	s.add_hero(0, "Rook", "Fighter", sq("d2"))
+	var before := ComputerPlayer.score(s, 0)
+	s.scrap = {sq("d3"): 1}
+	yes(ComputerPlayer.score(s, 0) > before, "scrap is worth something")
+
+func test_uses_its_actions_instead_of_waiting() -> void:
+	var s := GameState.new_match([IRON, DRG], ["Stim Mania", "Wings and Claws"], 9)
+	var spent := 0
+	for i in 8:
+		var had: int = s.players[s.turn].ap
+		var did := play_turn(s, 1)
+		spent += did.size() - 1
+		if s.winner != -1:
+			return
+	yes(spent >= 18, "8 turns used %d actions" % spent)
+
+func test_a_defended_piece_worries_it_less_than_a_lone_one() -> void:
+	var lone := duel()
+	lone.add_piece(0, "Knight", sq("d4"))
+	lone.add_piece(1, "Rook", sq("d8"))
+	var guarded := lone.clone()
+	guarded.add_piece(0, "Pawn", sq("c3"))
+	var pawn_value := ComputerPlayer.worth(guarded, guarded.unit_at(sq("c3")))
+	yes(ComputerPlayer.score(guarded, 0) - pawn_value > ComputerPlayer.score(lone, 0) + 0.3, "cover counts")

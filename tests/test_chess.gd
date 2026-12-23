@@ -128,3 +128,19 @@ func test_clone_is_independent() -> void:
 	go(c, "d4", "d5")
 	eq(s.unit_at(sq("d4")).base, "Rook", "original unchanged")
 	eq(s.players[0].ap, 3, "original ap")
+
+func test_light_clone_never_changes_the_original() -> void:
+	var s := GameState.new_match([DRG, AET], ["Wings and Claws", "Scrap Evolution"], 4)
+	s.players[0].mana = 12
+	s.players[0].ap = 3
+	var snapshot := func() -> String:
+		var out := ""
+		for u in s.units.values():
+			out += "%s%s%d%d%d%s%s|" % [u.form, u.pos, u.hp, u.shield, u.infection, u.acted, u.cooldowns]
+		return out + str(s.grid.size()) + str(s.players[0].hand)
+	var before: String = snapshot.call()
+	for a in s.actions():
+		var c := s.clone_light()
+		yes(c.apply(a), "legal")
+		c.apply({"t": "end"})
+	eq(snapshot.call(), before, "original")
