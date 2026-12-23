@@ -1,0 +1,39 @@
+[gd_scene format=3 uid="uid://dqg33vtq6wtrt"]
+
+[ext_resource type="Script" uid="uid://fg62jcdda10m" path="res://scripts/ui.gd" id="1_dj8aq"]
+
+[node name="Node2D" type="Node2D" unique_id=1354235080]
+script = ExtResource("1_dj8aq")
+
+[node name="RichTextLabel" type="RichTextLabel" parent="." unique_id=18301799]
+offset_right = 295.0
+offset_bottom = 90.0
+theme_override_font_sizes/normal_font_size = 39
+text = "UI-ish"
+fit_content = true
+vertical_alignment = 1
+
+[node name="Button" type="Button" parent="." unique_id=38361217]
+offset_left = 956.0
+offset_top = 20.0
+offset_right = 1128.0
+offset_bottom = 120.0
+text = "change player"
+
+[node name="Move" type="Button" parent="." unique_id=1522978816]
+offset_left = 953.0
+offset_top = 428.0
+offset_right = 1125.0
+offset_bottom = 528.0
+text = "change player"
+
+[node name="Skill" type="Button" parent="." unique_id=1123711600]
+offset_left = 951.0
+offset_top = 311.0
+offset_right = 1123.0
+offset_bottom = 411.0
+text = "change player"
+
+[connection signal="pressed" from="Button" to="." method="_on_button_pressed"]
+[connection signal="pressed" from="Move" to="." method="_on_button_pressed"]
+[connection signal="pressed" from="Skill" to="." method="_on_button_pressed"]

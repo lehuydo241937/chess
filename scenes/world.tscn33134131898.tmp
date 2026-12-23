@@ -1,0 +1,338 @@
+[gd_scene format=3 uid="uid://d1ts66tsv4mtk"]
+
+[ext_resource type="PackedScene" uid="uid://ci3i24mrnphil" path="res://scenes/white_square.tscn" id="1_rwgxs"]
+[ext_resource type="Script" uid="uid://cuc5yr6by583k" path="res://scripts/match_monitor.gd" id="2_monitor"]
+[ext_resource type="Script" uid="uid://brmpx746fqbta" path="res://scripts/camera_pivot.gd" id="3_4wyf3"]
+
+[node name="World" type="Node3D" unique_id=868718994]
+script = ExtResource("2_monitor")
+
+[node name="Board" type="Node3D" parent="." unique_id=778030653]
+
+[node name="P1Board" type="Node3D" parent="Board" unique_id=1591440588]
+
+[node name="white_square" parent="Board/P1Board" unique_id=1681800792 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1)
+
+[node name="white_square2" parent="Board/P1Board" unique_id=1603241691 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 3)
+x_position = 1
+
+[node name="white_square3" parent="Board/P1Board" unique_id=1672942383 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 5)
+x_position = 2
+
+[node name="white_square4" parent="Board/P1Board" unique_id=1468406492 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 7)
+x_position = 3
+
+[node name="white_square5" parent="Board/P1Board" unique_id=1615661264 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 9)
+x_position = 4
+
+[node name="white_square6" parent="Board/P1Board" unique_id=195546889 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 11)
+x_position = 5
+
+[node name="white_square7" parent="Board/P1Board" unique_id=1951439679 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 13)
+x_position = 6
+
+[node name="white_square8" parent="Board/P1Board" unique_id=1013677908 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 15)
+x_position = 7
+
+[node name="white_square9" parent="Board/P1Board" unique_id=1471262121 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 1)
+y_position = 1
+
+[node name="white_square10" parent="Board/P1Board" unique_id=1293691040 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 3)
+x_position = 1
+y_position = 1
+
+[node name="white_square11" parent="Board/P1Board" unique_id=1135000805 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 5)
+x_position = 2
+y_position = 1
+
+[node name="white_square12" parent="Board/P1Board" unique_id=1289855633 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 7)
+x_position = 3
+y_position = 1
+
+[node name="white_square13" parent="Board/P1Board" unique_id=830958766 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 9)
+x_position = 4
+y_position = 1
+
+[node name="white_square14" parent="Board/P1Board" unique_id=598783596 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 11)
+x_position = 5
+y_position = 1
+
+[node name="white_square15" parent="Board/P1Board" unique_id=1699890217 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 13)
+x_position = 6
+y_position = 1
+
+[node name="white_square16" parent="Board/P1Board" unique_id=262408873 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 15)
+x_position = 7
+y_position = 1
+
+[node name="white_square17" parent="Board/P1Board" unique_id=1644354858 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 1)
+y_position = 2
+
+[node name="white_square18" parent="Board/P1Board" unique_id=25218156 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 3)
+x_position = 1
+y_position = 2
+
+[node name="white_square19" parent="Board/P1Board" unique_id=1888168543 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 5)
+x_position = 2
+y_position = 2
+
+[node name="white_square20" parent="Board/P1Board" unique_id=814762911 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 7)
+x_position = 3
+y_position = 2
+
+[node name="white_square21" parent="Board/P1Board" unique_id=4800840 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 9)
+x_position = 4
+y_position = 2
+
+[node name="white_square22" parent="Board/P1Board" unique_id=1896715964 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 11)
+x_position = 5
+y_position = 2
+
+[node name="white_square23" parent="Board/P1Board" unique_id=1904547980 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 13)
+x_position = 6
+y_position = 2
+
+[node name="white_square24" parent="Board/P1Board" unique_id=1134638459 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 15)
+x_position = 7
+y_position = 2
+
+[node name="white_square25" parent="Board/P1Board" unique_id=1553921133 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 1)
+y_position = 3
+
+[node name="white_square26" parent="Board/P1Board" unique_id=264484479 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 3)
+x_position = 1
+y_position = 3
+
+[node name="white_square27" parent="Board/P1Board" unique_id=1408181535 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 5)
+x_position = 2
+y_position = 3
+
+[node name="white_square28" parent="Board/P1Board" unique_id=157992512 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 7)
+x_position = 3
+y_position = 3
+
+[node name="white_square29" parent="Board/P1Board" unique_id=1670701197 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 9)
+x_position = 4
+y_position = 3
+
+[node name="white_square30" parent="Board/P1Board" unique_id=1084161100 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 11)
+x_position = 5
+y_position = 3
+
+[node name="white_square31" parent="Board/P1Board" unique_id=2142880457 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 13)
+x_position = 6
+y_position = 3
+
+[node name="white_square32" parent="Board/P1Board" unique_id=1176284888 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 15)
+x_position = 7
+y_position = 3
+
+[node name="P2Board" type="Node3D" parent="Board" unique_id=894179431]
+
+[node name="white_square33" parent="Board/P2Board" unique_id=1997873485 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 1)
+y_position = 4
+
+[node name="white_square34" parent="Board/P2Board" unique_id=1955835250 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 3)
+x_position = 1
+y_position = 4
+
+[node name="white_square35" parent="Board/P2Board" unique_id=769293569 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 5)
+x_position = 2
+y_position = 4
+
+[node name="white_square36" parent="Board/P2Board" unique_id=1591392596 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 7)
+x_position = 3
+y_position = 4
+
+[node name="white_square37" parent="Board/P2Board" unique_id=1491074620 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 9)
+x_position = 4
+y_position = 4
+
+[node name="white_square38" parent="Board/P2Board" unique_id=297799448 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 11)
+x_position = 5
+y_position = 4
+
+[node name="white_square39" parent="Board/P2Board" unique_id=1847489867 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 13)
+x_position = 6
+y_position = 4
+
+[node name="white_square40" parent="Board/P2Board" unique_id=923919519 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 15)
+x_position = 7
+y_position = 4
+
+[node name="white_square41" parent="Board/P2Board" unique_id=736901469 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 1)
+y_position = 5
+
+[node name="white_square42" parent="Board/P2Board" unique_id=1745609567 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 3)
+x_position = 1
+y_position = 5
+
+[node name="white_square43" parent="Board/P2Board" unique_id=315588823 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 5)
+x_position = 2
+y_position = 5
+
+[node name="white_square44" parent="Board/P2Board" unique_id=799735015 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 7)
+x_position = 3
+y_position = 5
+
+[node name="white_square45" parent="Board/P2Board" unique_id=1694865034 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 9)
+x_position = 4
+y_position = 5
+
+[node name="white_square46" parent="Board/P2Board" unique_id=1141171427 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 11)
+x_position = 5
+y_position = 5
+
+[node name="white_square47" parent="Board/P2Board" unique_id=1864061049 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 13)
+x_position = 6
+y_position = 5
+
+[node name="white_square48" parent="Board/P2Board" unique_id=1805808257 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 15)
+x_position = 7
+y_position = 5
+
+[node name="white_square49" parent="Board/P2Board" unique_id=1728647195 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 1)
+y_position = 6
+
+[node name="white_square50" parent="Board/P2Board" unique_id=829933156 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 3)
+x_position = 1
+y_position = 6
+
+[node name="white_square51" parent="Board/P2Board" unique_id=1918957575 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 5)
+x_position = 2
+y_position = 6
+
+[node name="white_square52" parent="Board/P2Board" unique_id=1646661121 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 7)
+x_position = 3
+y_position = 6
+
+[node name="white_square53" parent="Board/P2Board" unique_id=2055679508 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 9)
+x_position = 4
+y_position = 6
+
+[node name="white_square54" parent="Board/P2Board" unique_id=1918962784 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 11)
+x_position = 5
+y_position = 6
+
+[node name="white_square55" parent="Board/P2Board" unique_id=2111820432 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 13)
+x_position = 6
+y_position = 6
+
+[node name="white_square56" parent="Board/P2Board" unique_id=805026863 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 15)
+x_position = 7
+y_position = 6
+
+[node name="white_square57" parent="Board/P2Board" unique_id=1462524282 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 1)
+y_position = 7
+
+[node name="white_square58" parent="Board/P2Board" unique_id=1705177701 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 3)
+x_position = 1
+y_position = 7
+
+[node name="white_square59" parent="Board/P2Board" unique_id=194499362 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 5)
+x_position = 2
+y_position = 7
+
+[node name="white_square60" parent="Board/P2Board" unique_id=1129632099 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 7)
+x_position = 3
+y_position = 7
+
+[node name="white_square61" parent="Board/P2Board" unique_id=601235880 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 9)
+x_position = 4
+y_position = 7
+
+[node name="white_square62" parent="Board/P2Board" unique_id=220825084 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 11)
+x_position = 5
+y_position = 7
+
+[node name="white_square63" parent="Board/P2Board" unique_id=728232757 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 13)
+x_position = 6
+y_position = 7
+
+[node name="white_square64" parent="Board/P2Board" unique_id=285371374 instance=ExtResource("1_rwgxs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 15)
+x_position = 7
+y_position = 7
+
+[node name="CameraPivot" type="Node3D" parent="." unique_id=1504169573]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 8)
+script = ExtResource("3_4wyf3")
+pan_sens = 0.05
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot" unique_id=905618663]
+transform = Transform3D(-3.7855173e-08, 0.5, -0.8660254, 2.1855694e-08, 0.8660254, 0.5, 1, 0, -4.371139e-08, -19, 14.802, 0)
+fov = 50.778065
+
+[node name="Pieces" type="Node3D" parent="." unique_id=308679704]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 8)
+
+[node name="P1Char" type="Node3D" parent="Pieces" unique_id=369582945]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, 0)
+
+[node name="P2Char" type="Node3D" parent="Pieces" unique_id=1701509899]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=324410745]
+transform = Transform3D(0.9530398, 0.25049543, 0.17019753, -0.21908298, 0.18225896, 0.95853245, 0.20908797, -0.95080686, 0.22857939, 29, 14.142048, 13.997318)

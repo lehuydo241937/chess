@@ -1,0 +1,97 @@
+{
+	"Placeholder_faction": {
+		"Placeholder_base": {
+			"Placeholder_role": {
+				"model": "xxx",
+				"occupy": [
+					[0,0]
+				],
+				"move": "step_forward_1",
+				"attack": "step_forward_1",
+				"skill": "step_leap_1",
+				"attack_effect": "poke",
+				"skill_effect": "poke_r" 
+			}
+		}
+	},
+	"Iron Sovereignty": {
+		"Pawn": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"Rook": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"Knight": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		},
+		"Bishop": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"Queen": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"King": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}
+	}, 
+	"Eldritch Pact": {
+		"Pawn": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"Rook": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"Knight": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		},
+		"Bishop": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"Queen": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"King": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}
+	},
+	"Dragon Soul": {
+		"Pawn": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"Rook": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"Knight": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		},
+		"Bishop": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"Queen": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"King": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}
+	},
+	"Aether-Mech": {
+		"Pawn": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"Rook": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"Knight": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		},
+		"Bishop": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"Queen": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}, 
+		"King": {
+			"Supporter": {}, "Archer": {}, "Fighter": {}, "Tanker": {}
+		}
+	}
+}

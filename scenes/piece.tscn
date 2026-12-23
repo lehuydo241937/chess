@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://b00oul8e6bghx"]
+
+[ext_resource type="PackedScene" uid="uid://f1pmanm22u1s" path="res://scr/model/character/placeholder_black_rook.glb" id="1_gebih"]
+[ext_resource type="Script" uid="uid://c6gmcv6udda56" path="res://scripts/piece.gd" id="1_h2rng"]
+[ext_resource type="Texture2D" uid="uid://bsekev84rxjhu" path="res://icon.svg" id="2_s58gp"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gebih"]
+size = Vector3(1, 2.6683197, 1)
+
+[sub_resource type="GDScript" id="GDScript_h2rng"]
+script/source = "extends Sprite3D
+
+
+# Called when the node enters the scene tree for the first time.
+func _ready() -> void:
+	pass # Replace with function body.
+
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	pass
+"
+
+[node name="Piece" type="Node3D" unique_id=1885675454]
+script = ExtResource("1_h2rng")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1303539820]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, 0)
+
+[node name="placeholder_black_rook" parent="MeshInstance3D" unique_id=624808553 instance=ExtResource("1_gebih")]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 1.1289091, 0)
+
+[node name="Area3D" type="Area3D" parent="." unique_id=652004653]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D" unique_id=1719206194]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3607697, 0)
+shape = SubResource("BoxShape3D_gebih")
+
+[node name="Sprite3D" type="Sprite3D" parent="." unique_id=1482505160]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 3.96738, 0)
+billboard = 2
+texture = ExtResource("2_s58gp")
+script = SubResource("GDScript_h2rng")
+
+[node name="Label3D" type="Label3D" parent="." unique_id=1830406545]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0)
+billboard = 1
+text = "ALALALALALLALALALALALALALALLAL"
+
+[connection signal="input_event" from="Area3D" to="." method="_on_area_3d_input_event"]
+[connection signal="mouse_entered" from="Area3D" to="." method="_on_area_3d_mouse_entered"]
+[connection signal="mouse_exited" from="Area3D" to="." method="_on_area_3d_mouse_exited"]

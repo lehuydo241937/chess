@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://chyu7x3u7fcss"]
+
+[ext_resource type="PackedScene" uid="uid://cny6lwptdv3l" path="res://scr/model/environment/black_square.glb" id="1_x4i1k"]
+[ext_resource type="Script" uid="uid://dmuutjeh8wmwx" path="res://scripts/board_square_static_body_3D.gd" id="2_mqr37"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_u7hcb"]
+size = Vector3(2.0038452, 0.001, 1.9868164)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h7p1i"]
+albedo_color = Color(0.5392491, 0.41858602, 0.1337294, 1)
+emission_enabled = true
+emission = Color(0.5860513, 0.46241516, 0.0658432, 1)
+emission_energy_multiplier = 10.0
+
+[sub_resource type="BoxMesh" id="BoxMesh_mqr37"]
+material = SubResource("StandardMaterial3D_h7p1i")
+size = Vector3(0.2, 0.2, 0.02)
+
+[node name="black_square" unique_id=1428204005 instance=ExtResource("1_x4i1k")]
+
+[node name="Cube" parent="." index="0" unique_id=2081444186]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="StaticBody3D" type="StaticBody3D" parent="." index="1" unique_id=1209286336]
+script = ExtResource("2_mqr37")
+glow_speed = null
+max_glow_intensity = null
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D" index="0" unique_id=2018429937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.1552734e-05, 1.9983342, 0.0006725788)
+shape = SubResource("BoxShape3D_u7hcb")
+
+[node name="CPUParticles3D" type="CPUParticles3D" parent="StaticBody3D" index="1" unique_id=923057017]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 2.5, -1)
+amount = 100
+lifetime = 0.3
+mesh = SubResource("BoxMesh_mqr37")
+emission_shape = 3
+emission_box_extents = Vector3(1, 0.5, 0)
+spread = 0.0
+gravity = Vector3(0, 5, 0)
+
+[node name="CPUParticles3D2" type="CPUParticles3D" parent="StaticBody3D" index="2" unique_id=1887206739]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 1)
+visible = false
+amount = 100
+lifetime = 0.25
+mesh = SubResource("BoxMesh_mqr37")
+emission_shape = 3
+emission_box_extents = Vector3(1, 0.5, 0)
+spread = 0.0
+gravity = Vector3(0, 5, 0)
+
+[node name="CPUParticles3D3" type="CPUParticles3D" parent="StaticBody3D" index="3" unique_id=699167579]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 1, 2.5, 0)
+visible = false
+amount = 100
+lifetime = 0.25
+mesh = SubResource("BoxMesh_mqr37")
+emission_shape = 3
+emission_box_extents = Vector3(1, 0.5, 0)
+spread = 0.0
+gravity = Vector3(0, 5, 0)
+
+[node name="CPUParticles3D4" type="CPUParticles3D" parent="StaticBody3D" index="4" unique_id=2018491182]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -1, 2.5, 0)
+visible = false
+amount = 100
+lifetime = 0.25
+mesh = SubResource("BoxMesh_mqr37")
+emission_shape = 3
+emission_box_extents = Vector3(1, 0.5, 0)
+spread = 0.0
+gravity = Vector3(0, 5, 0)

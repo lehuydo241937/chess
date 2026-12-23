@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cish3pvh12lcy"]
+
+[sub_resource type="Gradient" id="Gradient_eseub"]
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_ha7nj"]
+gradient = SubResource("Gradient_eseub")
+fill_from = Vector2(0.5, 1)
+fill_to = Vector2(0.5, 0)
+metadata/_snap_enabled = true
+metadata/_snap_count = 6
+
+[resource]
+transparency = 1
+albedo_color = Color(0.9778634, 0.81382376, 0, 0.8)
+albedo_texture = SubResource("GradientTexture2D_ha7nj")
+emission_enabled = true
+emission = Color(0.7240539, 0.5818194, 0, 1)
+emission_energy_multiplier = 17.6
