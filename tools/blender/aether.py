@@ -134,46 +134,36 @@ def gear_up(k, role, sh, w, s):
 
 def hero(k, base, role):
     if base == "knight":  # four-legged strider with a horse-like prow
-        z = plinth(k, .76)
-        k.box((.44, .98, .36), (0, .12, z + .78), M, bevel=.08)
-        for sx in (1, -1):
-            for y, b in ((-.26, .12), (.48, -.10)):
-                limb(k, [(sx * .24, y, z + .74), (sx * .34, y + b, z + .42), (sx * .32, y, z + .08)], .055)
-                k.cyl(.10, .08, .06, (sx * .32, y, z), A, seg=6)
-        limb(k, [(0, -.36, z + .86), (0, -.54, z + 1.20)], .10)
-        k.plate([(-.34, .10), (-.30, -.04), (.16, -.10), (.22, .22), (-.02, .26)], .26, "Team", (0, -.66, z + 1.24), (0, 0, 90), .04)
-        optic(k, (0, -1.00, z + 1.27), .07)
-        for sx in (1, -1):
-            k.cyl(.05, 0, .22, (sx * .08, -.50, z + 1.46), A, seg=4)
-        with k.at((0, .16, z + .92), s=.80):
-            sh = torso(k, 0, .92, .92, base)
-            k.cyl(.07, .07, .10, (0, 0, .56), D, seg=6)
-            k.lathe([(.16, .64), (.23, .74), (.21, .90), (.10, .98)], M, seg=8)
-            optic(k, (0, -.17, .82), .085)
-            k.plate([(-.24, 0), (.14, 0), (.04, .26), (-.20, .20)], .06, "Team", (0, .04, .95), (0, 0, 90))
-            gear_up(k, role, sh, .92, .84)
+        z = big_plinth(k, 1, 2)
+        with grown(k, z, 1.25, 1.6, 1.25, .06):
+            strider(k, z)
+        for sx in (1, -1):  # a third pair of legs and a drive unit behind the rider
+            limb(k, [(sx * .30, 1.02, z + 1.00), (sx * .50, 1.42, z + .62), (sx * .44, 1.50, z + .10)], .075)
+            k.cyl(.13, .10, .08, (sx * .44, 1.50, z), A, seg=6)
+            k.gear(.26, .08, (sx * .34, .92, z + 1.08), A, (0, 0, 90))
+            k.cyl(.15, .11, .34, (sx * .20, 1.42, z + 1.18), D, (-100, 0, 0), 8)
+            k.cyl(.11, .07, .06, (sx * .20, 1.74, z + 1.12), G, (-100, 0, 0), 8)
+        k.box((.62, .78, .50), (0, 1.04, z + 1.18), "Team", bevel=.08)
+        k.box((.66, .16, .54), (0, 1.04, z + 1.18), M, bevel=.03)
+        with grown(k, z, 1.25, 1.25, 1.25, .02):
+            strider_rider(k, base, role, z)
         return
-    if base == "rook":  # tower on tripod legs
-        z = plinth(k, .76)
-        for i in range(3):
-            a = math.tau * i / 3 + math.pi / 2
-            c, s = math.cos(a), math.sin(a)
-            limb(k, [(c * .26, s * .26, z + .62), (c * .62, s * .62, z + .52), (c * .60, s * .60, z + .08)], .085)
-            k.cyl(.15, .11, .08, (c * .60, s * .60, z), A, seg=6)
-        k.cyl(.40, .46, .24, (0, 0, z + .50), M, seg=8)
-        k.box((.80, .74, .80), (0, 0, z + 1.12), "Team", taper=1.06, bevel=.08)
-        k.gear(.24, .07, (0, -.40, z + 1.02), A)
-        k.cyl(.13, .13, .08, (0, -.40, z + 1.02), G, (90, 0, 0), 8)
-        optic(k, (0, -.38, z + 1.36), .09)
-        k.box((.94, .88, .16), (0, 0, z + 1.58), M, bevel=.04)
-        for x in (-.34, .34):
-            for y in (-.32, .32):
-                k.box((.24, .24, .26), (x, y, z + 1.76), "Team", bevel=.03)
-        k.cyl(.20, .16, .20, (0, 0, z + 1.64), D, seg=8)
-        k.ball(.14, (0, 0, z + 1.90), G, 1)
+    if base == "rook":  # walking tower on four outriggers
+        z = big_plinth(k, 2, 2)
+
+        def outrigger(x, y, sx, sy):
+            limb(k, [(sx * .62, sy * .62, z + 1.30), (x * .98, y * .98, z + 1.06), (x, y, z + .14)], .15)
+            k.cyl(.32, .22, .16, (x, y, z), A, seg=8)
+            k.cyl(.12, .12, .60, (x * .80, y * .80, z + .62), D, (sy * 24, sx * -24, 0), 6)
+            k.ball(.22, (x * .98, y * .98, z + 1.08), "Team", 1)
+        corners(outrigger, 1.34, 1.34)
         for sx in (1, -1):
-            k.ball(.18, (sx * .48, 0, z + 1.20), M, 1)
-        gear_up(k, role, z + 1.20, 1.16, 1.12)
+            k.gear(.50, .14, (sx * .98, .10, z + 1.52), A, (0, 0, 90), 10)
+            k.cyl(.18, .18, .12, (sx * 1.02, .10, z + 1.52), G, (0, 90 * sx, 0), 8)
+            k.cyl(.14, .11, 1.1, (sx * .44, 1.02, z + 1.2), D, (-10, 0, 0), 8)
+            k.cyl(.11, .11, .06, (sx * .44, 1.21, z + 2.27), G, (-10, 0, 0), 8)
+        with grown(k, z, 1.75, 1.75, 1.46, 0):
+            tower(k, base, role, z)
         return
     z = plinth(k, {"pawn": .60, "bishop": .68, "queen": .74, "king": .78}[base])
     w, h = {"pawn": (.86, .86), "bishop": (.98, 1.04), "queen": (1.0, 1.10), "king": (1.20, 1.18)}[base]
@@ -183,6 +173,53 @@ def hero(k, base, role):
     gear_up(k, role, sh, w, .92 * w)
     if base == "king":
         k.ring(.40 * w, .06, (0, .10, top + .72 * h), "Gold", (70, 0, 0), 12, 360, .05)
+
+
+def strider(k, z):
+    """Legs, hull and horse-like prow."""
+    k.box((.44, .98, .36), (0, .12, z + .78), M, bevel=.08)
+    for sx in (1, -1):
+        for y, b in ((-.26, .12), (.48, -.10)):
+            limb(k, [(sx * .24, y, z + .74), (sx * .34, y + b, z + .42), (sx * .32, y, z + .08)], .055)
+            k.cyl(.10, .08, .06, (sx * .32, y, z), A, seg=6)
+    limb(k, [(0, -.36, z + .86), (0, -.54, z + 1.20)], .10)
+    k.plate([(-.34, .10), (-.30, -.04), (.16, -.10), (.22, .22), (-.02, .26)], .26, "Team", (0, -.66, z + 1.24), (0, 0, 90), .04)
+    optic(k, (0, -1.00, z + 1.27), .07)
+    for sx in (1, -1):
+        k.cyl(.05, 0, .22, (sx * .08, -.50, z + 1.46), A, seg=4)
+
+
+def strider_rider(k, base, role, z):
+    with k.at((0, .16, z + .92), s=.80):
+        sh = torso(k, 0, .92, .92, base)
+        k.cyl(.07, .07, .10, (0, 0, .56), D, seg=6)
+        k.lathe([(.16, .64), (.23, .74), (.21, .90), (.10, .98)], M, seg=8)
+        optic(k, (0, -.17, .82), .085)
+        k.plate([(-.24, 0), (.14, 0), (.04, .26), (-.20, .20)], .06, "Team", (0, .04, .95), (0, 0, 90))
+        gear_up(k, role, sh, .92, .84)
+
+
+def tower(k, base, role, z):
+    """The rook tower on its tripod."""
+    for i in range(3):
+        a = math.tau * i / 3 + math.pi / 2
+        c, s = math.cos(a), math.sin(a)
+        limb(k, [(c * .26, s * .26, z + .62), (c * .62, s * .62, z + .52), (c * .60, s * .60, z + .08)], .085)
+        k.cyl(.15, .11, .08, (c * .60, s * .60, z), A, seg=6)
+    k.cyl(.40, .46, .24, (0, 0, z + .50), M, seg=8)
+    k.box((.80, .74, .80), (0, 0, z + 1.12), "Team", taper=1.06, bevel=.08)
+    k.gear(.24, .07, (0, -.40, z + 1.02), A)
+    k.cyl(.13, .13, .08, (0, -.40, z + 1.02), G, (90, 0, 0), 8)
+    optic(k, (0, -.38, z + 1.36), .09)
+    k.box((.94, .88, .16), (0, 0, z + 1.58), M, bevel=.04)
+    for x in (-.34, .34):
+        for y in (-.32, .32):
+            k.box((.24, .24, .26), (x, y, z + 1.76), "Team", bevel=.03)
+    k.cyl(.20, .16, .20, (0, 0, z + 1.64), D, seg=8)
+    k.ball(.14, (0, 0, z + 1.90), G, 1)
+    for sx in (1, -1):
+        k.ball(.18, (sx * .48, 0, z + 1.20), M, 1)
+    gear_up(k, role, z + 1.20, 1.16, 1.12)
 
 
 ALL = make_all(hero)

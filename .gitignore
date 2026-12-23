@@ -4,3 +4,6 @@
 
 # Exported game
 build/
+
+# Python cache of the Blender scripts
+__pycache__/

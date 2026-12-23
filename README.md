@@ -11,7 +11,7 @@ computer. Made with Godot 4.6.
 
 | What | Where |
 |---|---|
-| Hero stats, names, models | `scripts/piece_config.json` |
+| Hero stats, names, models, size (`occupy`) | `scripts/piece_config.json` |
 | Abilities, cards, decks | `data/skills.json`, `data/cards.json` |
 | Rules engine (no graphics) | `scripts/core/`, `scripts/movements.gd` |
 | Match on screen | `scenes/world.tscn`, `scripts/match_monitor.gd`, `scripts/piece.gd`, `scripts/view/` |
@@ -21,6 +21,10 @@ computer. Made with Godot 4.6.
 
 Changing a number in the JSON files is enough to rebalance the game. The texts on cards
 are in the same files, so change both.
+
+`occupy` lists the squares a hero covers as `[sideways, forward]`, starting with `[0,0]`.
+Knight heroes use 1x2 and rook heroes 2x2. The models are built for those sizes, so if you
+change one, rebuild its model too (`big_plinth` in `tools/blender/kit.py`).
 
 ## Checks
 

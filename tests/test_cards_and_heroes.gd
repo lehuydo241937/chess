@@ -157,13 +157,13 @@ func test_counter_sigil_cancels_the_attack() -> void:
 func test_royal_switch_saves_the_king() -> void:
 	var s := duel()
 	s.add_piece(0, "Rook", sq("h2"))
-	var h := s.add_hero(1, "Rook", "Fighter", sq("f8"))
+	var h := s.add_hero(1, "Queen", "Fighter", sq("f8"))
 	h.slots = ["royal_switch"]
 	go(s, "h2", "h8")
 	eq(s.winner, -1, "king lives")
 	eq(h.pos, sq("h8"), "hero took the square")
 	eq(s.unit_at(sq("f8")).base, "King", "king moved away")
-	eq(h.hp, 4, "5 - 1")
+	eq(h.hp, 3, "4 - 1")
 
 func test_traps_cannot_kill_a_king() -> void:
 	var s := duel()

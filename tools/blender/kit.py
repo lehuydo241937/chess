@@ -15,6 +15,7 @@ MATS = {
     "Ring": ((.25, .6, 1.0), .0, .4, 1.2),
     "Dark": ((.09, .09, .11), .3, .6, 0),
     "Bone": ((.80, .74, .58), .0, .7, 0),
+    "Stone": ((.42, .43, .46), .0, .9, 0),
     "Gold": ((.83, .58, .16), .8, .35, 0),
     "Wood": ((.33, .19, .10), .0, .8, 0),
     "Paper": ((.90, .84, .68), .0, .8, 0),
@@ -220,6 +221,41 @@ def plinth(k, rad=.74, h=.24):
     k.cyl(rad * .97, rad * .97, h * .22, (0, 0, h * .42), "Ring", seg=12)
     k.cyl(rad * .90, rad * .74, h * .45, (0, 0, h * .6), "Team", seg=12)
     return h
+
+
+def slab(k, hx, hy, z0, z1, mat, inset=0.0, cut=.34):
+    """Flat block with cut corners; the top is `inset` smaller on every side."""
+    rings = []
+    for z, d in ((z0, 0), (z1, inset)):
+        x, y = hx - d, hy - d
+        rings.append([k.bm.verts.new((px, py, z)) for px, py in (
+            (x - cut, -y), (x, -y + cut), (x, y - cut), (x - cut, y), (-x + cut, y), (-x, y - cut), (-x, -y + cut), (-x + cut, -y))])
+    a, b = rings
+    for i in range(8):
+        k.bm.faces.new((a[i], a[(i + 1) % 8], b[(i + 1) % 8], b[i]))
+    k.bm.faces.new(list(reversed(a)))
+    k.bm.faces.new(b)
+    k._finish(a + b, mat, (0, 0, 0), (0, 0, 0))
+
+
+def big_plinth(k, wide, long, h=.24):
+    """plinth() for a piece that covers wide x long squares of 2 m."""
+    x, y = wide - .24, long - .24
+    slab(k, x, y, 0, h * .55, "Team", .04)
+    slab(k, x - .02, y - .02, h * .42, h * .64, "Ring")
+    slab(k, x - .07, y - .07, h * .6, h * 1.05, "Team", .16)
+    return h
+
+
+def grown(k, z, sx, sy, sz, y=0.0):
+    """Enlarges whatever is built inside while its feet stay at height z."""
+    return k.at((0, y, z - z * sz), s=(sx, sy, sz))
+
+
+def corners(fn, x, y, signs=((1, 1), (-1, 1), (1, -1), (-1, -1))):
+    """Runs fn(x, y, sx, sy) for the corners of a big plinth."""
+    for sx, sy in signs:
+        fn(sx * x, sy * y, sx, sy)
 
 
 def reset():

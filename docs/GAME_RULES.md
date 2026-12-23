@@ -41,6 +41,34 @@ Rook | +1 HP
 Queen | Ability power +1
 King | Stays at 1 HP, costs 8 mana and 2 AP, and gives an army-wide aura
 
+## Size
+The PDF only says that flocks take more space, that some heroes are buildings and that
+bigger boards make room for high-level heroes. The sizes and all rules here are **[mine]**.
+
+Piece | Squares
+---|---
+Knight heroes | 1x2, the second square behind the first
+Rook heroes | 2x2
+Elder Dragon, MegaMech | 2x2
+Helling flock | 2 to 6, any shape
+Everything else | 1x1
+
+- Hero sizes come from `occupy` in `scripts/piece_config.json`: a list of
+  `[sideways, forward]` squares starting with `[0,0]`. Black's are turned around.
+- A piece grows around the square it stands on. Allied pieces of one square step aside, up
+  to 2 squares (a Pawn never onto its last row). Enemies, Kings, structures and
+  other big pieces do not. Without room the rite cannot be played on that piece.
+- The Dragon hatches even without room: it stays on one square and spreads out at the start
+  of a turn when there is space.
+- Big heroes and the Dragon keep their chess moves; the whole body moves and
+  every square it lands on must be free. It never turns.
+- An attack hits every enemy under the landing place, and the attacker moves in only
+  if all of them die. Archers and structures aim at one square, measured from any of
+  their own.
+- A big piece can be hit on any of its squares, but only once per attack.
+- A big hero that becomes a Thrall shrinks to one square. A returning Virus host waits
+  until its body fits at home. Royal Switch and castling need pieces of one square.
+
 ## Factions
 - **Iron Sovereignty**: Scholars Research (tiers 1-3 at 3, 7 and 12 points: +1 HP,
   +1 ability power, +1 damage for every hero) or Synthesize cards.

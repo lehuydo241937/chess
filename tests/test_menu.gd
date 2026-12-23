@@ -51,3 +51,19 @@ func test_every_picture_and_model_the_game_asks_for_exists() -> void:
 		if not ResourceLoader.exists("res://scr/audio/%s.wav" % n):
 			missing.append("sound " + n)
 	eq(missing, [] as Array[String], "nothing missing")
+
+func test_big_heroes_have_room_in_the_menu_scene() -> void:
+	var m := open_menu()
+	var taken := {}
+	var big := 0
+	for p: ChessPiece in m.get_node("Pieces").get_children():
+		var u: UnitState = p.info
+		eq(u.offsets.size(), GameData.shape(u.faction, u.base, u.role, u.side).size(), u.title() + " has its full size")
+		big += int(u.offsets.size() > 1)
+		for o in u.offsets:
+			var c := Board.cell_at(p.global_transform * (Board.world(o) - Board.world(Vector2i.ZERO)))
+			no(taken.has(c), "%s and %s share %s" % [u.title(), taken.get(c, ""), c])
+			yes(c.x >= 0 and c.x < 8 and c.y >= 0 and c.y < 8, "%s stands on the board at %s" % [u.title(), c])
+			taken[c] = u.title()
+	eq(big, 7, "four rooks and three knights")
+	close(m)

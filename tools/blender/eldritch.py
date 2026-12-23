@@ -63,8 +63,30 @@ def spire(k, base, z):
     return z + 1.5
 
 
+def growths(k, z, x, y, n, tall):
+    """Tentacles and curved ribs along the edge of a big structure."""
+    for i in range(n):
+        a = math.tau * (i + .5) / n
+        with k.at((math.cos(a) * x, math.sin(a) * y, z)):
+            tentacle(k, a, 0, .02, .55 + .15 * (i % 3), .12, A if i % 2 else M)
+
+    def rib(cx, cy, sx, sy):
+        k.tube([(cx, cy, z), (cx * 1.12, cy * 1.06, z + tall * .45), (cx * .98, cy * .96, z + tall * .82), (cx * .62, cy * .74, z + tall)], [.17, .14, .10, .02], B, 6)
+    corners(rib, x, y)
+
+
 def structure(k, base, role):
-    z = plinth(k, .78)
+    if base in ("rook", "knight"):
+        rook = base == "rook"
+        z = big_plinth(k, 2 if rook else 1, 2)
+        with grown(k, z, *((1.85, 1.85, 1.45) if rook else (1.12, 1.75, 1.3))):
+            nest(k, base, role, z)
+        growths(k, z, *((1.34, 1.34, 9, 1.9) if rook else (.52, 1.36, 7, 1.25)))
+        return
+    nest(k, base, role, plinth(k, .78))
+
+
+def nest(k, base, role, z):
     mound(k, z, .66, .34)
     top = spire(k, base, z + .20)
     if base not in ("queen", "king"):
@@ -92,18 +114,47 @@ def structure(k, base, role):
 
 def host(k, base, role):
     """Hunched, clawed carrier of the Virus."""
+    if base == "rook":
+        z = big_plinth(k, 2, 2)
+        with grown(k, z, 1.75, 1.75, 1.4, -.10):
+            carrier(k, base, role, z)
+        for sx in (1, -1):  # a second pair of legs drags the swollen body along
+            k.tube([(sx * .50, .60, z + .95), (sx * 1.30, .82, z + 1.35), (sx * 1.46, 1.16, z + .55), (sx * 1.40, 1.34, z + .04)], [.24, .19, .13, .05], M)
+            for i in range(3):
+                k.cyl(.07, 0, .34, (sx * (1.16 + i * .10), .84 + i * .10, z + 1.34 - i * .26), B, (-30, sx * 40, 0), 5)
+        k.ball(.72, (0, 1.02, z + .82), M, 1, (1.05, 1.0, .9))
+        for x, y, h, r in ((.34, 1.30, 1.28, .20), (-.30, 1.10, 1.42, .24), (.04, 1.56, 1.02, .19), (-.52, 1.44, .92, .16)):
+            k.ball(r, (x, y, z + h), G, 1)
+        return
+    if base == "knight":
+        z = big_plinth(k, 1, 2)
+        with grown(k, z, 1.12, 1.6, 1.25, 0):
+            mount(k, z)
+        k.ball(.44, (0, 1.12, z + .86), M, 1, (.95, 1.25, .85))  # brood sac
+        for x, y, h in ((.16, 1.22, 1.20), (-.18, 1.02, 1.22), (0, 1.52, 1.02)):
+            k.ball(.14, (x, y, z + h), G, 1)
+        with grown(k, z, 1.25, 1.25, 1.25, .04):
+            carrier(k, base, role, z)
+        return
+    carrier(k, base, role, plinth(k, {"pawn": .62}.get(base, .72)))
+
+
+def mount(k, z):
+    """Skittering thing the knight rides."""
+    k.ball(.38, (0, .18, z + .62), M, 1, (.85, 1.5, .8))
+    for sx in (1, -1):
+        for i, y in enumerate((-.34, .02, .38, .62)):
+            k.tube([(sx * .22, y * .8 + .1, z + .60), (sx * .62, y, z + .84), (sx * .74, y * 1.1 - .04, z + .02)], [.07, .06, .02], B)
+    k.box((.30, .44, .28), (0, -.52, z + .66), M, (14, 0, 0), .07, .8)
+    for sx in (1, -1):
+        k.ball(.06, (sx * .12, -.70, z + .74), G, 0)
+        k.cyl(.05, 0, .30, (sx * .12, -.40, z + .76), B, (-30, sx * 12, 0), 4)
+
+
+def carrier(k, base, role, z):
     big = {"pawn": .84, "rook": 1.22, "knight": .96, "bishop": 1.0, "queen": 1.06, "king": 1.16}[base]
-    z = plinth(k, {"pawn": .62, "rook": .76, "knight": .76}.get(base, .72))
     hip = z + (.48 if base != "rook" else .40) * big
-    if base == "knight":  # skittering mount
-        k.ball(.38, (0, .18, z + .62), M, 1, (.85, 1.5, .8))
-        for sx in (1, -1):
-            for i, y in enumerate((-.34, .02, .38, .62)):
-                k.tube([(sx * .22, y * .8 + .1, z + .60), (sx * .62, y, z + .84), (sx * .74, y * 1.1 - .04, z + .02)], [.07, .06, .02], B)
-        k.box((.30, .44, .28), (0, -.52, z + .66), M, (14, 0, 0), .07, .8)
-        for sx in (1, -1):
-            k.ball(.06, (sx * .12, -.70, z + .74), G, 0)
-            k.cyl(.05, 0, .30, (sx * .12, -.40, z + .76), B, (-30, sx * 12, 0), 4)
+    if base == "knight":
         hip = z + .92
     elif base in ("bishop", "queen", "king"):  # robes that end in tentacles
         k.lathe([(.46 * big, z + .06), (.36 * big, z + .35), (.24 * big, hip + .12)], "Team", seg=8)

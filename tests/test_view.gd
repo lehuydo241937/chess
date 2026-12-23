@@ -340,3 +340,120 @@ func test_the_log_is_only_as_tall_as_its_text() -> void:
 	yes(many.size.y > 180 and many.size.y <= 221, "many lines: %d px" % many.size.y)
 	yes(absf(many.end.y - one.end.y) < 1.0, "it grows upwards")
 	close(w)
+
+func test_a_big_hero_is_sent_to_any_square_it_would_cover() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	var r := s.add_hero(0, "Rook", "Fighter", sq("d4"))
+	s.add_piece(1, "Pawn", sq("e7"))
+	set_up(w, s)
+	w.click_cell(sq("e3"))
+	eq(w.selected, r.id, "any of its squares selects it")
+	eq(marks(w, "select"), "d3 d4 e3 e4", "all of them light up")
+	yes("f4" in marks(w, "move") and "f3" in marks(w, "move"), "the squares it can cover are shown: " + marks(w, "move"))
+	no("d4" in marks(w, "move").split(" "), "not its own")
+	eq(marks(w, "attack"), "e7", "the enemy is marked, not the empty square beside it")
+	w.click_cell(sq("h3"))
+	eq(names(w.state.cells_of(w.state.units[r.id])), "g3 g4 h3 h4", "moved so that it covers the clicked square")
+	eq(mismatches(w), "", "screen matches the rules")
+	close(w)
+
+func test_pointing_shows_where_a_big_hero_would_land() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	var r := s.add_hero(0, "Rook", "Fighter", sq("d4"))
+	s.add_piece(0, "Bishop", sq("b2"))
+	set_up(w, s)
+	w.click_cell(sq("d4"))
+	w.point_at_square(sq("d7"))
+	eq(marks(w, "hover"), "d6 d7 e6 e7", "the whole landing place")
+	w.point_at_square(sq("a8"))
+	eq(marks(w, "hover"), "", "gone when pointing elsewhere")
+	w.click_cell(sq("b2"))
+	w.point_at_square(sq("c3"))
+	eq(marks(w, "hover"), "", "small pieces do not need it")
+	close(w)
+
+func test_cards_can_be_dropped_on_any_square_of_a_big_hero() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	var r := s.add_hero(0, "Rook", "Fighter", sq("d4"))
+	s.players[0].hand = ["iron_sword"]
+	set_up(w, s)
+	w.pick_card("iron_sword")
+	yes("e3" in marks(w, "card") and "d4" in marks(w, "card"), "the whole hero lights up: " + marks(w, "card"))
+	w.click_cell(sq("e3"))
+	eq(w.state.units[r.id].items, ["iron_sword"], "equipped")
+	close(w)
+
+func test_a_big_model_stands_in_the_middle_of_its_squares() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	for u in [s.add_hero(0, "Rook", "Fighter", sq("c3")), s.add_hero(1, "Rook", "Tanker", sq("f6")), s.add_hero(0, "Knight", "Archer", sq("f3")), s.add_hero(1, "Knight", "Archer", sq("a6"))]:
+		set_up(w, s)
+		var p: ChessPiece = w.pieces[u.id]
+		var want := Vector3.ZERO
+		for c in s.cells_of(u):
+			want += Board.world(c) / u.offsets.size()
+		var box := AABB()
+		for mesh: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):
+			if not mesh.is_queued_for_deletion():
+				var b: AABB = mesh.global_transform * mesh.get_aabb()
+				box = b if box.size == Vector3.ZERO else box.merge(b)
+		var mid := box.get_center()
+		yes(Vector2(mid.x - want.x, mid.z - want.z).length() < 0.6, "%s: middle %s, squares %s" % [u.title(), mid, want])
+		var wide := 2.0 * (1 if u.base == "Knight" else 2)
+		yes(box.size.x > wide * 0.72 and box.size.x < wide * 1.25, "%s fills its width: %.2f of %.0f" % [u.title(), box.size.x, wide])
+		yes(box.size.z > 2.9 and box.size.z < 5.0, "%s fills its length: %.2f of 4" % [u.title(), box.size.z])
+	close(w)
+
+func test_a_dragon_without_room_is_drawn_small() -> void:
+	var w := open([DRG, IRON])
+	var s := duel(DRG, IRON)
+	var k := s.king_of(0)
+	k.form = "dragon"
+	k.armor = 5
+	set_up(w, s)
+	var small: float = w.pieces[k.id].height
+	s.grow(k, GameData.dragon_shape(0))
+	set_up(w, s)
+	yes(w.pieces[k.id].height > small * 1.4, "%.1f, then %.1f" % [small, w.pieces[k.id].height])
+	close(w)
+
+func panel_text(w) -> String:
+	var out := ""
+	for l in w.ui._unit_box.find_children("*", "Label", true, false) + w.ui._unit_box.find_children("*", "RichTextLabel", true, false):
+		if not l.is_queued_for_deletion():
+			out += l.text + "\n"
+	return out
+
+func test_the_panel_says_how_big_a_piece_is() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	s.add_hero(0, "Rook", "Fighter", sq("d4"))
+	s.add_piece(0, "Knight", sq("g4"))
+	s.add_piece(0, "Bishop", sq("a2"))
+	set_up(w, s)
+	w.click_cell(sq("d4"))
+	yes("2x2 squares" in panel_text(w), "a rook hero: " + panel_text(w))
+	w.click_cell(sq("g4"))
+	yes("1x2 squares" in panel_text(w), "what a knight will need: " + panel_text(w))
+	w.click_cell(sq("a2"))
+	no("squares" in panel_text(w), "nothing to say about a bishop: " + panel_text(w))
+	close(w)
+
+func test_a_rite_without_room_says_why() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	s.add_piece(0, "Rook", sq("d4"))
+	s.add_piece(0, "Bishop", sq("a2"))
+	for c in ["c5", "e5", "c3", "e3"]:
+		s.add_piece(1, "Pawn", sq(c))
+	s.players[0].hand = ["rite_fighter"]
+	set_up(w, s)
+	w.pick_card("rite_fighter")
+	no("d4" in marks(w, "card"), "the rook does not glow")
+	w.click_cell(sq("d4"))
+	eq(w.ui._toast.text, "No room: a rook hero covers 2x2 squares", "the reason")
+	eq(w.tool.get("card", ""), "rite_fighter", "the card stays picked")
+	close(w)

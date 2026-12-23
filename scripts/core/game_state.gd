@@ -154,6 +154,7 @@ func add_hero(side: int, base: String, role: String, pos: Vector2i) -> UnitState
 func make_hero(u: UnitState, role: String) -> void:
 	u.form = "hero"
 	u.role = role
+	grow(u, GameData.shape(u.faction, u.base, role, u.side))
 	u.lives = 1 if is_host(u) else 0
 	refresh_hp(u)
 
@@ -173,6 +174,89 @@ func king_of(side: int) -> UnitState:
 
 func is_free(c: Vector2i) -> bool:
 	return tiles.has(c) and not grid.has(c)
+
+## Is there room for the whole body with its anchor on `c`?
+func fits(u: UnitState, c: Vector2i) -> bool:
+	for o in u.offsets:
+		if not tiles.has(c + o) or grid.get(c + o, u.id) != u.id:
+			return false
+	return true
+
+# --- Big pieces ----------------------------------------------------------
+
+## Where a stepping-aside friend looks for a place, best first. Forward is +y.
+const ASIDE := [
+	Vector2i(0, 1), Vector2i(-1, 1), Vector2i(1, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, -1), Vector2i(1, -1),
+	Vector2i(0, 2), Vector2i(-1, 2), Vector2i(1, 2), Vector2i(-2, 2), Vector2i(2, 2), Vector2i(-2, 1), Vector2i(2, 1), Vector2i(-2, 0), Vector2i(2, 0),
+	Vector2i(0, -2), Vector2i(-1, -2), Vector2i(1, -2), Vector2i(-2, -1), Vector2i(2, -1), Vector2i(-2, -2), Vector2i(2, -2),
+]
+
+## How `u` could grow into `shape` while keeping the square it stands on: {"at": anchor,
+## "aside": [[id, square], ...]} with as few friends as possible stepping aside. Empty if
+## it cannot. Enemies, the King, structures and other big pieces do not make room.
+func room_for(u: UnitState, shape: Array) -> Dictionary:
+	if shape.size() == 1:
+		return {"at": u.pos, "aside": []}
+	var best := {}
+	for o in shape:
+		var body: Array = []
+		for p in shape:
+			body.append(u.pos - o + p)
+		var aside = _make_way(u, body)
+		if aside != null and (best.is_empty() or aside.size() < best.aside.size()):
+			best = {"at": u.pos - o, "aside": aside}
+	return best
+
+func _make_way(u: UnitState, body: Array):
+	var out: Array = []
+	var taken: Array = body.duplicate()
+	for c in body:
+		if not tiles.has(c):
+			return null
+		var t := unit_at(c)
+		if t == null or t.id == u.id:
+			continue
+		if t.side != u.side or t.base == "King" or t.offsets.size() > 1 or MoveFunctions.is_rooted(t):
+			return null
+		var f := MoveFunctions.forward(t.side)
+		var to = null
+		for d in ASIDE:
+			var there: Vector2i = t.pos + Vector2i(d.x, d.y * f)
+			if is_free(there) and not there in taken and not (t.base == "Pawn" and there.y == (7 if t.side == 0 else 0)):
+				to = there
+				break
+		if to == null:
+			return null
+		taken.append(to)
+		out.append([t.id, to])
+	return out
+
+## Spreads a unit over more squares. It stays as it is when there is no room.
+func grow(u: UnitState, shape: Array) -> bool:
+	if shape.size() == u.offsets.size():
+		return true
+	var room := room_for(u, shape)
+	if room.is_empty():
+		return false
+	for step in room.aside:
+		step_to(units[step[0]], step[1], "aside")
+	_clear_cells(u)
+	u.offsets = shape
+	place(u, room.at)
+	return true
+
+## Back to a single square.
+func shrink(u: UnitState) -> void:
+	if u.offsets.size() == 1:
+		return
+	_clear_cells(u)
+	u.offsets = [Vector2i.ZERO]
+	place(u, u.pos)
+
+func _clear_cells(u: UnitState) -> void:
+	for o in u.offsets:
+		if grid.get(u.pos + o, 0) == u.id:
+			grid.erase(u.pos + o)
 
 static func dist(a: Vector2i, b: Vector2i) -> int:
 	return maxi(absi(a.x - b.x), absi(a.y - b.y))
@@ -385,9 +469,7 @@ func step_to(u: UnitState, to: Vector2i, how := "move") -> void:
 	_arrive(u)
 
 func place(u: UnitState, to: Vector2i) -> void:
-	for o in u.offsets:
-		if grid.get(u.pos + o, 0) == u.id:
-			grid.erase(u.pos + o)
+	_clear_cells(u)
 	u.pos = to
 	for o in u.offsets:
 		grid[to + o] = u.id
@@ -445,7 +527,6 @@ func take_scrap(c: Vector2i) -> int:
 
 func _attack(u: UnitState, to: Vector2i) -> void:
 	var ranged := MoveFunctions.is_ranged(u)
-	var mass := u.offsets.size() > 1 or u.form == "helling"
 	var victims := MoveFunctions.victims(self, u, to)
 	var damage := damage_of(u)
 	u.next_bonus = 0
@@ -454,14 +535,11 @@ func _attack(u: UnitState, to: Vector2i) -> void:
 	var side := u.side
 	var killed := false
 	for t in victims:
-		var cell := to
-		if mass or t.offsets.size() > 1:
-			for c in cells_of(t):
-				if (mass and unit_dist(u, c) <= 1) or c == to:
-					cell = c
-					break
-		elif t.pos != to:
-			cell = t.pos
+		var cell: Vector2i = t.pos
+		for c in cells_of(t):
+			if c == to or (MoveFunctions.strikes_with_body(u) and c - to in u.offsets):
+				cell = c
+				break
 		if _strike(u, t, damage, cell):
 			killed = true
 		if winner != -1:
@@ -649,9 +727,7 @@ func _hit_part(t: UnitState, amount: int, cell: Vector2i) -> void:
 		ev({"e": "disassemble", "id": t.id})
 
 func remove(u: UnitState) -> void:
-	for o in u.offsets:
-		if grid.get(u.pos + o, 0) == u.id:
-			grid.erase(u.pos + o)
+	_clear_cells(u)
 	units.erase(u.id)
 
 func _die(t: UnitState, by: UnitState) -> void:
@@ -696,6 +772,7 @@ func infect(t: UnitState, n: int, by_side: int) -> void:
 	if t.infection < infection_limit(t):
 		return
 	gain_mana(t.side, 2)
+	shrink(t)
 	t.side = by_side
 	t.form = "thrall"
 	t.role = ""
@@ -765,6 +842,7 @@ func hatch(k: UnitState) -> void:
 	if k.egg_kind == "wings":
 		k.form = "dragon"
 		k.armor = 5
+		grow(k, GameData.dragon_shape(k.side))
 	else:
 		k.form = "dragoneye"
 		k.armor = 2
@@ -842,6 +920,10 @@ func _start_turn() -> void:
 	if inspired:
 		gain_mana(turn, 1)
 	advance_egg(king)
+	if king != null and king.form == "dragon" and king.offsets.size() == 1:
+		# It hatched in a tight spot: spread out as soon as there is room.
+		if grow(king, GameData.dragon_shape(turn)) and king.offsets.size() > 1:
+			ev({"e": "reshape", "id": king.id})
 	_land_effects()
 	_return_hosts()
 	draw(turn)
@@ -875,8 +957,11 @@ func _land_effects() -> void:
 					add_scrap(c, 1)
 
 func _stands_on_land(u: UnitState, side: int) -> bool:
-	var t: Dictionary = tiles[u.pos]
-	return t.env != "" and t.owner == side
+	for o in u.offsets:
+		var t: Dictionary = tiles[u.pos + o]
+		if t.env != "" and t.owner == side:
+			return true
+	return false
 
 func random_free_cell(section: String):
 	var free := section_cells(turn, section).filter(func(c): return is_free(c) and not scrap.has(c))
@@ -888,7 +973,7 @@ func _return_hosts() -> void:
 		return
 	var waiting: Array = []
 	for r in p.respawns:
-		var c = home_cell_near(4) if r.turns <= 1 else null
+		var c = home_cell_near(4, GameData.shape(p.faction, r.base, r.role, turn)) if r.turns <= 1 else null
 		if c == null:
 			waiting.append({"base": r.base, "role": r.role, "lives": r.lives, "turns": maxi(1, r.turns - 1)})
 			continue
@@ -898,13 +983,17 @@ func _return_hosts() -> void:
 		ev({"e": "spawn", "id": u.id})
 	p.respawns = waiting
 
-## First free square of the active player's home rows, back row first.
-func home_cell_near(x: int):
+## First free place in the active player's home rows, back row first: where to put the
+## anchor of something with this shape.
+func home_cell_near(x: int, shape: Array):
 	for row in 4:
 		for d in [0, -1, 1, -2, 2, -3, 3, -4, 4]:
 			var c := Vector2i(x + d, row if turn == 0 else 7 - row)
-			if c.x >= 0 and c.x < 8 and is_free(c):
-				return c
+			if c.x < 0 or c.x >= 8:
+				continue
+			for o in shape:
+				if shape.all(func(p): return is_free(c - o + p)):
+					return c - o
 	return null
 
 # --- Land ----------------------------------------------------------------

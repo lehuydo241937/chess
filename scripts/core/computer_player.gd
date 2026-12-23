@@ -119,7 +119,7 @@ static func score(s: GameState, side: int) -> float:
 		var value := worth(s, u)
 		if u.faction == "Aether-Mech" and u.form == "hero" and not u.evolved:
 			for c in s.scrap:
-				if GameState.dist(u.pos, c) <= 2:
+				if s.unit_dist(u, c) <= 2:
 					value += 0.35 * s.scrap[c]
 		total += value if u.side == side else -value
 	return total - _danger(s, side)
@@ -232,24 +232,30 @@ static func _danger(s: GameState, side: int) -> float:
 ## Could a friend strike back if something took this piece? Good enough guess: a pawn
 ## behind it, any piece beside it, or a slider or knight with a clear way to it.
 static func _is_covered(s: GameState, t: UnitState) -> bool:
+	for o in t.offsets:
+		if _is_square_covered(s, t, t.pos + o):
+			return true
+	return false
+
+static func _is_square_covered(s: GameState, t: UnitState, at: Vector2i) -> bool:
 	var back := -MoveFunctions.forward(t.side)
 	for dx in [-1, 1]:
-		var p := s.unit_at(t.pos + Vector2i(dx, back))
-		if p != null and p.side == t.side:
+		var p := s.unit_at(at + Vector2i(dx, back))
+		if p != null and p.side == t.side and p.id != t.id:
 			return true
 	for d in MoveFunctions.JUMPS:
-		var n := s.unit_at(t.pos + d)
-		if n != null and n.side == t.side and n.base == "Knight" and not MoveFunctions.is_rooted(n):
+		var n := s.unit_at(at + d)
+		if n != null and n.side == t.side and n.id != t.id and n.base == "Knight" and not MoveFunctions.is_rooted(n):
 			return true
 	for d in MoveFunctions.ALL8:
 		for i in range(1, 8):
-			var c: Vector2i = t.pos + d * i
+			var c: Vector2i = at + d * i
 			if not s.tiles.has(c):
 				break
 			var u := s.unit_at(c)
 			if u == null:
 				continue
-			if u.side == t.side and not MoveFunctions.is_rooted(u):
+			if u.side == t.side and u.id != t.id and not MoveFunctions.is_rooted(u):
 				var straight: bool = d.x == 0 or d.y == 0
 				if u.base == "Queen" or u.base == ("Rook" if straight else "Bishop") or (i == 1 and u.base == "King"):
 					return true

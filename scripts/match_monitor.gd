@@ -80,6 +80,8 @@ func click_cell(c: Vector2i) -> void:
 		do(_choices[c])
 		return
 	var u := state.unit_at(c)
+	if _explain(u):
+		return
 	if u == null or u.id == selected and tool.is_empty():
 		cancel()
 		return
@@ -148,6 +150,18 @@ func drop_card(at: Vector2) -> void:
 	var c := cell_under(at)
 	if _choices.has(c):
 		do(_choices[c])
+	else:
+		_explain(state.unit_at(c))
+
+## Says why the picked card cannot go on this piece, if that is not obvious.
+func _explain(u: UnitState) -> bool:
+	if u == null or not may_act() or not tool.has("card"):
+		return false
+	var why := CardRules.no_room(state, tool.card, u)
+	if why == "":
+		return false
+	ui.toast(why)
+	return true
 
 ## Why a card cannot be played right now, in a few words.
 func card_problem(card: String) -> String:
@@ -174,13 +188,23 @@ func _show_choices() -> void:
 		elif not GameData.cards[tool.card].target in UNTARGETED + ["section"]:
 			for a in CardRules.options(state, tool.card):
 				_choices[a.to] = a
+		# A big piece can be picked by any of its squares.
+		for c in _choices.keys():
+			var t := state.unit_at(c)
+			if t != null:
+				for part in state.cells_of(t):
+					if not _choices.has(part):
+						_choices[part] = _choices[c]
 		board.mark(kind, _choices.keys())
 	elif may_act() and u != null and state.can_act(u) and state.players[state.turn].ap > 0:
 		var o := MoveFunctions.options(state, u)
-		for c in o.moves + o.attacks:
-			_choices[c] = {"t": "move", "id": u.id, "to": c}
-		board.mark("move", o.moves)
-		board.mark("attack", o.attacks)
+		var walks := MoveFunctions.by_square(state, u, o.moves)
+		var strikes := MoveFunctions.by_square(state, u, o.attacks, true)
+		for list in [walks, strikes]:
+			for c in list:
+				_choices[c] = {"t": "move", "id": u.id, "to": list[c]}
+		board.mark("move", walks.keys())
+		board.mark("attack", strikes.keys())
 	ui.refresh()
 
 func end_turn() -> void:
@@ -304,7 +328,7 @@ func _show_event(e: Dictionary) -> void:
 	match e.e:
 		"turn":
 			await _show_turn(e.side)
-		"move", "dash", "warp":
+		"move", "dash", "warp", "aside":
 			var from := p.info.pos
 			p.info.pos = e.to
 			if e.id == _lunged:
@@ -314,7 +338,8 @@ func _show_event(e: Dictionary) -> void:
 				await p.warp_to(e.to)
 			else:
 				await p.walk_to(e.to, e.e)
-			board.mark("last", [from, e.to])
+			if e.e != "aside":
+				board.mark("last", p.info.offsets.map(func(o): return from + o) + p.info.offsets.map(func(o): return e.to + o))
 			if e.e == "move":
 				ui.say("%s to %s." % [_name_of(e.id), Look.square_name(e.to)], p.info.side)
 		"swap":
@@ -337,13 +362,13 @@ func _show_event(e: Dictionary) -> void:
 		"heal":
 			p.info.hp = mini(p.info.max_hp, p.info.hp + e.n)
 			Sound.play("heal")
-			effects.burst(p.global_position + p.middle(), Color("7dffa0"), 10, 2.0, 2.0)
+			effects.burst(p.foot(), Color("7dffa0"), 10, 2.0, 2.0)
 			ui.overlay.float_text(p.head(), "+%d" % e.n, Look.GOOD)
 			await _wait(0.06)
 		"shield":
 			p.info.shield = e.n
 			Sound.play("shield")
-			effects.ring(p.global_position + p.middle() + Vector3(0, 0.3, 0), Color("a8dcff"), 1.2)
+			effects.ring(p.foot() + Vector3(0, 0.3, 0), Color("a8dcff"), 1.2)
 			await _wait(0.05)
 		"death":
 			Sound.play("death")
@@ -377,7 +402,7 @@ func _show_event(e: Dictionary) -> void:
 		"guard":
 			ui.say("%s steps in as bodyguard." % _name_of(e.id), p.info.side)
 			ui.overlay.float_text(p.head(), "Bodyguard", Look.IVORY, 28)
-			effects.ring(p.global_position + Vector3(0, 0.2, 0), Color("ffffff"), 1.4)
+			effects.ring(p.foot() + Vector3(0, 0.2, 0), Color("ffffff"), 1.4)
 			Sound.play("shield")
 			await _wait(0.2)
 		"trap":
@@ -387,16 +412,16 @@ func _show_event(e: Dictionary) -> void:
 			await ui.show_card(e.card, p.info.faction, false)
 		"trap_set":
 			ui.say("%s sets a trap." % Look.SIDE_NAME[p.info.side], p.info.side)
-			effects.ring(p.global_position + Vector3(0, 0.1, 0), Look.GOLD)
+			effects.ring(p.foot() + Vector3(0, 0.1, 0), Look.GOLD)
 		"equip":
 			Sound.play("buff")
 			_rebuild(e.id)
-			effects.ring(p.global_position + Vector3(0, 0.2, 0), Look.GOLD)
+			effects.ring(p.foot() + Vector3(0, 0.2, 0), Look.GOLD)
 			p.swell()
 			await _wait(0.15)
 		"buff":
 			Sound.play("buff")
-			effects.burst(p.global_position, Look.GOLD, 12, 2.2, 2.0)
+			effects.burst(p.foot(), Look.GOLD, 12, 2.2, 2.0)
 			await _wait(0.12)
 		"transform":
 			await _show_change(e.id, "%s rises.", "transform", Look.FACTIONS[p.info.faction].color)
@@ -441,13 +466,13 @@ func _show_event(e: Dictionary) -> void:
 			if state.units.has(e.id):
 				p = _new_piece(state.units[e.id])
 				Sound.play("spawn")
-				effects.burst(p.global_position, Look.FACTIONS[p.info.faction].color, 12, 2.5)
+				effects.burst(p.foot(), Look.FACTIONS[p.info.faction].color, 12, 2.5)
 				await p.grow_in()
 		"scrap":
 			board.set_scrap(e.to, e.n)
 		"scrap_taken":
 			Sound.play("buff", 1.3)
-			effects.burst(p.global_position, Color("53f0ff"), 10, 2.0, 2.0)
+			effects.burst(p.foot(), Color("53f0ff"), 10, 2.0, 2.0)
 			ui.overlay.float_text(p.head(), "+%d Scrap" % e.n, Color("53f0ff"), 28)
 		"land":
 			await _show_land(e)
@@ -457,7 +482,7 @@ func _show_event(e: Dictionary) -> void:
 			Sound.play("tier")
 			for q: ChessPiece in pieces.values():
 				if q.info.side == e.side and q.info.form == "hero":
-					effects.ring(q.global_position + Vector3(0, 0.2, 0), Color("8fe4ff"))
+					effects.ring(q.foot() + Vector3(0, 0.2, 0), Color("8fe4ff"))
 			await _wait(0.3)
 		"draw":
 			if e.side == viewer:
@@ -490,7 +515,7 @@ func _show_change(id: int, text: String, sound: String, color: Color) -> void:
 	var p := pieces[id] as ChessPiece
 	Sound.play(sound)
 	effects.burst(p.chest(), color, 34, 5.0)
-	effects.ring(p.global_position + Vector3(0, 0.15, 0), color, 2.2)
+	effects.ring(p.foot() + Vector3(0, 0.15, 0), color, 2.2)
 	await _wait(0.12)
 	_rebuild(id)
 	p.swell()
@@ -499,9 +524,11 @@ func _show_change(id: int, text: String, sound: String, color: Color) -> void:
 
 func _show_attack(p: ChessPiece, e: Dictionary) -> void:
 	var at := Board.world(e.to) + Vector3(0, 1.0, 0)
+	if MoveFunctions.strikes_with_body(p.info) and not e.targets.is_empty() and pieces.has(e.targets[0]):
+		at = pieces[e.targets[0]].chest()
 	var names: Array = e.targets.map(func(id): return _name_of(id))
 	ui.say("%s attacks %s." % [_name_of(e.id), " and ".join(names) if names.size() < 3 else "%d enemies" % names.size()], p.info.side)
-	board.mark("last", [p.info.pos, e.to])
+	board.mark("last", p.info.offsets.map(func(o): return p.info.pos + o) + [Board.cell_at(at)])
 	if e.ranged:
 		Sound.play("shoot")
 		p.recoil(at - p.chest())
@@ -576,7 +603,7 @@ func _show_skill(p: ChessPiece, e: Dictionary) -> void:
 			_lunged = e.id
 			await p.lunge(at)
 		"rocket_dash":
-			effects.burst(p.global_position, color, 20, 3.0)
+			effects.burst(p.foot(), color, 20, 3.0)
 			await _wait(0.1)
 		"magnet":
 			Sound.play("beam", 0.7)
@@ -584,15 +611,15 @@ func _show_skill(p: ChessPiece, e: Dictionary) -> void:
 			await _wait(0.2)
 		"claw_sweep", "roar":
 			Sound.play("roar")
-			effects.ring(p.global_position + Vector3(0, 0.4, 0), color, 3.2)
+			effects.ring(p.foot() + Vector3(0, 0.4, 0), color, 3.2)
 			camera.shake(0.3)
 			await _wait(0.2)
 		"assemble", "reconnect":
 			Sound.play("mech")
 		_:
 			Sound.play("buff")
-			effects.burst(p.global_position, color, 16, 2.4, 2.4)
-			effects.ring(p.global_position + Vector3(0, 0.2, 0), color)
+			effects.burst(p.foot(), color, 16, 2.4, 2.4)
+			effects.ring(p.foot() + Vector3(0, 0.2, 0), color)
 			await _wait(0.15)
 
 func _show_card(p: ChessPiece, e: Dictionary) -> void:
@@ -606,7 +633,7 @@ func _show_card(p: ChessPiece, e: Dictionary) -> void:
 		await ui.show_card(e.card, state.players[e.side].faction, secret)
 	if e.card == "wyrmfire":
 		Sound.play("roar", 1.2)
-		effects.beam(p.chest() + Vector3(0, 9, 0), p.global_position, Color("ff8a2b"), 0.5)
+		effects.beam(p.chest() + Vector3(0, 9, 0), p.foot(), Color("ff8a2b"), 0.5)
 		await _wait(0.12)
 
 # --- Mouse and keys ------------------------------------------------------
@@ -626,15 +653,28 @@ func _process(_delta: float) -> void:
 	var c := Vector2i(999, 999)
 	if get_viewport().gui_get_hovered_control() == null and not ui.is_blocking():
 		c = cell_under(get_viewport().get_mouse_position())
-	if c == _hover_cell:
-		return
+	if c != _hover_cell:
+		point_at_square(c)
+
+func point_at_square(c: Vector2i) -> void:
 	_hover_cell = c
+	_show_landing(c)
 	var on: bool = board.squares.has(c)
 	_hover.visible = on
 	_hover.is_glow = on and _choices.has(c)
 	if on:
 		_hover.position = Board.world(c)
 	ui.hover(state.unit_at(c) if on else null, _choices.get(c, {}))
+
+## Outlines where a big piece would stand after a move to the square pointed at.
+func _show_landing(c: Vector2i) -> void:
+	var u: UnitState = state.units.get(selected)
+	var a: Dictionary = _choices.get(c, {})
+	var cells: Array = []
+	if u != null and a.get("t", "") == "move" and MoveFunctions.strikes_with_body(u):
+		cells = u.offsets.map(func(o): return a.to + o)
+	if cells != board.marked("hover"):
+		board.mark("hover", cells)
 
 ## The square meant by a point on the screen. Tall pieces hide squares behind them, so
 ## a square that can be chosen wins over one that cannot.

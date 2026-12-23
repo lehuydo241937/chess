@@ -109,8 +109,28 @@ def gear_up(k, role, base, sh, hand, s=1.0):
 
 
 def walker_rook(k, role):
-    """A tracked tower with a turret."""
-    z = plinth(k, .76)
+    """A tracked fortress on 2x2 squares."""
+    z = big_plinth(k, 2, 2)
+    with grown(k, z, 2.0, 2.0, 1.48, .22 if role == "archer" else .06):
+        walker_body(k, role, z)
+
+    def post(x, y, sx, sy):  # armoured corner posts with lamps
+        k.cyl(.34, .28, .95, (x, y, z), M, seg=8)
+        k.cyl(.36, .36, .14, (x, y, z + .62), A, seg=8)
+        k.box((.52, .52, .16), (x, y, z + 1.02), "Team", bevel=.04)
+        for a, b in ((.17, .17), (-.17, .17), (.17, -.17), (-.17, -.17)):
+            k.box((.16, .16, .16), (x + a, y + b, z + 1.16), "Team", bevel=.02)
+        k.cyl(.10, .10, .06, (x + sx * .28, y, z + .36), G, (0, 90 * sx, 0), 8)
+    corners(post, 1.34, 1.34, ((1, 1), (-1, 1)) if role in ("archer", "fighter") else ((1, 1), (-1, 1), (1, -1), (-1, -1)))
+    for sx in (1, -1):  # engine deck at the back
+        k.cyl(.13, .11, 1.25, (sx * .42, 1.36, z + .35), D, seg=8)
+        k.cyl(.15, .15, .10, (sx * .42, 1.36, z + 1.50), A, seg=8)
+    k.box((1.5, .55, .62), (0, 1.32, z + .34), M, bevel=.07)
+    for i in range(4):
+        k.box((1.1, .05, .06), (0, 1.61, z + .18 + i * .11), D, bevel=0)
+
+
+def walker_body(k, role, z):
     for sx in (1, -1):
         k.box((.28, 1.24, .40), (sx * .50, 0, z + .20), D, bevel=.10)
         for y in (-.4, 0, .4):
@@ -153,10 +173,18 @@ def hero(k, base, role):
     if base == "rook":
         return walker_rook(k, role)
     if base == "knight":
-        z = plinth(k, .76)
-        horse(k, M, A, D, G, z)
-        k.box((.52, .50, .16), (0, .14, z + 1.00), "Team", bevel=.04)
-        with k.at((0, .16, z + .74), s=.80):
+        z = big_plinth(k, 1, 2)
+        with grown(k, z, 1.25, 1.6, 1.25, .14):
+            horse(k, M, A, D, G, z)
+            k.box((.52, .50, .16), (0, .14, z + 1.00), "Team", bevel=.04)
+        for sx in (1, -1):  # barding and saddle bags
+            k.box((.08, 1.05, .52), (sx * .36, .72, z + 1.02), "Team", (0, sx * -8, 0), .03)
+            k.box((.09, 1.08, .09), (sx * .39, .72, z + .78), A, (0, sx * -8, 0), .02)
+            k.box((.10, .62, .40), (sx * .36, -.62, z + 1.10), M, (16, sx * -8, 0), .04)
+            k.box((.20, .42, .34), (sx * .44, 1.02, z + 1.22), D, bevel=.05)
+        k.box((.60, .52, .20), (0, 1.02, z + 1.36), M, bevel=.05)
+        k.cyl(.13, .13, .66, (-.33, 1.02, z + 1.56), "Paper", (0, 90, 0), 8)
+        with k.at((0, .24, z + .925), s=1.0):
             k.box((.42, .32, .52), (0, 0, .66), "Team", taper=1.2, bevel=.06)
             for sx in (1, -1):
                 k.tube([(sx * .16, 0, .42), (sx * .40, -.14, .30), (sx * .40, -.10, 0)], [.13, .11, .09], M)

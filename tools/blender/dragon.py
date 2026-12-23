@@ -145,9 +145,17 @@ def drake(k, z):
 
 def hero(k, base, role):
     if base == "knight":
-        z = plinth(k, .76)
-        drake(k, z)
-        with k.at((0, .10, z + .42), s=.78):
+        z = big_plinth(k, 1, 2)
+        with grown(k, z, 1.25, 1.55, 1.25, .02):
+            drake(k, z)
+        # A long tail with a burning tip, and barding over the haunches
+        k.tube([(0, 1.02, z + .66), (.12, 1.34, z + .46), (.34, 1.56, z + .54), (.36, 1.62, z + .92)], [.19, .14, .09, .04], M, 7)
+        flame(k, (.36, 1.60, z + .92), .9)
+        for sx in (1, -1):
+            for i in range(3):
+                k.box((.10, .34, .44), (sx * (.36 - i * .02), .30 + i * .30, z + .92 - i * .05), "Team" if i % 2 == 0 else A, (0, sx * -12, 0), .03)
+            k.box((.10, .40, .34), (sx * .33, -.50, z + 1.04), "Team", (22, sx * -10, 0), .03)
+        with k.at((0, .16, z + .525), s=.98):
             for sx in (1, -1):
                 k.tube([(sx * .16, 0, .62), (sx * .40, -.10, .46), (sx * .38, -.04, .10)], [.12, .10, .08], "Team")
             k.ring(.24, .10, (0, 0, .66), A, seg=8, h=.09)
@@ -162,27 +170,50 @@ def hero(k, base, role):
             gear_up(k, role, 1.08, (.44, -.32, .78), .9)
         return
     if base == "rook":  # walking pagoda-golem
-        z = plinth(k, .76)
-        for sx in (1, -1):
-            k.box((.32, .46, .36), (sx * .30, 0, z + .18), A, bevel=.06)
-        k.box((.96, .84, .74), (0, 0, z + .70), "Team", bevel=.07)
-        for sx in (1, -1):
-            k.box((.09, .90, .78), (sx * .40, 0, z + .70), M, bevel=.02)
-        k.box((.34, .08, .42), (0, -.42, z + .66), G, bevel=.02)
-        k.box((.44, .06, .08), (0, -.44, z + .92), A, bevel=.01)
-        roof(k, z + 1.08, .62, .30)
-        k.box((.62, .58, .36), (0, 0, z + 1.50), "Team", bevel=.05)
-        for sx in (1, -1):
-            k.box((.12, .05, .07), (sx * .14, -.30, z + 1.54), G, (0, sx * -14, 0), 0)
-        roof(k, z + 1.68, .44, .22)
-        with k.at((0, 0, z + 1.92)):
-            crest(k, base, "Team", .82)
-        gear_up(k, role, z + 1.0, (.64, -.40, z + .62), 1.12)
+        z = big_plinth(k, 2, 2)
+
+        def lantern(x, y, sx, sy):  # stone lanterns around the shrine
+            k.box((.44, .44, .16), (x, y, z + .08), "Stone", bevel=.04)
+            k.cyl(.11, .09, .52, (x, y, z + .14), "Stone", seg=6)
+            k.box((.36, .36, .30), (x, y, z + .80), A, bevel=.04)
+            k.box((.24, .40, .20), (x, y, z + .80), G, bevel=.02)
+            k.box((.40, .24, .20), (x, y, z + .80), G, bevel=.02)
+            with k.at((x, y, 0)):
+                roof(k, z + .95, .30, .20)
+        corners(lantern, 1.36, 1.36)
+        for i in range(3):
+            k.box((1.0 - i * .14, .24, .12), (0, -1.62 + i * .22, z + .05 + i * .11), "Stone", bevel=.02)
+        for sx in (1, -1):  # dragons coiled around the pillars
+            k.tube([(sx * 1.30, .62, z + .10), (sx * 1.46, .10, z + .34), (sx * 1.28, -.42, z + .66), (sx * 1.36, -.10, z + 1.10), (sx * 1.30, -.58, z + 1.42)], [.05, .14, .16, .14, .11], J, 7)
+            k.box((.22, .38, .20), (sx * 1.30, -.76, z + 1.46), J, (12, 0, 0), .05, .8)
+            with k.at((sx * 1.30, -.60, z + 1.54)):
+                horns(k, 0, .7)
+        with grown(k, z, 1.62, 1.62, 1.46, .10):
+            pagoda(k, base, role, z)
         return
     z = plinth(k, {"pawn": .62, "bishop": .68, "queen": .74, "king": .78}[base])
     w, h = {"pawn": (.88, .90), "bishop": (.98, 1.10), "queen": (1.0, 1.24), "king": (1.16, 1.26)}[base]
     sh, hand = body(k, base, z, w, h)
     gear_up(k, role, sh, hand, w)
+
+
+def pagoda(k, base, role, z):
+    """The walking shrine itself."""
+    for sx in (1, -1):
+        k.box((.32, .46, .36), (sx * .30, 0, z + .18), A, bevel=.06)
+    k.box((.96, .84, .74), (0, 0, z + .70), "Team", bevel=.07)
+    for sx in (1, -1):
+        k.box((.09, .90, .78), (sx * .40, 0, z + .70), M, bevel=.02)
+    k.box((.34, .08, .42), (0, -.42, z + .66), G, bevel=.02)
+    k.box((.44, .06, .08), (0, -.44, z + .92), A, bevel=.01)
+    roof(k, z + 1.08, .62, .30)
+    k.box((.62, .58, .36), (0, 0, z + 1.50), "Team", bevel=.05)
+    for sx in (1, -1):
+        k.box((.12, .05, .07), (sx * .14, -.30, z + 1.54), G, (0, sx * -14, 0), 0)
+    roof(k, z + 1.68, .44, .22)
+    with k.at((0, 0, z + 1.92)):
+        crest(k, base, "Team", .82)
+    gear_up(k, role, z + 1.0, (.64, -.40, z + .62), 1.12)
 
 
 ALL = make_all(hero)

@@ -99,7 +99,7 @@ func marked(kind: String) -> Array:
 
 func _redraw_marks() -> void:
 	var shown := {}
-	for kind in ["last", "select", "move", "card", "skill", "attack"]:
+	for kind in ["last", "select", "move", "card", "skill", "hover", "attack"]:
 		for c in _marks.get(kind, []):
 			shown[c] = kind
 	for c in squares:

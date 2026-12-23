@@ -15,6 +15,15 @@ static func _act(card: String, to := Vector2i.ZERO, section := "") -> Dictionary
 	return {"t": "card", "card": card, "to": to, "section": section}
 
 ## Every way the active player can play this card right now, as ready-made actions.
+## Why a rite cannot be used on this piece although it is the right kind; empty if it can.
+static func no_room(s: GameState, card: String, u: UnitState) -> String:
+	if GameData.cards[card].target != "ally_rite" or u.side != s.turn or u.form != "normal":
+		return ""
+	var shape := GameData.shape(u.faction, u.base, GameData.cards[card].role, u.side)
+	if not s.room_for(u, shape).is_empty():
+		return ""
+	return "No room: a %s hero covers %s squares" % [u.base.to_lower(), GameData.size_text(shape)]
+
 static func options(s: GameState, card: String) -> Array:
 	var side := s.turn
 	var p := s.players[side]
@@ -74,7 +83,7 @@ static func _fits(s: GameState, u: UnitState, target: String, card: String, side
 		"ally_hero_body":
 			return u.form == "hero" and not king and u.hp > 1
 		"ally_recall":
-			return not king and u.offsets.size() == 1 and _recall_cell(s, u) != null
+			return not king and _recall_cell(s, u) != null
 		"ally_rune":
 			return _slot_free(u)
 		"ally_item":
@@ -88,9 +97,9 @@ static func _fits(s: GameState, u: UnitState, target: String, card: String, side
 		"ally_trap":
 			if u.form == "megamech":
 				return card != "royal_switch" and u.parts.any(func(part): return part.trap == "")
-			return u.is_heroic() and u.slots.size() < 2 and not (king and card == "royal_switch")
+			return u.is_heroic() and u.slots.size() < 2 and not (card == "royal_switch" and (king or u.offsets.size() > 1))
 		"ally_rite":
-			return u.form == "normal"
+			return u.form == "normal" and not s.room_for(u, GameData.shape(u.faction, u.base, GameData.cards[card].role, side)).is_empty()
 		"king_egg":
 			return king and u.form in ["normal", "hero"]
 		"ally_scrap":
@@ -114,8 +123,15 @@ static func _slot_free(u: UnitState) -> bool:
 static func _recall_cell(s: GameState, u: UnitState):
 	var k := s.king_of(u.side)
 	var best = null
+	var least := 999
 	for c in s.tiles:
-		if s.is_free(c) and (best == null or GameState.dist(c, k.pos) < GameState.dist(best, k.pos)):
+		if c == u.pos or not s.fits(u, c):
+			continue
+		var d := 999
+		for o in u.offsets:
+			d = mini(d, s.unit_dist(k, c + o))
+		if d < least:
+			least = d
 			best = c
 	return best
 

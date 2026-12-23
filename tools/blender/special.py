@@ -85,7 +85,19 @@ def dragon_wings(k):
 
 
 def elder_dragon(k):
-    z = plinth(k, .84)
+    """Stands on 2x2 squares."""
+    z = big_plinth(k, 2, 2)
+    with grown(k, z, 1.62, 1.62, 1.32, .16):
+        dragon_body(k, z)
+    for sx in (1, -1):
+        wing(k, sx, (sx * .34, .42, z + 1.58), 1.85, "Team", "DragonAccent", 1.35)
+    # The broken shell it climbed out of
+    for i in range(9):
+        a = math.tau * i / 9 + .2
+        k.plate([(-.26, 0), (.26, 0), (.30, .34 + .12 * (i % 3)), (.04, .52 + .16 * (i % 2)), (-.28, .36)], .07, "Bone" if i % 3 else "DragonAccent", (math.cos(a) * 1.42, math.sin(a) * 1.42, z), (14, 0, math.degrees(a) + 90), .02)
+
+
+def dragon_body(k, z):
     for sx in (1, -1):
         for y, zz in ((-.34, .72), (.42, .66)):
             k.tube([(sx * .26, y, z + zz), (sx * .54, y + .10, z + zz * .62), (sx * .46, y - .12, z + .10)], [.20, .15, .11], "DragonMain")
@@ -104,7 +116,6 @@ def elder_dragon(k):
         k.ball(.06, (sx * .18, -.70, z + 2.50), "DragonGlow", 0)
         k.tube([(sx * .14, -.42, z + 2.50), (sx * .30, -.14, z + 2.70), (sx * .34, .12, z + 2.66)], [.07, .05, .01], "DragonAccent")
         k.tube([(sx * .12, -1.06, z + 2.34), (sx * .34, -1.12, z + 2.26), (sx * .44, -1.02, z + 2.02)], [.025, .02, .005], "DragonAccent", 4)
-        wing(k, sx, (sx * .22, .16, z + 1.18), 1.35, "Team", "DragonAccent", 1.35)
     for i in range(7):
         y, zz = [(.80, .66), (.62, .96), (.36, 1.24), (.04, 1.38), (-.12, 1.66), (-.02, 1.96), (-.10, 2.24)][i]
         k.cyl(.09, 0, .26, (0, y, z + zz), "DragonAccent", (-40, 0, 0), 4)

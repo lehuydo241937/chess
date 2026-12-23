@@ -49,6 +49,9 @@ func head() -> Vector3:
 func chest() -> Vector3:
 	return global_position + middle() + Vector3(0, height * 0.55, 0)
 
+func foot() -> Vector3:
+	return global_position + middle()
+
 ## From the anchor square to the middle of the whole body.
 func middle() -> Vector3:
 	var sum := Vector3.ZERO
@@ -101,10 +104,12 @@ func _build(wings: bool) -> void:
 			if info.form == "thrall":
 				_add("special/infection.glb")
 		"hero":
-			_add(info.config().model.trim_prefix(DIR))
+			var big := _add_big(info.config().model.trim_prefix(DIR), GameData.shape(info.faction, info.base, info.role, info.side).size())
 			if wings:
-				var w := _add("special/dragon_wings.glb")
-				w.position += w.basis.z * -0.18 + Vector3(0, 1.15, 0)
+				var w := _add("special/dragon_wings.glb", middle())
+				var size: float = [1.0, 1.0, 1.25, 1.25, 1.7][mini(info.offsets.size(), 4)]
+				w.position += w.basis.z * -0.18 * size + Vector3(0, 1.15 * big.scale.y * size, 0)
+				w.scale = Vector3.ONE * size
 			if info.evolved:
 				_add_halo()
 		"helling":
@@ -118,9 +123,19 @@ func _build(wings: bool) -> void:
 				var at := Vector3(-2 * o.x, 0, 2 * o.y)
 				var leg := _add("special/mech_%s.glb" % part.role.to_lower(), at)
 				leg.rotation.y = atan2(at.x - mid.x, at.z - mid.z)
+		"dragon":
+			_add_big("special/dragon.glb", GameData.dragon_shape(info.side).size())
 		_:
 			_add("special/%s.glb" % info.form)
 	_paint()
+
+## Adds a model made for `squares` squares; one that had no room to grow is drawn small.
+func _add_big(file: String, squares: int) -> Node3D:
+	var m := _add(file, middle())
+	if info.offsets.size() < squares:
+		m.scale = Vector3.ONE * 0.55
+		height *= 0.55
+	return m
 
 func _add(file: String, at := Vector3.ZERO) -> Node3D:
 	var m: Node3D = load(DIR + file).instantiate()
@@ -141,7 +156,8 @@ func _add_halo() -> void:
 	t.ring_segments = 4
 	ring.mesh = t
 	ring.material_override = _glow(Color("53f0ff"), 2.2)
-	ring.position.y = 0.75
+	ring.position = middle() + Vector3(0, 0.75, 0)
+	ring.scale = Vector3.ONE * [1.0, 1.0, 1.45, 1.7, 2.0][mini(info.offsets.size(), 4)]
 	_body.add_child(ring)
 	_spin.append(ring)
 
@@ -224,7 +240,7 @@ func lunge(at: Vector3) -> void:
 	var home := position
 	var way := at - (global_position + middle())
 	way.y = 0
-	var reach := maxf(way.length() - 1.1, 0.35)
+	var reach := maxf(way.length() - (1.1 if info.offsets.size() == 1 else 2.2), 0.35)
 	var t := _tween()
 	t.tween_property(self, "position", home - way.normalized() * 0.25, 0.09)
 	t.tween_property(self, "position", home + way.normalized() * reach + Vector3(0, 0.35, 0), 0.10 + reach * 0.018).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)

@@ -110,3 +110,14 @@ func test_a_badly_infected_queen_is_worth_much_less() -> void:
 	var clean := ComputerPlayer.worth(s, queen)
 	queen.infection = 2
 	yes(clean - ComputerPlayer.worth(s, queen) > 4.0, "one more and it belongs to the enemy")
+
+func test_a_big_piece_does_not_cover_itself() -> void:
+	var s := duel()
+	var r := s.add_hero(0, "Rook", "Fighter", sq("d4"))
+	no(ComputerPlayer._is_covered(s, r), "nobody is near")
+	s.add_piece(0, "Rook", sq("h3"))
+	yes(ComputerPlayer._is_covered(s, r), "a rook beside its lower right square covers it")
+	s = duel()
+	r = s.add_hero(0, "Rook", "Fighter", sq("d4"))
+	s.add_piece(0, "Pawn", sq("f2"))
+	yes(ComputerPlayer._is_covered(s, r), "so does a pawn behind its right half")

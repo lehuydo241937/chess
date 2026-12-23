@@ -17,6 +17,39 @@ static func _load(path: String) -> Dictionary:
 	assert(data is Dictionary, "Broken data file: " + path)
 	return data
 
+## Squares a hero stands on, from its anchor: "occupy" in piece_config.json, written as
+## [sideways, forward] for White and turned around for Black.
+static var _shapes: Dictionary = _load_shapes()
+const DRAGON := [[0, 0], [1, 0], [0, -1], [1, -1]]
+
+static func _turned(occupy: Array, side: int) -> Array:
+	var f := 1 if side == 0 else -1
+	return occupy.map(func(o): return Vector2i(int(o[0]) * f, int(o[1]) * f))
+
+static func _load_shapes() -> Dictionary:
+	var out := {"dragon": [_turned(DRAGON, 0), _turned(DRAGON, 1)]}
+	for faction in FACTIONS:
+		for base in pieces[faction]:
+			for role in pieces[faction][base]:
+				var occupy: Array = pieces[faction][base][role].get("occupy", [[0, 0]])
+				out[faction + base + role] = [_turned(occupy, 0), _turned(occupy, 1)]
+	return out
+
+static func shape(faction: String, base: String, role: String, side: int) -> Array:
+	return _shapes[faction + base + role][side]
+
+static func dragon_shape(side: int) -> Array:
+	return _shapes.dragon[side]
+
+## "2x2" for a body of four squares; empty for a single square.
+static func size_text(offsets: Array) -> String:
+	if offsets.size() < 2:
+		return ""
+	var box := Rect2i(offsets[0], Vector2i.ONE)
+	for o in offsets:
+		box = box.merge(Rect2i(o, Vector2i.ONE))
+	return "%dx%d" % [mini(box.size.x, box.size.y), maxi(box.size.x, box.size.y)]
+
 static func hero(faction: String, base: String, role: String) -> Dictionary:
 	return pieces[faction][base][role]
 

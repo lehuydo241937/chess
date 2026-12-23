@@ -258,11 +258,17 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 					left -= 1
 					s.hit(x, 1, "skill", u, _closest_cell(s, u, x))
 		"rocket_dash":
-			if u.offsets.size() == 1:
+			if u.form != "megamech":
 				var line := _line_through(s, u, reach, to)
-				var at := line.find(to)
-				if at > 0:
-					s.step_to(u, line[at - 1], "dash")
+				if line[0] != to:
+					var way: Vector2i = line[1] - line[0]
+					var stop := u.pos
+					for i in reach:
+						if not s.fits(u, stop + way) or _touches(s, u, stop, t):
+							break
+						stop += way
+					if stop != u.pos:
+						s.step_to(u, stop, "dash")
 			s.hit(t, n, "skill", u, to)
 		"magnet":
 			var line := _line_through(s, u, reach, to)
@@ -276,6 +282,13 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 			s.remove(t)
 			s.ev({"e": "assemble", "id": u.id, "absorbed": [t.id]})
 	return true
+
+## Would `u` stand right next to `t` with its anchor on `at`?
+static func _touches(s: GameState, u: UnitState, at: Vector2i, t: UnitState) -> bool:
+	for o in u.offsets:
+		if s.unit_dist(t, at + o) <= 1:
+			return true
+	return false
 
 static func _push(s: GameState, u: UnitState, x: UnitState) -> void:
 	if x.base == "King" or x.offsets.size() > 1 or MoveFunctions.is_rooted(x):

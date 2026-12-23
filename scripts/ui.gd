@@ -276,6 +276,8 @@ func _refresh_unit() -> void:
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	names.add_child(title)
 	names.add_child(Look.label("%s, %s" % [Look.SIDE_NAME[u.side], _kind(u)], 19, Look.SIDE[u.side]))
+	if u.offsets.size() > 1 and u.form != "helling":
+		names.add_child(Look.label("Covers %s squares" % GameData.size_text(u.offsets), 19, Look.MUTED))
 	names.add_child(Look.label(_numbers(s, u), 21, Look.GOLD))
 	for line in _conditions(s, u):
 		_unit_box.add_child(Look.paragraph(line[0], 19, line[1]))
@@ -333,6 +335,9 @@ func _conditions(s: GameState, u: UnitState) -> Array:
 			out.append(["A living structure. It cannot move.", Look.SPORE])
 	elif u.form == "normal" and u.base != "King":
 		out.append(["Dies to any hit. A hero rite makes it stronger.", Look.MUTED])
+		var size := GameData.size_text(GameData.shape(u.faction, u.base, "Fighter", u.side))
+		if size != "":
+			out.append(["As a hero it needs %s squares. Your pieces step aside, enemies do not." % size, Look.MUTED])
 	if u.side == s.turn and u.acted and u.form != "egg":
 		out.append(["Already moved this turn", Look.MUTED])
 	return out

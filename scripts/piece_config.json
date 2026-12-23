@@ -153,7 +153,7 @@
 			"Supporter": {
 				"name": "Supply Hauler",
 				"model": "res://scr/model/character/iron/rook_supporter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "rook",
@@ -165,7 +165,7 @@
 			"Archer": {
 				"name": "Siege Cannon",
 				"model": "res://scr/model/character/iron/rook_archer.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "rook",
@@ -177,7 +177,7 @@
 			"Fighter": {
 				"name": "Breacher Tank",
 				"model": "res://scr/model/character/iron/rook_fighter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 4,
 				"damage": 2,
 				"move": "rook",
@@ -189,7 +189,7 @@
 			"Tanker": {
 				"name": "Bunker Crawler",
 				"model": "res://scr/model/character/iron/rook_tanker.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 5,
 				"damage": 1,
 				"move": "rook",
@@ -203,7 +203,7 @@
 			"Supporter": {
 				"name": "Scout Engineer",
 				"model": "res://scr/model/character/iron/knight_supporter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "knight",
@@ -215,7 +215,7 @@
 			"Archer": {
 				"name": "Outrider Gunner",
 				"model": "res://scr/model/character/iron/knight_archer.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "knight",
@@ -227,7 +227,7 @@
 			"Fighter": {
 				"name": "Hussar Walker",
 				"model": "res://scr/model/character/iron/knight_fighter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 4,
 				"damage": 2,
 				"move": "knight",
@@ -239,7 +239,7 @@
 			"Tanker": {
 				"name": "Iron Cavalier",
 				"model": "res://scr/model/character/iron/knight_tanker.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 5,
 				"damage": 1,
 				"move": "knight",
@@ -455,7 +455,7 @@
 			"Supporter": {
 				"name": "Hive Tower",
 				"model": "res://scr/model/character/eldritch/rook_supporter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "none",
@@ -467,7 +467,7 @@
 			"Archer": {
 				"name": "Bile Obelisk",
 				"model": "res://scr/model/character/eldritch/rook_archer.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 2,
 				"damage": 1,
 				"move": "rook",
@@ -479,7 +479,7 @@
 			"Fighter": {
 				"name": "Siege Abomination",
 				"model": "res://scr/model/character/eldritch/rook_fighter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 2,
 				"damage": 2,
 				"move": "rook",
@@ -491,7 +491,7 @@
 			"Tanker": {
 				"name": "Bone Bastion",
 				"model": "res://scr/model/character/eldritch/rook_tanker.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 5,
 				"damage": 1,
 				"move": "none",
@@ -505,7 +505,7 @@
 			"Supporter": {
 				"name": "Brood Burrow",
 				"model": "res://scr/model/character/eldritch/knight_supporter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "none",
@@ -517,7 +517,7 @@
 			"Archer": {
 				"name": "Spine Stalker",
 				"model": "res://scr/model/character/eldritch/knight_archer.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 2,
 				"damage": 1,
 				"move": "knight",
@@ -529,7 +529,7 @@
 			"Fighter": {
 				"name": "Rabid Hunter",
 				"model": "res://scr/model/character/eldritch/knight_fighter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 2,
 				"damage": 2,
 				"move": "knight",
@@ -541,7 +541,7 @@
 			"Tanker": {
 				"name": "Chitin Den",
 				"model": "res://scr/model/character/eldritch/knight_tanker.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 5,
 				"damage": 1,
 				"move": "none",
@@ -757,7 +757,7 @@
 			"Supporter": {
 				"name": "Temple Keeper",
 				"model": "res://scr/model/character/dragon/rook_supporter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "rook",
@@ -769,7 +769,7 @@
 			"Archer": {
 				"name": "Flame Pagoda",
 				"model": "res://scr/model/character/dragon/rook_archer.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "rook",
@@ -781,7 +781,7 @@
 			"Fighter": {
 				"name": "Drake Breaker",
 				"model": "res://scr/model/character/dragon/rook_fighter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 4,
 				"damage": 2,
 				"move": "rook",
@@ -793,7 +793,7 @@
 			"Tanker": {
 				"name": "Mountain Guardian",
 				"model": "res://scr/model/character/dragon/rook_tanker.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 5,
 				"damage": 1,
 				"move": "rook",
@@ -807,7 +807,7 @@
 			"Supporter": {
 				"name": "Wind Rider",
 				"model": "res://scr/model/character/dragon/knight_supporter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "knight",
@@ -819,7 +819,7 @@
 			"Archer": {
 				"name": "Comet Lancer",
 				"model": "res://scr/model/character/dragon/knight_archer.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "knight",
@@ -831,7 +831,7 @@
 			"Fighter": {
 				"name": "Drake Rider",
 				"model": "res://scr/model/character/dragon/knight_fighter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 4,
 				"damage": 2,
 				"move": "knight",
@@ -843,7 +843,7 @@
 			"Tanker": {
 				"name": "Jade Charger",
 				"model": "res://scr/model/character/dragon/knight_tanker.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 5,
 				"damage": 1,
 				"move": "knight",
@@ -1059,7 +1059,7 @@
 			"Supporter": {
 				"name": "Recycler Unit",
 				"model": "res://scr/model/character/aether/rook_supporter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "rook",
@@ -1071,7 +1071,7 @@
 			"Archer": {
 				"name": "Missile Tower",
 				"model": "res://scr/model/character/aether/rook_archer.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "rook",
@@ -1083,7 +1083,7 @@
 			"Fighter": {
 				"name": "Piston Golem",
 				"model": "res://scr/model/character/aether/rook_fighter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 4,
 				"damage": 2,
 				"move": "rook",
@@ -1095,7 +1095,7 @@
 			"Tanker": {
 				"name": "Bulkhead Golem",
 				"model": "res://scr/model/character/aether/rook_tanker.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [1,0], [0,-1], [1,-1]],
 				"hp": 5,
 				"damage": 1,
 				"move": "rook",
@@ -1109,7 +1109,7 @@
 			"Supporter": {
 				"name": "Courier Strider",
 				"model": "res://scr/model/character/aether/knight_supporter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "knight",
@@ -1121,7 +1121,7 @@
 			"Archer": {
 				"name": "Rail Strider",
 				"model": "res://scr/model/character/aether/knight_archer.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 3,
 				"damage": 1,
 				"move": "knight",
@@ -1133,7 +1133,7 @@
 			"Fighter": {
 				"name": "Rocket Strider",
 				"model": "res://scr/model/character/aether/knight_fighter.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 4,
 				"damage": 2,
 				"move": "knight",
@@ -1145,7 +1145,7 @@
 			"Tanker": {
 				"name": "Magnet Strider",
 				"model": "res://scr/model/character/aether/knight_tanker.glb",
-				"occupy": [[0,0]],
+				"occupy": [[0,0], [0,-1]],
 				"hp": 5,
 				"damage": 1,
 				"move": "knight",
