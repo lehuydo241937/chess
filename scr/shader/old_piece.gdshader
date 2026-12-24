@@ -17,6 +17,11 @@ uniform vec3 targets[10]; // the plates of the robot that the panels turn into
 varying float heat;
 varying flat int core; // the inside of a shard
 varying vec3 spot;
+// Parts of an egg or a hero are sculpted from one skin. What is between two of them would be
+// drawn out long as soon as they fly apart, so it is left out from then on.
+varying float apart;
+varying vec3 owner;
+varying flat vec3 one_owner;
 
 void vertex() {
 	vec3 centre = CENTRE;
@@ -26,6 +31,8 @@ void vertex() {
 	vec3 p = VERTEX;
 	spot = p;
 	heat = 0.0;
+	apart = 0.0;
+	owner = centre;
 	vec2 flat_out = centre.xz + vec2(0.0, 0.0001);
 	vec2 away = length(flat_out) > 0.04 ? normalize(flat_out) : vec2(cos(dir), sin(dir));
 	if (way == 0) {
@@ -48,6 +55,7 @@ void vertex() {
 			p.y = max(p.y, 0.03);
 			TURN(tumble)
 			heat = left;
+			apart = 1.0;
 		}
 	} else if (way == 6) {
 		// A lock clicks round, half a turn in all. Then the big panels move on their hinges: the
@@ -87,7 +95,9 @@ void vertex() {
 		vec3 reached = hinge + slide + fold * (middle - hinge);
 		vec3 place = mix(reached, targets[group], travel) + out_way * sin(travel * 3.1416) * 0.30;
 		vec3 turned = hinge + slide + fold * (p - hinge);
+		owner = vec3(float(group));
 		if (progress > start) {
+			apart = 1.0;
 			p = place + roll * (turned - reached) * (1.0 - smoothstep(0.25, 1.0, travel));
 			TURN(roll * fold * lock)
 		} else {
@@ -96,10 +106,12 @@ void vertex() {
 		// Light in the seams while it is closed; bare metal once the panels move.
 		heat = open * (1.0 - 0.85 * ramp(start, start + 0.10, progress));
 	}
+	one_owner = owner;
 	VERTEX = p;
 }
 
 void fragment() {
+	if (apart > 0.0 && distance(owner, one_owner) > 0.002) discard;
 	float rim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.5);
 	Surface s = surface(UV);
 	vec3 color = s.color;

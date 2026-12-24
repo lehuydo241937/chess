@@ -54,6 +54,7 @@ void vertex() {
 		order = clamp(length(far) * 0.62, 0.0, 1.0);
 		late = 0.65;
 	}
+	if (kind == WING && way != 6) order = 0.5; // a wing opens as a whole
 	float due = when.x + when.y * (order * late + 1.0 - late);
 	float k = clamp(1.0 - (due - progress) / (when.y * (1.0 - late)), 0.0, 1.0);
 	float after = clamp((progress - due) / 0.30, 0.0, 1.0);
