@@ -167,7 +167,7 @@ static func _state(s: GameState, u: UnitState, viewer: int) -> Array:
 	for o in u.offsets:
 		var tile: Dictionary = s.tiles.get(u.pos + o, {})
 		if tile.get("env", "") == "Eldritch Pact" and tile.owner != u.side and u.base != "King" and not u.is_token() and u.form != "thrall":
-			out.append(_entry("On Eldritch land", "Infected by 1 more each turn it stays.", {}, Look.SPORE))
+			out.append(_entry("On Eldritch land", "Infects it by 1 every 2nd turn, next on turn %d." % s.land_infects_on(tile.owner), {}, Look.SPORE))
 			break
 	if u.side == s.turn and u.acted and u.form != "egg" and not MoveFunctions.is_rooted(u):
 		if u.fresh:

@@ -176,8 +176,8 @@ Dragon Soul, and playing Dragon unlocks Aether-Mech, each with both decks and it
 First one turns your half into your land. Later ones add an 8x8 board to the
 left, right or behind. Eldritch may instead upgrade land it already owns.
 Land effect **[mine]**: Iron +1 research a turn; Eldritch infects enemies on it
-(level 2 also grows a Helling each turn); Dragon heals its pieces on it; Aether drops
-Scrap.
+on every even turn (level 2 also grows a Helling each turn); Dragon heals its pieces on it;
+Aether drops Scrap.
 
 ## Winning
 Capture the enemy King. **[mine]** Turn 150 is a draw.

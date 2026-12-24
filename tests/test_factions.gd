@@ -360,3 +360,16 @@ func test_a_hero_resists_infection_longer_than_a_plain_piece() -> void:
 	eq(h.side, 1, "still loyal at 4")
 	s.infect(h, 1, 0)
 	eq(h.side, 0, "changes sides at 5")
+
+func test_eldritch_land_infects_on_even_turns() -> void:
+	var s := duel(ELD, IRON)
+	for c in s.section_cells(0, "home"):
+		s.tiles[c] = {"env": ELD, "owner": 0, "level": 1}
+	s.players[0].sections = {"home": 1}
+	var t := s.add_hero(1, "Pawn", "Tanker", sq("d2"))
+	var seen: Array = []
+	for i in 4:
+		eq(s.land_infects_on(0), 2 if s.turn_number < 2 else 4 if s.turn_number < 4 else 6, "what is announced on turn %d" % s.turn_number)
+		pass_turns(s, 2)
+		seen.append([s.turn_number, t.infection])
+	eq(seen, [[2, 1], [3, 1], [4, 2], [5, 2]], "turn and infection")

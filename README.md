@@ -24,6 +24,7 @@ computer. Made with Godot 4.6.
 | Covers behind the menu | `scripts/ui/cover.gd`, pictures in `scr/ui/cover/`; large versions in `art/cover/` |
 | Timeline and time left | `scripts/ui/timeline.gd`, `scr/shader/beam.gdshader`; what is in it: `scripts/view/chronicle.gd` |
 | Piece panel and its maps | `scripts/view/dossier.gd` (the text), `scripts/core/reach.gd` (the squares), `scripts/ui/piece_panel.gd`, `scripts/ui/area_map.gd` |
+| What the pointer says a click will do | `foresee` and `preview` in `scripts/view/chronicle.gd`: the action is tried out on a copy of the match |
 | Texts of the help, the compendium and the first hints | `scripts/ui/help_panel.gd`, `scripts/ui/compendium.gd`, `scripts/ui/coach.gd` |
 | Meaning of the fixed words (attack, shield, infection) | `scripts/ui/glossary.gd` |
 | Models, their pictures and animations (made by script) | `tools/blender/*.py`, output in `scr/model/` |

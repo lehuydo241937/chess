@@ -176,14 +176,16 @@ func test_land_explains_itself() -> void:
 		s.tiles[c] = {"env": ELD, "owner": 1, "level": 1}
 	s.players[1].sections = {"home": 1}
 	var p := s.add_hero(0, "Rook", "Tanker", sq("d6"))
+	s.turn_number = 2
 	set_up(w, s)
 	w.point_at_square(sq("b6"))
 	w.ui._process(2.0)
-	eq(w.ui.hint_text(), "Eldritch land: infects your pieces on it by 1 each turn.", "when the mouse rests on it")
+	eq(w.ui.hint_text(), "Eldritch land: infects your pieces on it by 1 every 2nd turn.", "when the mouse rests on it")
 	w.point_at_square(sq("b2"))
 	w.ui._process(2.0)
 	eq(w.ui.hint_text(), "", "nothing to say about the bare board")
 	yes("On Eldritch land" in Dossier.of(s, p, 0).sections[0].entries.map(func(e): return e.title), "and in the panel of the piece")
+	eq(entry(s, p, "On Eldritch land").text, "Infects it by 1 every 2nd turn, next on turn 2.", "with the turn")
 	await w.do({"t": "end"})
 	eq(w.ui._toast.text, "Eldritch land infects 1 of your pieces.", "and when it happens")
 	close(w)
