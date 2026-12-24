@@ -4,7 +4,8 @@ Chess with heroes, cards and four factions, for two players on one PC or against
 computer. Made with Godot 4.6.
 
 - **Play:** open the project in Godot and press F5, or run `build/ChessWar.exe`.
-- **Rules:** *How to play* in the main menu. Full notes, including which rules were
+- **Rules:** *How to play* in the main menu for what holds for everyone, *Compendium* for the
+  factions with their models and cards. Full notes, including which rules were
   invented to fill gaps in the design document: `docs/GAME_RULES.md`.
 
 ## Where things are
@@ -17,6 +18,10 @@ computer. Made with Godot 4.6.
 | Match on screen | `scenes/world.tscn`, `scripts/match_monitor.gd`, `scripts/piece.gd`, `scripts/view/` |
 | Transformation scenes | `scripts/view/entrance.gd` (who does what when), `scripts/view/stage_props.gd` (dragon, tentacles), `scr/shader/transform.gdshader` (new model), `scr/shader/old_piece.gdshader` (old piece) |
 | Menus and HUD | `scripts/menu.gd`, `scripts/ui.gd`, `scripts/ui/` |
+| Look of each faction on the screen | `scripts/ui/dress.gd` (colours, frames, buttons), pictures in `scr/ui/skin/` |
+| Timeline and time left | `scripts/ui/timeline.gd`; what is in it: `scripts/view/chronicle.gd` |
+| Piece panel and its maps | `scripts/view/dossier.gd` (the text), `scripts/core/reach.gd` (the squares), `scripts/ui/piece_panel.gd`, `scripts/ui/area_map.gd` |
+| Stories and tips in the compendium | `scripts/ui/compendium.gd` |
 | Models, their pictures and animations (made by script) | `tools/blender/*.py`, output in `scr/model/` |
 | How they look and move in the game | `scripts/view/models.gd`, `scr/shader/piece.gdshader`, `scr/shader/surface.gdshaderinc` |
 | Sounds and music (made by script) | `tools/audio/make_audio.py`, output in `scr/audio/` |
@@ -72,6 +77,13 @@ rough version to look at. The pictures of the units in the menus are taken by
 
 ```
 blender --background --factory-startup --python tools/blender/portraits.py -- --only mend
+```
+
+The frames, card backs, mana and timeline pictures on the screen are sculpted the same way
+(import them with mipmaps, or they flicker when small):
+
+```
+blender --background --factory-startup --python tools/blender/interface.py -- --only iron_mana,dragon_back
 ```
 
 The scenes move a model part by part, so every part has to know what it is (`KINDS` in

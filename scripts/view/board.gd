@@ -5,6 +5,8 @@ extends Node3D
 const DIR := "res://scr/model/environment/"
 const LANDMARKS := {"Iron Sovereignty": "mark_iron", "Eldritch Pact": "mark_eldritch", "Dragon Soul": "mark_dragon", "Aether-Mech": "mark_aether"}
 const KEEP := ["last"]
+## Marks that answer the mouse in the interface. They lie on top of all others.
+const ASKED := ["past", "step", "scrap", "new", "friend", "foe"]
 
 var squares: Dictionary = {}  ## cell -> Square
 var _marks: Dictionary = {}   ## kind -> cells
@@ -100,7 +102,7 @@ func marked(kind: String) -> Array:
 
 func _redraw_marks() -> void:
 	var shown := {}
-	for kind in ["last", "select", "move", "card", "skill", "hover", "attack"]:
+	for kind in ["last", "select", "move", "card", "skill", "hover", "attack"] + ASKED:
 		for c in _marks.get(kind, []):
 			shown[c] = kind
 	for c in squares:

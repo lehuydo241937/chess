@@ -13,6 +13,7 @@ func open(factions: Array, computer := [false, false], match_seed := 5) -> Match
 	Session.computer = computer
 	Session.level = 0
 	Session.match_seed = match_seed
+	Session.turn_time = 0
 	var w: MatchMonitor = load("res://scenes/world.tscn").instantiate()
 	tree().root.add_child(w)
 	return w

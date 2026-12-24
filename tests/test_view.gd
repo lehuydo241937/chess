@@ -160,14 +160,6 @@ func test_two_players_get_a_curtain_before_the_hand_is_shown() -> void:
 	eq(w.ui.hand_shown(), w.state.players[1].hand, "Black's hand")
 	close(w)
 
-func test_the_turn_label_names_the_side() -> void:
-	var w := open([IRON, DRG])
-	yes("White" in w.ui.turn_text(), "White: " + w.ui.turn_text())
-	w.end_turn()
-	w.ui.close_curtain()
-	yes("Black" in w.ui.turn_text(), "Black: " + w.ui.turn_text())
-	close(w)
-
 func test_an_enemy_trap_stays_secret() -> void:
 	var w := open([IRON, DRG])
 	var s := duel()
@@ -328,6 +320,7 @@ func test_enlarged_boards_fill_the_screen_without_leaving_it() -> void:
 
 func test_the_log_is_only_as_tall_as_its_text() -> void:
 	var w := open([IRON, DRG])
+	w.ui.toggle_log()
 	await tree().process_frame
 	w.ui.say("Knight to c3.", 0)
 	await tree().process_frame
@@ -337,7 +330,7 @@ func test_the_log_is_only_as_tall_as_its_text() -> void:
 		w.ui.say("Pawn to d6.", 1)
 	await tree().process_frame
 	var many := w.ui.log_box()
-	yes(many.size.y > 180 and many.size.y <= 221, "many lines: %d px" % many.size.y)
+	yes(many.size.y > 300 and many.size.y <= 401, "many lines: %d px" % many.size.y)
 	yes(absf(many.end.y - one.end.y) < 1.0, "it grows upwards")
 	close(w)
 
@@ -420,13 +413,6 @@ func test_a_dragon_without_room_is_drawn_small() -> void:
 	yes(w.pieces[k.id].height > small * 1.4, "%.1f, then %.1f" % [small, w.pieces[k.id].height])
 	close(w)
 
-func panel_text(w) -> String:
-	var out := ""
-	for l in w.ui._unit_box.find_children("*", "Label", true, false) + w.ui._unit_box.find_children("*", "RichTextLabel", true, false):
-		if not l.is_queued_for_deletion():
-			out += l.text + "\n"
-	return out
-
 func test_the_panel_says_how_big_a_piece_is() -> void:
 	var w := open([IRON, DRG])
 	var s := duel(IRON, DRG)
@@ -435,11 +421,11 @@ func test_the_panel_says_how_big_a_piece_is() -> void:
 	s.add_piece(0, "Bishop", sq("a2"))
 	set_up(w, s)
 	w.click_cell(sq("d4"))
-	yes("2x2 squares" in panel_text(w), "a rook hero: " + panel_text(w))
+	eq(w.ui.panel.data.size, "2x2", "a rook hero")
 	w.click_cell(sq("g4"))
-	yes("Fighter 1x2" in panel_text(w), "what a knight will need: " + panel_text(w))
+	yes("Fighter\n1x2 squares" in w.ui.unit_text(), "what a knight will need: " + w.ui.unit_text())
 	w.click_cell(sq("a2"))
-	no("squares" in panel_text(w), "nothing to say about a bishop: " + panel_text(w))
+	no("squares" in w.ui.unit_text(), "nothing to say about a bishop: " + w.ui.unit_text())
 	close(w)
 
 func test_a_rite_without_room_says_why() -> void:

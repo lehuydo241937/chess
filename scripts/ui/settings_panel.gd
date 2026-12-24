@@ -4,7 +4,7 @@ extends PanelContainer
 signal closed
 
 func _init() -> void:
-	theme = Look.theme()
+	add_theme_stylebox_override("panel", Dress.frame(Dress.NONE, 0.40, 38.0))
 	var col := VBoxContainer.new()
 	col.custom_minimum_size = Vector2(560, 0)
 	col.add_theme_constant_override("separation", 18)

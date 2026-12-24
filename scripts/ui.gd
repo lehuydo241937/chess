@@ -6,19 +6,23 @@ signal curtain_closed
 
 const SECTIONS := ["home", "left", "right", "back"]
 
+const EDGE := 16.0
+
 var overlay := Overlay.new()
 var title_card := TitleCard.new()
+var timeline := Timeline.new()
+var panel := PiecePanel.new()
 
 var _world: MatchMonitor
 var _root := Control.new()
+var _skin := ""
 var _plates: Array[SidePlate] = []
-var _turn := Look.label("", 34, Look.IVORY, true)
-var _warning := Look.label("", 24, Look.BAD)
+var _decks: Array[DeckPile] = []
+var _warning := Look.label("", 21, Look.IVORY)
+var _warning_box := PanelContainer.new()
 var _hand := HandView.new()
 var _end: Button
-var _unit_panel := PanelContainer.new()
-var _unit_box := VBoxContainer.new()
-var _unit_title := ""
+var _corner := HBoxContainer.new()  ## the small buttons at the top right
 var _hovered: UnitState
 var _log := RichTextLabel.new()
 var _sections := PanelContainer.new()
@@ -31,6 +35,7 @@ var _hint := Look.label("", 22, Look.IVORY)
 var _show_spot := Control.new()
 var _curtain := ColorRect.new()
 var _curtain_title := Look.label("", 58, Look.IVORY, true)
+var _curtain_sign: TextureRect
 var _dialog: Control
 var _result := ""
 
@@ -42,10 +47,11 @@ func setup(world: MatchMonitor) -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	_root.add_child(overlay)
+	_build_sides()
+	_build_hand()
 	_build_top()
 	_build_log()
-	_build_unit_panel()
-	_build_hand()
+	_build_panel()
 	_build_sections()
 	_build_messages()
 	_root.add_child(title_card)
@@ -61,53 +67,76 @@ func _put(node: Control, preset: int, offset: Rect2) -> void:
 	node.offset_right = offset.end.x
 	node.offset_bottom = offset.end.y
 
-func _build_top() -> void:
+## Both sides have a plate and a deck. The player on screen has theirs at the bottom.
+func _build_sides() -> void:
 	for side in 2:
 		var plate := SidePlate.new(side)
 		_plates.append(plate)
-		if side == 0:
-			_put(plate, Control.PRESET_TOP_LEFT, Rect2(18, 16, 390, 0))
-		else:
-			_put(plate, Control.PRESET_TOP_RIGHT, Rect2(-408, 16, 390, 0))
-	var col := VBoxContainer.new()
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 0)
-	_put(col, Control.PRESET_CENTER_TOP, Rect2(-420, 14, 840, 90))
-	for l in [_turn, _warning]:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_shadow(l)
-		col.add_child(l)
+		_root.add_child(plate)
+		var deck := DeckPile.new()
+		_decks.append(deck)
+		_root.add_child(deck)
+
+func _place_sides() -> void:
+	for side in 2:
+		var near: bool = side == _world.viewer
+		var plate := _plates[side]
+		plate.near = near
+		plate.set_anchors_preset(Control.PRESET_BOTTOM_LEFT if near else Control.PRESET_TOP_LEFT)
+		plate.grow_vertical = Control.GROW_DIRECTION_BEGIN if near else Control.GROW_DIRECTION_END
+		plate.offset_left = EDGE
+		plate.offset_right = EDGE + plate.custom_minimum_size.x
+		plate.offset_top = -EDGE if near else EDGE - 4.0
+		plate.offset_bottom = plate.offset_top
+		var deck := _decks[side]
+		deck.near = near
+		deck.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if near else Control.PRESET_TOP_LEFT)
+		var wide := deck.custom_minimum_size
+		deck.position = Vector2(_root.size.x - EDGE - 214.0 - wide.x - 14.0, _root.size.y - EDGE - wide.y) if near else Vector2(EDGE + 330.0 + 14.0, EDGE + 6.0)
+		deck.size = wide
+
+func _build_top() -> void:
+	_put(timeline, Control.PRESET_CENTER_TOP, Rect2(-Timeline.SIZE.x / 2.0, 4, Timeline.SIZE.x, Timeline.SIZE.y))
+	timeline.pointed.connect(func(cells): _world.board.mark("past", cells))
+	_corner.add_theme_constant_override("separation", 8)
+	_corner.alignment = BoxContainer.ALIGNMENT_END
+	_put(_corner, Control.PRESET_TOP_RIGHT, Rect2(-EDGE - 230, EDGE - 2, 230, 44))
+	_corner.add_child(Look.button("Log", toggle_log, 20, 96))
+	_corner.add_child(Look.button("Menu", open_pause, 20, 104))
 
 func _shadow(l: Label) -> void:
 	l.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.09, 0.85))
 	l.add_theme_constant_override("outline_size", 8)
 
 func _build_log() -> void:
-	var menu := Look.button("Menu", open_pause, 21, 100)
-	_put(menu, Control.PRESET_BOTTOM_LEFT, Rect2(18, -62, 100, 44))
 	_log.bbcode_enabled = true
 	_log.scroll_following = true
 	_log.mouse_filter = Control.MOUSE_FILTER_PASS
 	_log.add_theme_font_size_override("normal_font_size", 18)
-	_log.add_theme_stylebox_override("normal", Look.box(Color(Look.INK, 0.62), Color.TRANSPARENT, 0, 8, 10))
 	_log.visible = false
-	_put(_log, Control.PRESET_BOTTOM_LEFT, Rect2(18, -292, 330, 220))
+	_put(_log, Control.PRESET_BOTTOM_LEFT, Rect2(EDGE, -480, 350, 270))
 
-func _build_unit_panel() -> void:
-	_unit_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_put(_unit_panel, Control.PRESET_TOP_RIGHT, Rect2(-408, 190, 390, 0))
-	_unit_box.add_theme_constant_override("separation", 6)
-	_unit_panel.add_child(_unit_box)
-	_unit_panel.visible = false
+func _build_panel() -> void:
+	_put(panel, Control.PRESET_TOP_RIGHT, Rect2(-EDGE - PiecePanel.WIDE, EDGE + 52, PiecePanel.WIDE, 0))
+	panel.skill_picked.connect(func(id): _world.pick_skill(id))
+	panel.pointed.connect(func(entry): _world.show_area(entry))
 
 func _build_hand() -> void:
-	_put(_hand, Control.PRESET_CENTER_BOTTOM, Rect2(-560, -300, 1120, 300))
+	_put(_hand, Control.PRESET_CENTER_BOTTOM, Rect2(-544, -300, 1088, 300))
 	_hand.picked.connect(func(card): _world.pick_card(card))
 	_hand.dropped.connect(func(at): _world.drop_card(at))
-	_end = Look.button("End turn", func(): _world.end_turn(), 28, 210)
+	_end = Look.button("End turn", func(): _world.end_turn(), 28, 214)
 	_end.add_theme_font_override("font", Look.title_font())
 	_end.tooltip_text = "Enter"
-	_put(_end, Control.PRESET_BOTTOM_RIGHT, Rect2(-228, -96, 210, 78))
+	_put(_end, Control.PRESET_BOTTOM_RIGHT, Rect2(-EDGE - 214, -EDGE - 88, 214, 88))
+	_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_warning_box.add_child(_warning)
+	_warning_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_warning_box.add_theme_stylebox_override("panel", Look.box(Color(0.30, 0.05, 0.05, 0.92), Look.BAD, 2, 8, 9))
+	_warning_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_put(_warning_box, Control.PRESET_BOTTOM_RIGHT, Rect2(-EDGE - 214, -EDGE - 100, 214, 0))
+	_warning_box.visible = false
 
 func _build_sections() -> void:
 	var col := VBoxContainer.new()
@@ -149,6 +178,8 @@ func _build_curtain() -> void:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_curtain.add_child(col)
+	_curtain_sign = Look.picture(Dress.path(Dress.NONE, "emblem"), 250)
+	col.add_child(_curtain_sign)
 	_curtain_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_curtain_title)
 	var note := Look.label("The cards stay hidden until you are ready.", 26, Look.MUTED)
@@ -165,30 +196,45 @@ func refresh() -> void:
 	var s := _world.state
 	if s == null:
 		return
+	_dress()
 	for plate in _plates:
 		plate.refresh(s, _world.is_computer(plate.side))
+		_decks[plate.side].show_deck(s.players[plate.side].faction, s.players[plate.side].deck.size(), s.players[plate.side].hand.size())
 	var side := s.turn
 	var over := s.winner != -1 or s.is_draw
-	if over:
-		_turn.text = "Draw" if s.is_draw else "%s wins" % Look.SIDE_NAME[s.winner]
-	elif _world.is_computer(side):
-		_turn.text = "Turn %d: %s is thinking" % [s.turn_number, Look.SIDE_NAME[side]]
-	else:
-		_turn.text = "Turn %d: %s to move" % [s.turn_number, Look.SIDE_NAME[side]]
-	_turn.add_theme_color_override("font_color", Look.SIDE[side].lightened(0.35))
+	timeline.show_turn(s.turn_number, side, s.players[side].faction, _world.is_computer(side), over)
+	timeline.show_time(_world.time_left(), maxf(0.0, _world.time_left()) * Session.turn_time)
+	timeline.show_moves(_world.history.map(func(e): return Chronicle.seen_by(e, _world.viewer)), not Session.instant)
 	_warning.text = "Your King can be taken next turn!" if not over and not _world.is_computer(side) and not _world.busy and s.king_threatened(side) else ""
+	_warning_box.visible = _warning.text != ""
 	_refresh_hand()
 	_refresh_sections()
 	_refresh_unit()
 	var mine := _world.may_act()
 	_end.disabled = not mine
 	var idle: bool = mine and s.players[side].ap == 0
-	_end.add_theme_stylebox_override("normal", Look.box(Color("5a4312") if idle else Look.RAISED, Look.GOLD if mine else Look.LINE, 3 if idle else 2, 10, 12))
+	_end.add_theme_stylebox_override("normal", Dress.button(_skin, Color(1.5, 1.35, 1.05) if idle else Color.WHITE, 0.45))
+	_end.add_theme_color_override("font_color", Look.GOLD if idle else Look.IVORY)
+
+## The interface wears the faction of the player on screen.
+func _dress() -> void:
+	var f := faction()
+	if f != _skin or _plates[_world.viewer].near == false or _plates[1 - _world.viewer].near:
+		_skin = f
+		_root.theme = Dress.theme(f)
+		_log.add_theme_stylebox_override("normal", Look.box(Color(Dress.fill(f), 0.86), Color(Dress.accent(f), 0.4), 1, 8, 12))
+		for look in [["hover", Color(1.4, 1.4, 1.4)], ["pressed", Color(0.75, 0.75, 0.75)], ["disabled", Color(0.55, 0.55, 0.60)]]:
+			_end.add_theme_stylebox_override(look[0], Dress.button(f, look[1], 0.45))
+	_place_sides()
+
+func faction() -> String:
+	return _world.state.players[_world.viewer].faction
 
 func _refresh_hand() -> void:
 	var s := _world.state
 	var side := _world.viewer
 	var hidden: bool = curtain_is_up() or _world.is_computer(side)
+	_hand.deck_at = _decks[side].top_card()
 	_hand.set_cards([] if hidden else s.players[side].hand, s.players[side].faction)
 	var mine := _world.may_act() and s.turn == side
 	_hand.set_state(func(card): return not mine or not CardRules.options(s, card).is_empty(), _world.tool.get("card", ""))
@@ -251,6 +297,7 @@ func _show_hint(u: UnitState, action: Dictionary) -> void:
 				_hint.text = "%s%s, %s" % [GameData.hero(u.faction, u.base, role).name, "" if size == "" else ", %s squares" % size, _hint.text]
 
 func _process(_delta: float) -> void:
+	panel.room = _root.size.y - panel.position.y - EDGE - (270.0 if _warning_box.visible else 200.0)
 	if _hint.text != "":
 		_hint.position = _root.get_local_mouse_position() + Vector2(22, -44)
 
@@ -261,144 +308,27 @@ func _refresh_unit() -> void:
 	var u: UnitState = s.units.get(_world.selected)
 	if u == null and _hovered != null:
 		u = s.units.get(_hovered.id)
-	_unit_title = u.title() if u != null else ""
-	_unit_panel.visible = u != null
-	for c in _unit_box.get_children():
-		_unit_box.remove_child(c)
-		c.queue_free()
-	if u == null:
-		return
-	_unit_panel.offset_top = _plates[1].get_combined_minimum_size().y + 34
-	_unit_panel.add_theme_stylebox_override("panel", Look.box(Color(Look.PANEL, 0.95), Look.SIDE[u.side].darkened(0.2), 1, 10, 14))
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 12)
-	_unit_box.add_child(head)
-	head.add_child(Look.picture(Look.unit_art(u), 104))
-	var names := VBoxContainer.new()
-	names.add_theme_constant_override("separation", 0)
-	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(names)
-	var title := Look.label(u.title(), 25, Look.IVORY, true)
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	names.add_child(title)
-	names.add_child(Look.label("%s, %s" % [Look.SIDE_NAME[u.side], _kind(u)], 19, Look.SIDE[u.side]))
-	if u.offsets.size() > 1 and u.form != "helling":
-		names.add_child(Look.label("Covers %s squares" % GameData.size_text(u.offsets), 19, Look.MUTED))
-	names.add_child(Look.label(_numbers(s, u), 21, Look.GOLD))
-	for line in _conditions(s, u):
-		_unit_box.add_child(Look.paragraph(line[0], 19, line[1]))
-	for card in u.items + u.slots:
-		var d: Dictionary = GameData.cards[card]
-		if d.type != "Trap" or u.side == _world.viewer:
-			_unit_box.add_child(Look.paragraph("%s: %s" % [d.name, d.text], 18, Look.TYPE_COLOR[d.type].lightened(0.3)))
-	var act: bool = _world.may_act() and u.side == s.turn and u.id == _world.selected
-	for skill in s.skill_list(u):
-		_unit_box.add_child(_skill_button(skill, act))
-
-func _kind(u: UnitState) -> String:
-	match u.form:
-		"hero": return "%s %s" % [u.base.to_lower(), u.role.to_lower()]
-		"normal": return "plain piece" if u.items.is_empty() and u.slots.is_empty() else "upgraded piece"
-		"thrall": return "infected piece"
-		"helling", "husk": return "spawn"
-	return "King"
-
-func _numbers(s: GameState, u: UnitState) -> String:
-	var out := "HP %d of %d" % [u.hp, u.max_hp]
-	if u.form != "egg" and not (u.form == "hero" and MoveFunctions.is_rooted(u)):
-		out += "   Damage %d" % s.damage_of(u)
-	return out
-
-func _conditions(s: GameState, u: UnitState) -> Array:
-	var out: Array = []
-	if u.armor > 0:
-		var line := "%s: %d left" % ["Shell" if u.form == "egg" else "Scales", u.armor]
-		if s.players[1 - u.side].faction == "Eldritch Pact":
-			line += ". Infection eats them too."
-		out.append([line, Look.GOLD])
-	for part in u.parts:
-		var line := "%s part: %d of %d HP" % [part.role, part.hp, part.max]
-		if part.trap != "" and u.side == _world.viewer:
-			line += ", " + GameData.cards[part.trap].name
-		out.append([line, Look.GOLD])
-	if u.shield > 0:
-		out.append(["Shield %d until its next turn" % u.shield, Color("d8f6ff")])
-	if u.form == "egg":
-		out.append(["Hatches in %d turn%s. It cannot move." % [u.timer, "" if u.timer == 1 else "s"], Look.GOLD])
-	if u.infection > 0:
-		out.append(["Infected %d of %d. At %d it changes sides." % [u.infection, s.infection_limit(u), s.infection_limit(u)], Look.SPORE])
-	if u.stunned > 0:
-		out.append(["Stunned", Color("9fe8ff")])
-	if u.next_bonus > 0:
-		out.append(["Next attack +%d damage" % u.next_bonus, Look.GOLD])
-	if u.evolved:
-		out.append(["Evolved: +1 HP, damage and ability power", Color("53f0ff")])
-	elif u.faction == "Aether-Mech" and u.form == "hero" and u.base != "King":
-		out.append(["Scrap %d of 3 to evolve" % u.scrap, Color("53f0ff")])
-	if u.form == "hero":
-		out.append([Look.KING_PERK[u.role] if u.base == "King" else Look.ROLE_PERK[u.role], Look.MUTED])
-		out.append([Look.BASE_PERK[u.base], Look.MUTED])
-		if s.is_host(u):
-			out.append(["Virus host: infects whoever kills it%s." % (" and returns once" if u.lives > 0 else ""), Look.SPORE])
-		elif MoveFunctions.is_rooted(u):
-			out.append(["A living structure. It cannot move.", Look.SPORE])
-	elif u.form == "normal" and u.base != "King":
-		out.append(["Dies to any hit. A hero rite makes it stronger.", Look.MUTED])
-		var sizes: Array[String] = []
-		for role in GameData.pieces[u.faction][u.base]:
-			var size := GameData.size_text(GameData.shape(u.faction, u.base, role, u.side))
-			if size != "":
-				sizes.append("%s %s" % [role, size])
-		if not sizes.is_empty():
-			out.append(["Big heroes: %s squares. Your pieces step aside, enemies do not." % ", ".join(sizes), Look.MUTED])
-	if u.side == s.turn and u.acted and u.form != "egg":
-		out.append(["Already moved this turn", Look.MUTED])
-	return out
-
-func _skill_button(skill: Dictionary, act: bool) -> Button:
-	var b := Button.new()
-	b.focus_mode = Control.FOCUS_NONE
-	b.disabled = not act or skill.why_not != ""
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var chosen: bool = _world.tool.get("skill", "") == skill.id
-	if chosen:
-		b.add_theme_stylebox_override("normal", Look.box(Look.RAISED, Look.SPORE, 2, 8, 12))
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
-	col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	col.offset_left = 12
-	col.offset_right = -12
-	col.offset_top = 7
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(col)
-	var top := HBoxContainer.new()
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(top)
-	var title := Look.label(skill.name, 21, Look.IVORY if not b.disabled else Look.MUTED, true)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(title)
-	top.add_child(Look.label("%d AP" % skill.ap, 19, Look.GOLD))
-	var note: String = "Choose a target" if chosen else skill.text
-	if act and skill.why_not != "":
-		note += "\n" + skill.why_not
-	var text := Look.paragraph(note, 18, Look.IVORY if not b.disabled else Look.MUTED)
-	col.add_child(text)
-	var rows := ceili(Look.theme().default_font.get_string_size(skill.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x / 315.0) if not chosen else 1
-	if act and skill.why_not != "":
-		rows += 1
-	b.custom_minimum_size = Vector2(0, 46 + rows * 22)
-	b.pressed.connect(func(): _world.pick_skill(skill.id))
-	return b
+	var act: bool = u != null and _world.may_act() and u.side == s.turn and u.id == _world.selected
+	panel.show_piece(Dossier.of(s, u, _world.viewer) if u != null else {}, _skin, _world.viewer, act, _world.tool.get("skill", ""))
 
 # --- Messages ------------------------------------------------------------
 
 func say(text: String, side: int) -> void:
-	_log.visible = true
 	_log.append_text(("" if _log.get_parsed_text().is_empty() else "\n") + "[color=#%s]%s[/color]" % [Look.SIDE[side].lightened(0.35).to_html(false), text])
 	if _log.get_paragraph_count() > 90:
 		_log.remove_paragraph(0)
-	# Only as tall as its text, growing upwards, so it covers little of the board.
-	_log.offset_top = _log.offset_bottom - minf(220, _log.get_content_height() + 20)
+	_fit_log()
+
+## Only as tall as its text, growing upwards, so it covers little of the board.
+func _fit_log() -> void:
+	_log.offset_top = _log.offset_bottom - minf(400, _log.get_content_height() + 24)
+
+func toggle_log() -> void:
+	_log.visible = not _log.visible
+	_fit_log.call_deferred()
+
+func log_is_open() -> bool:
+	return _log.visible
 
 func toast(text: String) -> void:
 	_toast.text = text
@@ -425,7 +355,7 @@ func announce(text: String, side: int) -> void:
 ## Puts the title of a transformation scene up and the rest away; 0 is normal, 1 the scene.
 func show_title(amount: float) -> void:
 	title_card.show_up(amount)
-	for n: Control in [overlay, _hand, _end, _unit_panel, _log, _turn, _warning, _hint] + _plates:
+	for n: Control in [overlay, _hand, _end, panel, _log, timeline, _corner, _warning_box, _hint] + _plates + _decks:
 		n.modulate.a = 1.0 - amount
 	if amount == 0.0:
 		refresh()
@@ -454,6 +384,10 @@ func show_card(card: String, faction: String, face_down: bool) -> void:
 func raise_curtain(side: int) -> void:
 	_curtain_title.text = "%s, it is your turn" % Look.SIDE_NAME[side]
 	_curtain_title.add_theme_color_override("font_color", Look.SIDE[side].lightened(0.2))
+	var f: String = _world.state.players[side].faction
+	_curtain.theme = Dress.theme(f)
+	_curtain.color = Dress.fill(f)
+	_curtain_sign.texture = Dress.picture(f, "emblem")
 	_curtain.visible = true
 	_hand.set_cards([], "")
 
@@ -556,10 +490,19 @@ func hand_shown() -> Array:
 	return _hand.shown()
 
 func unit_title() -> String:
-	return _unit_title
+	return panel.data.get("title", "")
 
-func turn_text() -> String:
-	return _turn.text
+func plate(side: int) -> SidePlate:
+	return _plates[side]
+
+func deck(side: int) -> DeckPile:
+	return _decks[side]
+
+func near_plate() -> SidePlate:
+	return _plates[_world.viewer]
+
+func end_button() -> Button:
+	return _end
 
 func warning_text() -> String:
 	return _warning.text
@@ -571,10 +514,7 @@ func log_text() -> String:
 	return _log.get_parsed_text()
 
 func unit_text() -> String:
-	var out: Array[String] = []
-	for l in _unit_box.find_children("*", "Label", true, false):
-		out.append(l.text)
-	return "\n".join(out)
+	return panel.text()
 
 func point_at_card(i: int) -> void:
 	_hand.point_at(i)

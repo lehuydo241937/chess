@@ -26,6 +26,8 @@ var tool := {}
 var busy := false
 
 var entrance := Entrance.new()
+## The last moves of both players, see Chronicle. The newest is at the end.
+var history: Array = []
 
 var _choices: Dictionary = {}  ## square -> action
 var _thread: Thread
@@ -33,6 +35,7 @@ var _hover_cell := Vector2i(999, 999)
 var _lunged := 0
 var _volley := {}
 var _warned := false
+var _seconds := 0.0  ## left on the clock of this turn
 var _salt := randi() % 100000
 
 @onready var board: Board = $Board
@@ -66,6 +69,8 @@ func load_state(s: GameState) -> void:
 		pieces[id].queue_free()
 	pieces.clear()
 	board.clear()
+	history = []
+	_seconds = Session.turn_time
 	viewer = s.turn
 	if Session.computer[viewer] and not Session.computer[1 - viewer]:
 		viewer = 1 - viewer
@@ -225,15 +230,41 @@ func end_turn() -> void:
 	_warned = false
 	do({"t": "end"})
 
+## The share of the time for this turn that is left, or -1 without a clock.
+func time_left() -> float:
+	return clampf(_seconds / Session.turn_time, 0.0, 1.0) if Session.turn_time > 0 else -1.0
+
+## Runs the clock. It only runs while somebody at the screen can act.
+func tick(delta: float) -> void:
+	if Session.turn_time <= 0 or not may_act() or ui.is_blocking():
+		return
+	var before := ceili(_seconds)
+	_seconds -= delta
+	if _seconds <= 0.0:
+		ui.toast("Time is up.")
+		Sound.play("warn")
+		do({"t": "end"})
+	elif ceili(_seconds) < before and _seconds < Timeline.HURRY:
+		Sound.play("tick", 1.0 if before % 2 == 0 else 1.12)
+	ui.timeline.show_time(time_left(), maxf(0.0, _seconds))
+
 # --- Playing -------------------------------------------------------------
 
 ## Applies an action and plays back what happened. Returns once everything has settled.
 func do(a: Dictionary) -> bool:
-	if busy or not state.apply(a):
+	if busy:
+		return false
+	var entry := {}
+	if a.t != "end" and (not a.has("id") or state.units.has(a.id)):
+		entry = Chronicle.entry(state, a)
+	if not state.apply(a):
 		return false
 	busy = true
 	var list := state.events.duplicate()
 	state.events.clear()
+	if not entry.is_empty():
+		Chronicle.finish(entry, list)
+		history = (history + [entry]).slice(-Chronicle.KEEP)
 	cancel()
 	for e in list:
 		await _show_event(e)
@@ -501,6 +532,7 @@ func _show_event(e: Dictionary) -> void:
 			await _show_card(p, e)
 
 func _show_turn(side: int) -> void:
+	_seconds = Session.turn_time
 	_sync()
 	if not is_computer(side):
 		var swap := viewer != side
@@ -672,8 +704,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("end_turn"):
 		end_turn()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	Models.poll()
+	if not Session.instant:
+		tick(delta)
 	var c := Vector2i(999, 999)
 	if get_viewport().gui_get_hovered_control() == null and not ui.is_blocking():
 		c = cell_under(get_viewport().get_mouse_position())
@@ -689,6 +723,24 @@ func point_at_square(c: Vector2i) -> void:
 	if on:
 		_hover.position = Board.world(c)
 	ui.hover(state.unit_at(c) if on else null, _choices.get(c, {}))
+
+## Marks on the board what a line of the piece panel is about. An empty line clears them.
+func show_area(entry: Dictionary) -> void:
+	var found := {"step": [], "friend": [], "foe": [], "new": [], "scrap": []}
+	var u: UnitState = state.units.get(ui.panel.data.get("id", 0))
+	if u != null and entry.get("title", "") == "Moves":
+		# These are not an example: they are the squares it can really reach now.
+		var o := MoveFunctions.options(state, u)
+		found.step = MoveFunctions.by_square(state, u, o.moves).keys()
+		found.foe = MoveFunctions.by_square(state, u, o.attacks, true).keys()
+	elif u != null and not entry.is_empty():
+		var kinds := {"friend": "friend", "king": "friend", "block": "friend", "foe": "foe", "aim": "foe", "both": "step", "move": "step", "new": "new", "scrap": "scrap"}
+		for c in entry.map.get("cells", {}):
+			found[kinds[entry.map.cells[c]]].append(u.pos + c)
+		for c in entry.map.get("also", []):
+			found.foe.append(u.pos + c)
+	for kind in found:
+		board.mark(kind, found[kind].filter(func(c): return board.squares.has(c)))
 
 ## Outlines where a big piece would stand after a move to the square pointed at.
 func _show_landing(c: Vector2i) -> void:

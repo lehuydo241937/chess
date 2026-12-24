@@ -15,6 +15,10 @@ tuned without touching code.
 - **[mine]** Start with 4 cards (Black 5), draw 1 per turn, hand limit 8. An empty deck
   reshuffles the discard pile.
 
+- **[mine]** A turn takes 2 minutes at most; 1, 3 or no limit can be chosen before the match.
+  When the time is up the turn ends by itself. The clock stands still while something moves,
+  while a menu is open and while the computer thinks.
+
 ## Pieces
 - Normal: 1 HP, classic movement, castling, en passant, promotion to Queen.
 - Upgraded: a normal piece holding 1 item or rune.
@@ -93,6 +97,25 @@ changes nothing in the rules.
 **[mine]** Every unit also moves of its own: it breathes and looks around while it stands,
 strikes or shoots when it attacks, and has a gesture for its ability. Damage is shown at the
 moment the weapon lands. This changes nothing in the rules either.
+
+## The screen
+**[mine]** Everything on the screen is made of what the faction of the player is made of. None
+of this changes the rules.
+- **Mana** sits on the rim of the plate of each player: bolts for Iron, slime eggs for
+  Eldritch, scales for Dragon, bulbs for Aether. The cost of a card is written on the same thing.
+- **Deck**: lies beside the hand with the back of its faction and gets thinner.
+- **Timeline**: the last ten moves of both players, smaller the older they are, and the turn
+  being played on the right. Pointing at a move tells what it was and marks its squares. Traps of
+  the opponent stay secret there.
+- **Time left**, drawn along the timeline: Iron burns a fuse down to a bomb. For Eldritch a tentacle
+  crawls towards an eye that slowly opens. A dragon chases its flaming pearl. For Aether the
+  bulbs on a wire go out one after the other. The last ten seconds tick.
+- **Piece panel**: moves, ability, perks, gear and state of any piece. Whatever is about squares has
+  a small map (`scripts/core/reach.gd` works out the squares from the same data as the rules),
+  and pointing at it lights the squares up on the board.
+- **Compendium** in the main menu: story, plan, land and decks of each faction, every
+  model to turn around and set in motion, and every card. *How to play* only has the rules that
+  hold for everyone.
 
 ## Factions
 - **Iron Sovereignty**: Scholars Research (tiers 1-3 at 3, 7 and 12 points: +1 HP,

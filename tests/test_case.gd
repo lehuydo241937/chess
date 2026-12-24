@@ -14,6 +14,11 @@ func eq(got, want, what: String) -> void:
 	if typeof(got) != typeof(want) or got != want:
 		failures.append("%s: got %s, want %s" % [what, str(got), str(want)])
 
+func near(got: float, want: float, what: String) -> void:
+	checks += 1
+	if absf(got - want) > 0.001:
+		failures.append("%s: got %f, want %f" % [what, got, want])
+
 func yes(cond, what: String) -> void:
 	eq(bool(cond), true, what)
 

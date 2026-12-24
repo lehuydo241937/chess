@@ -4,6 +4,9 @@ extends Node3D
 
 const LEVEL_TEXT := ["Makes mistakes. Good for a first match.", "Plays sensibly and protects its King.", "Looks further ahead and takes longer to think."]
 
+## What can be chosen as the time for one turn, in seconds.
+const TIMES := [0, 60, 120, 180]
+
 var _root := Control.new()
 var _page: Control
 var _against_computer := true
@@ -11,15 +14,17 @@ var _human := 0
 var _faction: Array = Session.factions.duplicate()
 var _style: Array = Session.styles.duplicate()
 var _level := 1
+var _time := 120
 
 @onready var _pivot: Node3D = $CameraPivot
 
 func _ready() -> void:
 	_level = Session.level
+	_time = Session.turn_time
 	_build_scene()
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	_root.theme = Look.theme()
+	_root.theme = Dress.theme(Dress.NONE)
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_root)
@@ -95,9 +100,8 @@ func open_title() -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 26)
 	col.add_child(gap)
-	for item in [["Play against the computer", open_setup.bind(true)], ["Two players", open_setup.bind(false)], ["How to play", _open_panel.bind("help")], ["Settings", _open_panel.bind("settings")], ["Quit", _quit]]:
+	for item in [["Play against the computer", open_setup.bind(true)], ["Two players", open_setup.bind(false)], ["How to play", _open_panel.bind("help")], ["Compendium", open_compendium], ["Settings", _open_panel.bind("settings")], ["Quit", _quit]]:
 		var b := Look.button(item[0], item[1], 30, 420)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		col.add_child(b)
 	_show_page(page)
@@ -106,6 +110,11 @@ func _open_panel(which: String) -> void:
 	var panel: PanelContainer = HelpPanel.new() if which == "help" else SettingsPanel.new()
 	panel.closed.connect(open_title)
 	_show_page(_centered(panel))
+
+func open_compendium() -> void:
+	var book := Compendium.new()
+	book.closed.connect(open_title)
+	_show_page(_centered(book))
 
 func _centered(panel: Control) -> Control:
 	var c := CenterContainer.new()
@@ -138,6 +147,11 @@ func choose_level(level: int) -> void:
 	_level = level
 	_draw_setup()
 
+## Seconds for each turn, 0 without a clock.
+func choose_time(seconds: int) -> void:
+	_time = seconds
+	_draw_setup()
+
 func style_of(side: int) -> String:
 	return _style[side]
 
@@ -147,13 +161,16 @@ func store_choices() -> void:
 	Session.computer = [_against_computer and _human == 1, _against_computer and _human == 0]
 	Session.level = _level
 	Session.match_seed = 0
+	Session.turn_time = _time
 
 func _start() -> void:
 	store_choices()
+	Session.save()
 	get_tree().change_scene_to_file("res://scenes/world.tscn")
 
 func _draw_setup() -> void:
 	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", Dress.frame(Dress.NONE, 0.40, 36.0))
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 18)
 	panel.add_child(col)
@@ -181,20 +198,29 @@ func _draw_setup() -> void:
 		var note := Look.label(LEVEL_TEXT[_level], 20, Look.MUTED)
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(note)
+	var clock := HBoxContainer.new()
+	clock.add_theme_constant_override("separation", 12)
+	clock.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(clock)
+	clock.add_child(Look.label("Time for a turn", 23, Look.MUTED))
+	for t in TIMES:
+		clock.add_child(_toggle("No limit" if t == 0 else ("%d minute%s" % [t / 60, "" if t == 60 else "s"]), t == _time, choose_time.bind(t)))
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 16)
 	col.add_child(buttons)
 	buttons.add_child(Look.button("Back", open_title, 26, 180))
 	var go := Look.button("Start the match", _start, 28, 320)
-	go.add_theme_stylebox_override("normal", Look.box(Color("5a4312"), Look.GOLD, 2, 8, 12))
+	go.add_theme_stylebox_override("normal", Dress.button(Dress.NONE, Color(1.45, 1.3, 1.0), 0.42))
+	go.add_theme_color_override("font_color", Look.GOLD)
 	buttons.add_child(go)
 	_show_page(_centered(panel))
 
 func _toggle(text: String, on: bool, pressed: Callable) -> Button:
 	var b := Look.button(text, pressed, 23, 110)
 	if on:
-		b.add_theme_stylebox_override("normal", Look.box(Color("4a3a18"), Look.GOLD, 2, 8, 12))
+		b.add_theme_stylebox_override("normal", Dress.button(Dress.NONE, Color(1.45, 1.3, 1.0)))
+		b.add_theme_color_override("font_color", Look.GOLD)
 	return b
 
 func _side_column(side: int) -> Control:

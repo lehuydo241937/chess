@@ -11,6 +11,8 @@ var computer: Array = [false, true]
 var level := 1
 ## 0 means a different match every time.
 var match_seed := 0
+## Seconds a player has for each turn; 0 for as long as they like.
+var turn_time := 120
 
 ## No animations and no waiting. Only the tests use this.
 var instant := false
@@ -29,6 +31,7 @@ func _ready() -> void:
 		effects = f.get_value("settings", "effects", effects)
 		fullscreen = f.get_value("settings", "fullscreen", fullscreen)
 		scenes = f.get_value("settings", "scenes", scenes)
+		turn_time = f.get_value("settings", "turn_time", turn_time)
 	if fullscreen and DisplayServer.get_name() != "headless":
 		show_fullscreen(true)
 
@@ -39,6 +42,7 @@ func save() -> void:
 	f.set_value("settings", "effects", effects)
 	f.set_value("settings", "fullscreen", fullscreen)
 	f.set_value("settings", "scenes", scenes)
+	f.set_value("settings", "turn_time", turn_time)
 	f.save(FILE)
 
 func show_fullscreen(on: bool) -> void:

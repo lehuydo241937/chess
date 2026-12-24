@@ -1,0 +1,188 @@
+## The points at the top of the screen: the last ten moves, the number of the turn and the clock.
+extends ViewCase
+
+func move(w: MatchMonitor, a: String, b: String) -> void:
+	w.click_cell(sq(a))
+	w.click_cell(sq(b))
+
+func test_a_new_match_has_no_moves_behind_it() -> void:
+	var w := open([IRON, DRG])
+	eq(w.history.size(), 0, "moves")
+	eq(w.ui.timeline.number(), "1", "turn")
+	eq(w.ui.timeline.side, 0, "White plays")
+	close(w)
+
+func test_a_move_becomes_the_newest_point() -> void:
+	var w := open([IRON, DRG])
+	move(w, "b1", "c3")
+	eq(w.history.size(), 1, "one move")
+	var e: Dictionary = w.history[-1]
+	eq(e.kind, "move", "kind")
+	eq(e.side, 0, "by White")
+	eq(e.text, "Knight from b1 to c3", "what happened")
+	yes(sq("b1") in e.cells and sq("c3") in e.cells, "where")
+	move(w, "d2", "d4")
+	eq(w.history[-1].text, "Pawn from d2 to d4", "newest at the end")
+	close(w)
+
+func test_a_capture_and_a_wound_are_told_apart() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	s.add_piece(0, "Rook", sq("d4"))
+	s.add_piece(0, "Rook", sq("f4"))
+	s.add_piece(1, "Pawn", sq("d6"))
+	s.add_hero(1, "Pawn", "Tanker", sq("f6"))
+	set_up(w, s)
+	move(w, "d4", "d6")
+	eq(w.history[-1].kind, "attack", "kind")
+	eq(w.history[-1].text, "Rook takes Pawn on d6", "it fell")
+	move(w, "f4", "f6")
+	eq(w.history[-1].text, "Rook attacks %s on f6" % GameData.hero(DRG, "Pawn", "Tanker").name, "it lives")
+	close(w)
+
+func test_abilities_and_cards_are_moves_too() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	var u := s.add_hero(0, "Pawn", "Tanker", sq("d4"))
+	s.players[0].hand = ["insight", "iron_sword"]
+	set_up(w, s)
+	w.click_cell(sq("d4"))
+	w.pick_skill("fortify")
+	eq(w.history[-1].kind, "skill", "ability")
+	eq(w.history[-1].text, "%s uses Fortify" % u.title(), "its text")
+	w.pick_card("insight")
+	w.pick_card("insight")
+	eq(w.history[-1].text, "Insight", "a card without a target")
+	w.pick_card("iron_sword")
+	w.click_cell(sq("d4"))
+	eq(w.history[-1].text, "Great Sword on %s" % u.title(), "a card with one")
+	eq(w.history.size(), 3, "three moves")
+	close(w)
+
+func test_only_ten_moves_are_remembered_and_ending_a_turn_is_none() -> void:
+	var w := open([IRON, DRG])
+	for i in 7:
+		move(w, "b1" if i % 2 == 0 else "c3", "c3" if i % 2 == 0 else "b1")
+		w.end_turn()
+		w.ui.close_curtain()
+		move(w, "b8" if i % 2 == 0 else "c6", "c6" if i % 2 == 0 else "b8")
+		w.end_turn()
+		w.ui.close_curtain()
+	eq(w.history.size(), 10, "ten")
+	eq(w.history.map(func(e): return e.side), [0, 1, 0, 1, 0, 1, 0, 1, 0, 1], "both players in turn")
+	eq(w.ui.timeline.number(), "8", "the turn being played")
+	close(w)
+
+func test_the_points_grow_towards_the_turn() -> void:
+	var w := open([IRON, DRG])
+	var line: Timeline = w.ui.timeline
+	var last := 0.0
+	var x := -1.0
+	for i in 11:
+		yes(line.radius_of(i) > last, "point %d is larger" % i)
+		yes(line.place_of(i).x > x, "and further right")
+		last = line.radius_of(i)
+		x = line.place_of(i).x
+	close(w)
+
+func test_pointing_at_a_point_names_the_move_and_shows_its_squares() -> void:
+	var w := open([IRON, DRG])
+	move(w, "b1", "c3")
+	w.ui.timeline.point_at(w.ui.timeline.place_of(9))
+	yes("Knight from b1 to c3" in w.ui.timeline.note(), "text: " + w.ui.timeline.note())
+	eq(marks(w, "past"), "b1 c3", "squares on the board")
+	w.ui.timeline.point_at(Vector2(-99, -99))
+	eq(w.ui.timeline.note(), "", "no text")
+	eq(marks(w, "past"), "", "no squares")
+	w.ui.timeline.point_at(w.ui.timeline.place_of(0))
+	eq(w.ui.timeline.note(), "", "an empty point says nothing")
+	close(w)
+
+func test_an_enemy_trap_on_the_line_stays_secret() -> void:
+	var w := open([IRON, DRG], [false, false])
+	var s := duel(IRON, DRG)
+	var u := s.add_hero(0, "Pawn", "Tanker", sq("d4"))
+	s.players[0].hand = ["spike_trap"]
+	set_up(w, s)
+	w.pick_card("spike_trap")
+	w.click_cell(sq("d4"))
+	eq(Chronicle.seen_by(w.history[-1], 0).text, "Spike Trap on %s" % u.title(), "the owner reads it")
+	var seen: Dictionary = Chronicle.seen_by(w.history[-1], 1)
+	eq(seen.text, "White sets a trap", "the enemy does not")
+	eq(seen.cells, [], "nor where")
+	no("spike" in seen.art, "nor in the picture: " + seen.art)
+	close(w)
+
+func test_a_new_position_forgets_the_old_moves() -> void:
+	var w := open([IRON, DRG])
+	move(w, "b1", "c3")
+	set_up(w, duel())
+	eq(w.history.size(), 0, "moves")
+	close(w)
+
+# --- The clock -----------------------------------------------------------
+
+func timed(seconds: int, computer := [false, false]) -> MatchMonitor:
+	var w := open([IRON, DRG], computer)
+	Session.turn_time = seconds
+	w.load_state(w.state)
+	return w
+
+func test_the_clock_runs_out_and_ends_the_turn() -> void:
+	var w := timed(60)
+	near(w.time_left(), 1.0, "full")
+	w.tick(15.0)
+	near(w.time_left(), 0.75, "a quarter is gone")
+	w.tick(44.0)
+	eq(w.state.turn, 0, "still White's turn")
+	w.click_cell(sq("b1"))
+	w.tick(1.5)
+	eq(w.state.turn, 1, "time is up")
+	eq(w.selected, 0, "nothing stays picked")
+	near(w.time_left(), 1.0, "Black has a full clock")
+	close(w)
+
+func test_the_clock_waits_while_a_window_is_open() -> void:
+	var w := timed(60)
+	w.ui.open_pause()
+	w.tick(30.0)
+	near(w.time_left(), 1.0, "paused")
+	w.ui.close_dialog()
+	w.tick(30.0)
+	near(w.time_left(), 0.5, "goes on")
+	w.end_turn()
+	w.ui.raise_curtain(1)
+	w.tick(30.0)
+	near(w.time_left(), 1.0, "nobody sits at the board yet")
+	close(w)
+
+func test_the_clock_waits_for_the_computer_and_the_end() -> void:
+	var w := timed(60)
+	w.state.winner = 0
+	w.tick(90.0)
+	near(w.time_left(), 1.0, "the match is over")
+	close(w)
+
+func test_without_a_limit_there_is_no_clock() -> void:
+	var w := timed(0)
+	w.tick(9999.0)
+	eq(w.time_left(), -1.0, "no clock")
+	eq(w.state.turn, 0, "nobody is hurried")
+	close(w)
+
+func test_a_threatened_king_does_not_stop_the_clock() -> void:
+	var w := timed(30)
+	var s := duel()
+	s.add_piece(1, "Rook", sq("a5"))
+	set_up(w, s)
+	w.tick(31.0)
+	eq(w.state.turn, 1, "the turn ended without asking again")
+	close(w)
+
+func test_the_line_wears_the_look_of_whoever_plays() -> void:
+	var w := open([ELD, AET])
+	eq(w.ui.timeline.faction, ELD, "White")
+	w.end_turn()
+	w.ui.close_curtain()
+	eq(w.ui.timeline.faction, AET, "Black")
+	close(w)

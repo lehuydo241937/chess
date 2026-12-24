@@ -121,3 +121,5 @@ for b in range(bars):
 y[:len(y) - total] += y[total:]
 save("music", y[:total], .55)
 print(len(os.listdir(OUT)), "files")
+# Last, so that the noise in all other sounds stays the same.
+save("tick", mix((0, tone(2100, .05, 80, (1, .3, .5)), .8), (0, noise(.02, 160, .3, .9), .5), (.012, tone(900, .06, 60), .4)), .32)

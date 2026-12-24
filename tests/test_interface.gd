@@ -1,0 +1,243 @@
+## What is written and drawn around the board.
+extends ViewCase
+
+const NEAR := ["adjacent", "beside", "within", "next to", "in a line", "straight line", "any direction", "like a knight", "touching"]
+
+func entries_of(d: Dictionary) -> Array:
+	var out: Array = []
+	for part in d.sections:
+		out.append_array(part.entries)
+	return out
+
+func entry_named(d: Dictionary, title: String) -> Dictionary:
+	for e in entries_of(d):
+		if e.title == title:
+			return e
+	return {}
+
+func section_names(d: Dictionary) -> Array:
+	return d.sections.map(func(p): return p.name)
+
+# --- What is known about a piece -----------------------------------------
+
+func test_a_hero_is_described_in_parts() -> void:
+	var s := duel()
+	var u := s.add_hero(0, "Pawn", "Tanker", sq("d4"))
+	u.items = ["war_banner"]
+	u.shield = 2
+	var d: Dictionary = Dossier.of(s, u, 0)
+	eq(section_names(d), ["Moves", "Ability", "Always on", "Carries", "Right now"], "parts")
+	eq(entry_named(d, "Fortify").skill.id, "fortify", "its ability can be used from here")
+	yes("Bodyguard" in entries_of(d).map(func(e): return e.title), "its perk")
+	yes("War Banner" in entries_of(d).map(func(e): return e.title), "its gear")
+	eq(d.damage, s.damage_of(u), "damage")
+
+func test_whatever_speaks_of_squares_comes_with_a_map() -> void:
+	for faction in GameData.FACTIONS:
+		var s := duel(faction, IRON)
+		for base in GameData.pieces[faction]:
+			for role in GameData.ROLES:
+				var u := s.add_hero(0, base, role, sq("d4")) if base != "King" else s.king_of(0)
+				if base == "King":
+					u.form = "hero"
+					u.role = role
+				u.items = ["winged_boots", "war_banner"]
+				for e in entries_of(Dossier.of(s, u, 0)):
+					if NEAR.any(func(w): return w in e.text.to_lower()):
+						no(e.map.is_empty(), "%s, %s: %s" % [u.title(), e.title, e.text])
+				if base != "King":
+					s.remove(u)
+
+func test_every_piece_that_moves_has_a_map_of_its_moves() -> void:
+	var s := duel()
+	for base in ["Pawn", "Knight", "Bishop", "Rook", "Queen"]:
+		var u := s.add_piece(0, base, sq("d4"))
+		var e: Dictionary = Dossier.of(s, u, 0).sections[0].entries[0]
+		no(e.map.cells.is_empty(), base)
+		yes(e.text != "", base + " in words")
+		s.remove(u)
+
+func test_a_plain_piece_shows_which_heroes_it_can_become() -> void:
+	var s := duel()
+	var d: Dictionary = Dossier.of(s, s.add_piece(0, "Knight", sq("d4")), 0)
+	eq(d.heroes.size(), 4, "one for each rite")
+	yes(d.heroes.any(func(h): return h.role == "Fighter" and h.size == "1x2"), "with the squares it will cover")
+	eq(Dossier.of(s, s.add_hero(0, "Pawn", "Archer", sq("f4")), 0).heroes, [], "a hero is one already")
+
+func test_numbers_that_are_shown_anyway_are_not_repeated() -> void:
+	var s := duel()
+	for base in ["Rook", "Queen"]:
+		for e in entries_of(Dossier.of(s, s.add_hero(0, base, "Fighter", sq("d4" if base == "Rook" else "g6")), 0)):
+			no("extra HP" in e.text or "Hits hard" in e.text, e.text)
+
+func test_enemy_traps_are_left_out() -> void:
+	var s := duel()
+	var u := s.add_hero(0, "Pawn", "Tanker", sq("d4"))
+	u.slots = ["minefield"]
+	no(entry_named(Dossier.of(s, u, 0), "Minefield").is_empty(), "the owner reads it")
+	yes(entry_named(Dossier.of(s, u, 1), "Minefield").is_empty(), "the enemy does not")
+
+# --- The panel -----------------------------------------------------------
+
+func test_pointing_at_an_ability_shows_its_squares_on_the_board() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	s.add_hero(0, "Pawn", "Tanker", sq("a4"))
+	set_up(w, s)
+	w.click_cell(sq("a4"))
+	w.ui.panel.point_at("Fortify")
+	eq(marks(w, "friend"), "a3 a5 b3 b4 b5", "the squares beside it, not those off the board")
+	w.ui.panel.point_at("")
+	eq(marks(w, "friend"), "", "gone again")
+	close(w)
+
+func test_pointing_at_the_moves_of_an_enemy_shows_where_it_can_go() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	s.add_piece(1, "Knight", sq("a5"))
+	s.add_piece(0, "Pawn", sq("b3"))
+	set_up(w, s)
+	w.click_cell(sq("a5"))
+	w.ui.panel.point_at("Moves")
+	eq(marks(w, "step"), "b7 c4 c6", "free squares")
+	eq(marks(w, "foe"), "b3", "what it threatens")
+	close(w)
+
+func test_an_ability_is_used_from_the_panel() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	var u := s.add_hero(0, "Pawn", "Tanker", sq("d4"))
+	set_up(w, s)
+	w.click_cell(sq("d4"))
+	w.ui.panel.press("Fortify")
+	eq(u.shield, 2, "shield up")
+	close(w)
+
+func test_an_equipped_hero_is_read_without_scrolling() -> void:
+	var p := PiecePanel.new()
+	p.theme = Dress.theme(AET)
+	tree().root.add_child(p)
+	p.room = 770.0
+	var s := duel(AET, DRG)
+	var u := s.add_hero(0, "Pawn", "Tanker", sq("d4"))
+	u.items = ["war_banner"]
+	u.slots = ["counter_sigil"]
+	p.show_piece(Dossier.of(s, u, 0), AET, 0, true, "")
+	for i in 12:
+		await tree().process_frame
+	yes(p.hidden_part() <= 0.0, "nothing is below the edge: %s" % p.hidden_part())
+	yes(p.size.y <= 770.5, "within its room: %s" % p.size.y)
+	p.free()
+
+func test_the_panel_never_leaves_the_screen() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	var u := s.add_hero(0, "Bishop", "Tanker", sq("d4"))
+	u.items = ["war_banner", "winged_boots"]
+	u.slots = ["minefield", "royal_switch"]
+	u.shield = 1
+	u.infection = 1
+	set_up(w, s)
+	w.click_cell(sq("d4"))
+	await tree().process_frame
+	await tree().process_frame
+	var box: Rect2 = w.ui.panel.get_global_rect()
+	yes(tree().root.get_visible_rect().encloses(box), "all of it can be seen: %s" % box)
+	no(box.intersects(w.ui.end_button().get_global_rect()), "it leaves the End turn button free")
+	close(w)
+
+# --- Mana, decks and frames ----------------------------------------------
+
+func test_mana_sits_on_the_rim_in_the_shape_of_the_faction() -> void:
+	var w := open([IRON, ELD])
+	var s := duel(IRON, ELD)
+	s.players[0].mana = 3
+	s.players[0].max_mana = 5
+	set_up(w, s)
+	eq(w.ui.plate(0).mana_shown(), [3, 5], "three of five are full")
+	yes("iron/mana" in w.ui.plate(0).mana_picture(), "bolts: " + w.ui.plate(0).mana_picture())
+	yes("eldritch/mana" in w.ui.plate(1).mana_picture(), "eggs: " + w.ui.plate(1).mana_picture())
+	close(w)
+
+func test_every_deck_shows_its_back_and_shrinks() -> void:
+	var w := open([IRON, ELD])
+	var before: int = w.state.players[0].deck.size()
+	eq(w.ui.deck(0).count, before, "cards left")
+	yes("iron/back" in w.ui.deck(0).picture(), "back: " + w.ui.deck(0).picture())
+	yes("eldritch/back" in w.ui.deck(1).picture(), "the enemy's back: " + w.ui.deck(1).picture())
+	w.state.players[0].deck.resize(4)
+	w.ui.refresh()
+	eq(w.ui.deck(0).count, 4, "fewer")
+	yes(w.ui.deck(0).layers() < 5, "a thin pile")
+	w.state.players[0].deck.clear()
+	w.ui.refresh()
+	eq(w.ui.deck(0).layers(), 0, "an empty place")
+	close(w)
+
+func test_the_whole_interface_wears_the_faction_of_whoever_looks_at_it() -> void:
+	var w := open([IRON, ELD])
+	eq(w.ui.faction(), IRON, "White")
+	eq(w.ui.near_plate().side, 0, "their own plate is close to them")
+	w.end_turn()
+	w.ui.close_curtain()
+	eq(w.ui.faction(), ELD, "Black")
+	eq(w.ui.near_plate().side, 1, "plates change places")
+	close(w)
+
+func test_cards_wear_their_faction() -> void:
+	for f in GameData.FACTIONS:
+		var v := CardView.new("insight", f)
+		yes(Dress.path(f, "card") == v.frame_picture(), "a common card in the deck of %s" % f)
+		v.free()
+
+func test_there_is_no_phrase_at_the_top() -> void:
+	var w := open([IRON, DRG])
+	await tree().process_frame
+	for l: Label in w.ui.find_children("*", "Label", true, false):
+		if l.is_visible_in_tree() and l.get_global_rect().position.y < 140 and l.modulate.a > 0:
+			no("to move" in l.text or "thinking" in l.text, l.text)
+	close(w)
+
+func test_the_log_opens_on_request() -> void:
+	var w := open([IRON, DRG])
+	w.ui.say("Knight to c3.", 0)
+	no(w.ui.log_is_open(), "closed at first")
+	w.ui.toggle_log()
+	yes(w.ui.log_is_open(), "open")
+	yes("Knight to c3." in w.ui.log_text(), "and nothing was lost")
+	close(w)
+
+func test_parts_of_the_interface_do_not_cover_each_other() -> void:
+	var w := open([IRON, DRG])
+	var root := tree().root
+	var before := root.size
+	for shape in [Vector2i(1920, 1080), Vector2i(1600, 1000), Vector2i(2560, 1080)]:
+		root.size = shape
+		await tree().process_frame
+		await tree().process_frame
+		var screen := root.get_visible_rect()
+		var parts: Array = [w.ui.timeline, w.ui.plate(0), w.ui.plate(1), w.ui.deck(0), w.ui.deck(1), w.ui.end_button()]
+		for i in parts.size():
+			var a: Rect2 = parts[i].get_global_rect()
+			yes(screen.grow(1).encloses(a), "%s: part %d is on screen: %s" % [shape, i, a])
+			for k in range(i + 1, parts.size()):
+				no(a.intersects(parts[k].get_global_rect()), "%s: parts %d and %d: %s %s" % [shape, i, k, a, parts[k].get_global_rect()])
+	root.size = before
+	close(w)
+
+# --- Frames --------------------------------------------------------------
+
+func test_a_side_is_covered_by_an_odd_number_of_pieces() -> void:
+	var b := SkinBox.new()
+	for l in [10.0, 100.0, 333.0, 720.0]:
+		eq(b._times(l, 100.0) % 2, 1, "%d long" % l)
+	eq(b._times(100.0, 100.0), 1, "one fits")
+	eq(b._times(300.0, 100.0), 3, "three fit")
+
+func test_the_curtain_wears_the_colours_of_who_comes_next() -> void:
+	var w := open([IRON, DRG])
+	set_up(w, duel(IRON, DRG))
+	w.ui.raise_curtain(1)
+	var go: Button = w.ui.find_children("*", "Button", true, false).filter(func(b): return b.text == "Show my hand")[0]
+	yes(go.get_theme_stylebox("normal") == Dress.theme(DRG).get_stylebox("normal", "Button"), "a Dragon button for the Dragon player")
+	close(w)

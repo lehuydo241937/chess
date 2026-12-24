@@ -7,6 +7,9 @@ signal dropped(at: Vector2)
 
 const SMALL := 0.70
 
+## The middle of the deck on screen: new cards come from there.
+var deck_at := Vector2.INF
+
 var _views: Array[CardView] = []
 var _hover: CardView
 var _pressed_at := Vector2.ZERO
@@ -20,6 +23,7 @@ func shown() -> Array:
 ## Rebuilds only what changed, so cards slide instead of blinking.
 func set_cards(cards: Array, faction: String) -> void:
 	var old := _views.duplicate()
+	var fresh: Array[CardView] = []
 	_views.clear()
 	for card in cards:
 		var view: CardView = null
@@ -31,12 +35,17 @@ func set_cards(cards: Array, faction: String) -> void:
 			old.erase(view)
 		else:
 			view = CardView.new(card, faction)
-			view.position = Vector2(size.x + 200, 60)
 			view.scale = Vector2.ONE * SMALL
+			view.position = Vector2(size.x + 200, 60)
+			if deck_at != Vector2.INF:
+				view.position = deck_at - global_position - Vector2(CardView.SIZE.x / 2, CardView.SIZE.y * (1.0 - SMALL / 2.0))
+				fresh.append(view)
 			view.mouse_entered.connect(_on_hover.bind(view))
 			view.mouse_exited.connect(_on_leave.bind(view))
 			view.gui_input.connect(_on_input.bind(view))
 			add_child(view)
+			if not fresh.is_empty() and fresh[-1] == view:
+				view.turn_over()
 		_views.append(view)
 	for v in old:
 		if v == _hover:

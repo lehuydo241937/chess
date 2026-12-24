@@ -2,7 +2,7 @@
 extends Node
 
 const NAMES := ["beam", "block", "buff", "card", "click", "death", "draw", "heal", "hit", "infect", "land", "lose", "mech",
-	"move", "music", "roar", "shield", "shoot", "spawn", "tier", "transform", "trap", "turn", "warn", "win"]
+	"move", "music", "roar", "shield", "shoot", "spawn", "tick", "tier", "transform", "trap", "turn", "warn", "win"]
 const VOICES := 10
 
 var _files := {}
