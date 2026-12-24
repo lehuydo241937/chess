@@ -237,6 +237,8 @@ func _show_choices() -> void:
 		danger += state.cells_of(t)
 	board.mark("threat", danger)
 	ui.refresh()
+	if board.squares.has(_hover_cell):
+		point_at_square(_hover_cell)  # what a click there does has changed
 
 func end_turn() -> void:
 	if not may_act():
@@ -292,6 +294,8 @@ func do(a: Dictionary) -> bool:
 		await _show_event(e)
 	await _bring_back_attacker()
 	_volley = {}
+	if a.t == "end":
+		_tell_land(list)
 	if not entry.is_empty():  # told when it has been seen
 		entry.more = Chronicle.results(list, before, state)
 	_sync()
@@ -303,6 +307,15 @@ func do(a: Dictionary) -> bool:
 	settled.emit()
 	_next_step()
 	return true
+
+## Infection that comes from standing on Eldritch land is nobody's move, so it is told here.
+func _tell_land(events: Array) -> void:
+	var ill := {}
+	for e in events:
+		if e.e == "infect" and (not state.units.has(e.id) or state.units[e.id].side == viewer or state.units[e.id].form == "thrall"):
+			ill[e.id] = true
+	if state.turn != viewer and not ill.is_empty():
+		ui.toast("Eldritch land infects %d of your pieces." % ill.size())
 
 func _next_step() -> void:
 	if state.winner != -1 or state.is_draw:
@@ -541,7 +554,7 @@ func _show_event(e: Dictionary) -> void:
 		"land":
 			await _show_land(e)
 		"tier":
-			ui.toast("Research: all %s heroes now have %s." % ["your" if e.side == viewer else "enemy", ["", "+1 HP", "+1 ability power", "+1 damage"][e.tier]])
+			ui.toast("Research: all %s heroes now have %s." % ["your" if e.side == viewer else "enemy", ["", "+1 HP (not a King)", "+1 ability power", "+1 damage"][e.tier]])
 			Sound.play("tier")
 			for q: ChessPiece in pieces.values():
 				if q.info.side == e.side and q.info.form == "hero":
@@ -718,6 +731,10 @@ func _input(event: InputEvent) -> void:
 ## Where the mouse is on the screen.
 func pointer() -> Vector2:
 	return _mouse
+
+## The square it points at.
+func pointed_cell() -> Vector2i:
+	return _hover_cell
 
 func _unhandled_input(event: InputEvent) -> void:
 	if ui.is_blocking():

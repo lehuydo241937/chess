@@ -65,6 +65,7 @@ func _stack(card: String, faction: String, n: int) -> Control:
 	holder.custom_minimum_size = CardView.SIZE * SMALL + Vector2(16, 14)
 	for i in range(mini(n, 3) - 1, -1, -1):
 		var v := CardView.new(card, faction)
+		v.tooltip_text = Glossary.tip(GameData.card_text(card, faction))
 		v.pivot_offset = Vector2.ZERO
 		v.scale = Vector2.ONE * SMALL
 		v.position = Vector2(4 + i * 6, 14 - i * 6)

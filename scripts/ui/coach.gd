@@ -5,8 +5,8 @@ extends PanelContainer
 
 const WIDE := 384.0
 const FIRST := [
-	"Kill the enemy King to win.\nThis turn you have 2 actions, later 3. A move or an attack costs 1.\nClick a piece, then a glowing square.",
-	"Cards cost mana and 1 action. You get more mana every turn.\nA Hero rite is the best start: it turns a weak piece into a strong hero.",
+	"Kill the enemy King to win.\nYou have 2 actions now, later 3 each turn. Every move, attack, card or ability costs one.\nClick a piece, then a glowing square.",
+	"A card costs 1 action and the mana in its corner. You get more mana every turn.\nA Hero rite is the best start: it turns a weak piece into a strong hero.",
 	"Click a hero to see its ability. It can move and use its ability in the same turn.\nPlain pieces die to any hit, heroes do not.",
 ]
 const PLAN := {

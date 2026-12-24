@@ -46,15 +46,23 @@ static func of(s: GameState, u: UnitState, viewer: int) -> Dictionary:
 	if u.form == "megamech":  # its HP are those of its parts
 		out.hp = u.parts.reduce(func(sum, p): return sum + p.hp, 0)
 		out.max_hp = u.parts.reduce(func(sum, p): return sum + p.max, 0)
-	for part in [["Right now", _state(s, u)], ["Moves", _moves(s, u)], ["Ability", _abilities(s, u)], ["Always on", _perks(s, u)], ["Carries", _gear(u, viewer)]]:
+	for part in [["Right now", _state(s, u, viewer)], ["Moves", _moves(s, u)], ["Ability", _abilities(s, u)], ["Always on", _perks(s, u)], ["Carries", _gear(u, viewer)]]:
 		if not part[1].is_empty():
 			out.sections.append({"name": part[0], "entries": part[1]})
+	if u.side != viewer:
+		for section in out.sections:
+			for e in section.entries:
+				e.text = _from_outside(e.text)
 	return out
+
+## A text about "your" things, on the panel of a piece that is not yours.
+static func _from_outside(text: String) -> String:
+	return text.replace("Your pieces", "Its own pieces").replace("your own pieces", "its own pieces").replace("your pieces", "its own pieces").replace("your ", "its ")
 
 static func _kind(u: UnitState) -> String:
 	match u.form:
 		"hero": return "%s %s" % [u.base, u.role]
-		"normal": return "Plain piece" if u.items.is_empty() and u.slots.is_empty() else "Upgraded piece"
+		"normal": return "Plain piece"
 		"thrall": return "Changed sides"
 		"helling": return "Small monster"
 		"husk": return "Walking body"
@@ -141,7 +149,7 @@ static func _gear(u: UnitState, viewer: int) -> Array:
 		out.append(_entry("%s part" % part.role, line, {}, Look.GOLD))
 	return out
 
-static func _state(s: GameState, u: UnitState) -> Array:
+static func _state(s: GameState, u: UnitState, viewer: int) -> Array:
 	var out: Array = []
 	if u.form == "egg":
 		out.append(_entry("Hatches in %d turn%s" % [u.timer, "" if u.timer == 1 else "s"], "", {}, Look.GOLD))
@@ -156,10 +164,15 @@ static func _state(s: GameState, u: UnitState) -> Array:
 		out.append(_entry("Stunned", "Cannot act on its next turn.", {}, Color("9fe8ff")))
 	if u.next_bonus > 0:
 		out.append(_entry("Next attack +%d" % u.next_bonus, "Already counted in the damage above.", {}, Look.GOLD))
+	for o in u.offsets:
+		var tile: Dictionary = s.tiles.get(u.pos + o, {})
+		if tile.get("env", "") == "Eldritch Pact" and tile.owner != u.side and u.base != "King" and not u.is_token() and u.form != "thrall":
+			out.append(_entry("On Eldritch land", "Infected by 1 more each turn it stays.", {}, Look.SPORE))
+			break
 	if u.side == s.turn and u.acted and u.form != "egg" and not MoveFunctions.is_rooted(u):
 		if u.fresh:
 			out.append(_entry("Just arrived", "Can act from the next turn on.", {}, Look.MUTED))
 		else:
 			var free: bool = s.skill_list(u).any(func(k): return k.why_not == "")
-			out.append(_entry("Has moved", "It can still use its ability." if free else "", {}, Look.MUTED))
+			out.append(_entry("Its move is used", "It can still use its ability." if free else "", {}, Look.MUTED))
 	return out

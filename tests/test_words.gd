@@ -85,13 +85,6 @@ func test_scholars_read_their_own_numbers() -> void:
 	yes("+2 research" in entry(s, s.add_hero(0, "Bishop", "Archer", sq("d3")), "Research").text, "Ballistics")
 	yes("2 random" in entry(s, s.add_hero(0, "Bishop", "Fighter", sq("e3")), "Synthesize").text, "Warfare makes two")
 
-func entry(s: GameState, u: UnitState, title: String) -> Dictionary:
-	for part in Dossier.of(s, u, 0).sections:
-		for e in part.entries:
-			if e.title == title:
-				return e
-	return {"text": "", "skill": {}}
-
 func titles(s: GameState, u: UnitState) -> Array:
 	var out: Array = []
 	for part in Dossier.of(s, u, 0).sections:
@@ -111,7 +104,7 @@ func test_new_pieces_say_that_they_have_to_wait() -> void:
 	pass_turns(s, 2)
 	no("Just arrived" in titles(s, h), "one turn later")
 	go(s, "d4", "d5")
-	yes("Has moved" in titles(s, h), "now it has moved: %s" % [titles(s, h)])
+	yes("Its move is used" in titles(s, h), "now it has moved: %s" % [titles(s, h)])
 	var p := s.add_piece(1, "Pawn", sq("a7"))
 	s.infect(p, 3, 0)
 	yes("Just arrived" in titles(s, p), "a new Thrall")
@@ -528,3 +521,21 @@ func test_a_hatched_king_is_announced() -> void:
 		await w.do({"t": "end"})
 		yes(kind[1] in w.ui._toast.text, "%s: %s" % [kind[0], w.ui._toast.text])
 		close(w)
+
+func test_the_words_of_a_card_stand_beside_it() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	s.players[0].hand = ["aegis", "insight", "minefield", "mend", "war_banner", "insight", "insight", "minefield"]
+	set_up(w, s)
+	for i in [0, 2, 7]:
+		w.ui.point_at_card(i)
+		for k in 3:
+			await tree().process_frame
+		var box: Rect2 = w.ui.card_words_rect()
+		var card := Rect2(w.ui.card_spot(i) - CardView.SIZE / 2.0, CardView.SIZE)
+		no(box.intersects(card), "card %d is free: %s and %s" % [i, box, card])
+		yes(w.ui._root.get_global_rect().encloses(box), "on the screen: %s" % box)
+	yes("The 8 squares around" in w.ui.card_words(), "what is explained: " + w.ui.card_words())
+	w.ui.point_at_card(1)
+	eq(w.ui.card_words(), "", "a card without such words has no box")
+	close(w)

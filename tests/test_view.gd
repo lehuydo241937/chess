@@ -408,7 +408,7 @@ func test_the_panel_says_how_big_a_piece_is() -> void:
 	w.click_cell(sq("d4"))
 	eq(w.ui.panel.data.size, "4 squares", "a rook hero")
 	w.click_cell(sq("g4"))
-	yes("Fighter\n2 squares" in w.ui.unit_text(), "what a knight will need: " + w.ui.unit_text())
+	yes("Fighter\nfills 2 squares" in w.ui.unit_text(), "what a knight will need: " + w.ui.unit_text())
 	w.click_cell(sq("a2"))
 	no("squares" in w.ui.unit_text(), "nothing to say about a bishop: " + w.ui.unit_text())
 	close(w)

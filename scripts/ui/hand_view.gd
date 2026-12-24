@@ -6,6 +6,7 @@ signal picked(card: String)
 signal dropped(at: Vector2)
 
 const SMALL := 0.70
+const WORDS_WIDE := 280.0
 const HIDDEN := 74.0  ## how much of a resting card is below the edge of the screen
 
 ## The middle of the deck on screen: new cards come from there.
@@ -14,9 +15,15 @@ var deck_at := Vector2.INF
 var _views: Array[CardView] = []
 var _hover: CardView
 var _pressed_at := Vector2.ZERO
+## What the words on the lifted card mean, beside it.
+var _words := PanelContainer.new()
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_words.z_index = 21
+	_words.visible = false
+	add_child(_words)
 
 func shown() -> Array:
 	return _views.map(func(v): return v.card)
@@ -51,6 +58,7 @@ func set_cards(cards: Array, faction: String) -> void:
 	for v in old:
 		if v == _hover:
 			_hover = null
+			_explain()
 		v.queue_free()
 	arrange()
 
@@ -61,15 +69,20 @@ func set_state(can_play: Callable, chosen: String) -> void:
 		v.chosen = v.card == chosen and not done
 		done = done or v.chosen
 	arrange()
+	_words.visible = _words.visible and _hover != null and _hover.lifted
+
+## From one card to the next.
+func _step() -> float:
+	var wide := CardView.SIZE.x * SMALL
+	return minf(wide + 10, (size.x - wide) / maxf(1, _views.size() - 1))
 
 func arrange() -> void:
 	var n := _views.size()
 	if n == 0:
 		return
-	var wide := CardView.SIZE.x * SMALL
 	# While a target is being chosen the cards stay low, so they never cover the pieces.
 	var choosing := _views.any(func(v): return v.chosen)
-	var step := minf(wide + 10, (size.x - wide) / maxf(1, n - 1))
+	var step := _step()
 	for i in n:
 		var v := _views[i]
 		var off := i - (n - 1) / 2.0
@@ -96,11 +109,48 @@ func arrange() -> void:
 func _on_hover(v: CardView) -> void:
 	_hover = v
 	arrange()
+	_explain()
+
+## The box stands on the side of the card where there is more room.
+func _explain() -> void:
+	for c in _words.get_children():
+		_words.remove_child(c)
+		c.queue_free()
+	var found: Array = Glossary.of_text(GameData.card_text(_hover.card, _hover.faction)) if _hover != null and _hover.lifted else []
+	_words.visible = not found.is_empty()
+	if found.is_empty():
+		return
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	for w in found:
+		col.add_child(Look.label(w.name, 19, Dress.accent(_hover.faction), true))
+		var p := Look.paragraph(w.text, 18, Color("dcd6c8"))
+		p.custom_minimum_size = Vector2(WORDS_WIDE, 0)
+		col.add_child(p)
+	_words.add_theme_stylebox_override("panel", Look.box(Color(Dress.fill(_hover.faction), 0.96), Dress.accent(_hover.faction), 1, 8, 12))
+	_words.add_child(col)
+	_words.reset_size()
+	if not Session.instant and is_inside_tree():
+		_words.modulate.a = 0.0  # not for a pointer that only passes by
+		var t := _words.create_tween()
+		t.tween_interval(0.25)
+		t.tween_property(_words, "modulate:a", 1.0, 0.12)
+	var i := _views.find(_hover)
+	var middle := size.x / 2 + (i - (_views.size() - 1) / 2.0) * _step()
+	var half := CardView.SIZE.x / 2 + 12.0
+	_words.position = Vector2(middle + half if middle < size.x / 2 + 1.0 else middle - half - _words.size.x, size.y - CardView.SIZE.y - 14)
+
+func words_shown() -> String:
+	return "\n".join(_words.find_children("*", "Label", true, false).map(func(l): return l.text)) if _words.visible else ""
+
+func words_rect() -> Rect2:
+	return _words.get_global_rect()
 
 func _on_leave(v: CardView) -> void:
 	if _hover == v:
 		_hover = null
 		arrange()
+		_explain()
 
 func _on_input(event: InputEvent, v: CardView) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:

@@ -66,7 +66,7 @@ const COMMON := {
 		["Tanker", "5 HP, 1 damage. Takes the hit when a piece next to it is attacked, once per enemy turn.", "Knight", "Tanker"],
 	],
 	"land": "Every deck has Dimension Shift. It turns your half into land of your faction, and later adds whole boards.",
-	"tip": "The piece still counts. Rook heroes have 1 more HP. A Knight hero gets 1 action back for a kill. A Bishop hero can use its ability every turn. The ability of a Queen hero is stronger by 1.",
+	"tip": "It matters which piece you turn. Rook: 1 more HP. Knight: 1 action back for a kill. Bishop: ability ready every turn. Queen: ability stronger by 1.",
 }
 
 var _faction := ""

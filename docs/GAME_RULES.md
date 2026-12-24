@@ -34,6 +34,7 @@ tuned without touching code.
   from it, the attack does not happen.
 - **[mine]** Shield soaks damage first, adds up to 4 and is gone at the start of its owner's next
   turn. Damage beyond the last scale, or beyond a MegaMech part, does not reach the King.
+- **[mine]** Stim Pack costs a hero 1 HP. A King hero has only one, so he pays none.
 - **[mine]** Abilities in a line go in all 8 directions and past own pieces. Railgun hits the first two
   enemies, Flame Arrow and Fire Breath every enemy in the line, a big piece only once. Rocket
   Dash and Magnet need a free line.
@@ -124,10 +125,15 @@ of this changes the rules.
 - **King warning**: names the enemies whose attacks could kill the King in the next turn. It counts
   his shield, scales or parts, the Tankers that would take a hit and the own traps that stop an
   attack (`GameState.king_danger`). Abilities cannot kill a King, so they are not in it.
+- **At the pointer** stands what a click there would do: the damage and what becomes of the piece, who
+  takes the hit instead, what an ability or a spell does to whom, and whether the own King is in
+  danger or safe afterwards. The action is tried out on a copy that only holds what the player may
+  know (`Chronicle.preview`), so it never gives a hidden trap away. Resting on land explains the land.
 - **Hints**: the first match explains itself in three turns, a new faction its plan once
   (`scripts/ui/coach.gd`). *Got it* closes them.
 - **Words** with a fixed meaning (attack, shield, stunned, infection and so on) are explained in
-  one place, `scripts/ui/glossary.gd`, and shown wherever a text uses them.
+  one place, `scripts/ui/glossary.gd`, and shown wherever a text uses them; for a card in the hand,
+  beside it.
 - **Compendium** in the main menu: plan, words, land, decks and story of each faction, every
   model to turn around and set in motion, and every card. *How to play* only has the rules that
   hold for everyone.
@@ -163,7 +169,7 @@ Dragon Soul, and playing Dragon unlocks Aether-Mech, each with both decks and it
 First one turns your half into your land. Later ones add an 8x8 board to the
 left, right or behind. Eldritch may instead upgrade land it already owns.
 Land effect **[mine]**: Iron +1 research a turn; Eldritch infects enemies on it
-(level 2 also grows a Helling each turn); Dragon heals its heroes; Aether drops
+(level 2 also grows a Helling each turn); Dragon heals its pieces on it; Aether drops
 Scrap.
 
 ## Winning

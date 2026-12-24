@@ -699,10 +699,12 @@ func hit(t: UnitState, amount: int, kind: String, by: UnitState, cell: Vector2i)
 		_hit_part(t, amount, cell)
 		return false
 	if t.armor > 0:
-		t.armor = maxi(0, t.armor - amount)
-		ev({"e": "damage", "id": t.id, "n": amount, "at": cell})
+		amount = mini(amount, t.armor)
+		t.armor -= amount
+		ev({"e": "damage", "id": t.id, "n": amount, "at": cell, "scales": true})
 		return false
-	t.hp = maxi(0, t.hp - amount)
+	amount = mini(amount, t.hp)
+	t.hp -= amount
 	ev({"e": "damage", "id": t.id, "n": amount, "at": cell})
 	if t.hp == 0:
 		_die(t, by)
@@ -752,6 +754,7 @@ func _hit_part(t: UnitState, amount: int, cell: Vector2i) -> void:
 			index = i
 	t.parts = t.parts.duplicate(true)
 	var part: Dictionary = t.parts[index]
+	amount = mini(amount, part.hp)
 	part.hp -= amount
 	ev({"e": "damage", "id": t.id, "n": amount, "at": cell})
 	if part.hp > 0:
@@ -816,8 +819,9 @@ func gain_mana(side: int, n: int) -> void:
 ## Kings never change sides, but the infection eats the scales or shell that protect them.
 func infect(t: UnitState, n: int, by_side: int) -> void:
 	if t.armor > 0 and t.side != by_side:
-		t.armor = maxi(0, t.armor - n)
-		ev({"e": "damage", "id": t.id, "n": n, "at": t.pos})
+		n = mini(n, t.armor)
+		t.armor -= n
+		ev({"e": "damage", "id": t.id, "n": n, "at": t.pos, "scales": true})
 		return
 	if t.side == by_side or t.base == "King" or t.is_token() or t.form == "thrall" or not units.has(t.id):
 		return

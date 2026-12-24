@@ -97,6 +97,9 @@ func _draw() -> void:
 		draw_texture_rect(Dress.picture(Dress.NONE, "ap" if i < _ap else "ap_empty"), _stone(i), false)
 	_draw_count()
 
+## Where that number stands.
+var _count := Rect2()
+
 ## The mana once more as a number, small, at the end of the row.
 func _draw_count() -> void:
 	var font := Look.title_font()
@@ -105,6 +108,7 @@ func _draw_count() -> void:
 	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x
 	var at := Vector2(size.x - 24.0 * _z() - wide, (52.0 if near else 38.0) * _z())
 	var gem := 24.0 * _z()
+	_count = Rect2(at + Vector2(-gem - 3.0, -gem), Vector2(gem + 3.0 + wide, gem * 1.3))
 	draw_texture_rect(Dress.picture(_skin, "mana"), Rect2(at + Vector2(-gem - 3.0, -gem * 0.84), Vector2.ONE * gem), false, Color(1, 1, 1, 0.9))
 	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, 7, Color(0.02, 0.02, 0.04, 0.9))
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, Look.IVORY)
@@ -113,7 +117,9 @@ func _get_tooltip(at: Vector2) -> String:
 	if _emblem().has_point(at):
 		return emblem_tip()
 	if _stone(0).merge(_stone(maxi(0, _ap_of - 1))).has_point(at):
-		return "Actions left: %d of %d.\nA move, a card or an ability costs 1." % [_ap, _ap_of] if current else "3 actions each turn."
+		return "Actions left: %d of %d.\nEvery move, attack, card and ability costs 1, some 2." % [_ap, _ap_of] if current else "3 actions each turn."
+	if _count.has_point(at):
+		return mana_tip()
 	return _view.tip_at(at - _view.position)
 
 func mana_tip() -> String:

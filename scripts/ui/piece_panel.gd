@@ -214,22 +214,26 @@ func _row(e: Dictionary, moves: bool) -> Control:
 	if _act and skill.get("why_not", "") != "":
 		col.add_child(Look.paragraph(skill.why_not, 17, Look.BAD))
 	if not e.map.is_empty():
-		col.add_child(key(e.map, moves))
+		col.add_child(key(e.map, moves, data.side != _seen_by))
 		line.add_child(AreaMap.new(e.map, data.offsets, _seen_by, data.art, _map, Dress.accent(data.faction)))
 	return row
 
 ## What the colours on a map mean.
-static func key(map: Dictionary, moves := false) -> Control:
+static func key(map: Dictionary, moves := false, of_enemy := false) -> Control:
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 5)
 	flow.add_theme_constant_override("v_separation", 0)
 	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for item in AreaMap.legend(map, moves):
+	for item in AreaMap.legend(map, moves, of_enemy):
 		var pair := HBoxContainer.new()
 		pair.add_theme_constant_override("separation", 5)
 		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var dot := ColorRect.new()
-		dot.color = item[0]
+		var dot := Panel.new()
+		var box := StyleBoxFlat.new()
+		box.bg_color = AreaMap.COLORS.foe if item[2] == "both" else item[0]  # a move with an attack in it
+		box.border_color = item[0]
+		box.set_border_width_all(3)
+		dot.add_theme_stylebox_override("panel", box)
 		dot.custom_minimum_size = Vector2(11, 11)
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -251,7 +255,7 @@ func _heroes() -> Control:
 		var l := Look.label(h.role, 16, Look.IVORY)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(l)
-		var n := Look.label(h.size if h.size != "" else "1 square", 15, Dress.accent(_skin) if h.size != "" else Look.MUTED)
+		var n := Look.label("fills " + (h.size if h.size != "" else "1 square"), 15, Dress.accent(_skin) if h.size != "" else Look.MUTED)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(n)
 		row.add_child(col)

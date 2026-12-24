@@ -53,3 +53,11 @@ func mismatches(w: MatchMonitor) -> String:
 	if w.board.scrap_shown() != s.scrap:
 		bad.append("scrap is wrong")
 	return ", ".join(bad)
+
+## The line with this title in what `side` 0 reads about a piece.
+func entry(s: GameState, u: UnitState, title: String) -> Dictionary:
+	for part in Dossier.of(s, u, 0).sections:
+		for e in part.entries:
+			if e.title == title:
+				return e
+	return {"text": "", "skill": {}}

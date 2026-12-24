@@ -129,6 +129,10 @@ static func unit_art(u: UnitState) -> String:
 			return "res://scr/ui/portraits/normal_%s.png" % u.base.to_lower()
 	return "res://scr/ui/portraits/%s.png" % u.form
 
+## "Iron land"
+static func land_name(faction: String) -> String:
+	return faction.replace("-", " ").get_slice(" ", 0) + " land"
+
 static func square_name(c: Vector2i) -> String:
 	if c.x >= 0 and c.x < 8 and c.y >= 0 and c.y < 8:
 		return String.chr(97 + c.x) + str(c.y + 1)

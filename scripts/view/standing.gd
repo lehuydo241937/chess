@@ -26,13 +26,13 @@ static func _pip(lit: bool, tip: String) -> Dictionary:
 static func _iron(p: PlayerState, mine: bool) -> Array:
 	var items: Array = []
 	var points := 0
-	var count := "Research: %d of %d.\nBishop heroes and Iron land add to it." % [p.research, GameState.TIER_AT[2]]
+	var count := "Research: %d of %d.\nIt comes from Bishop heroes, Iron land and Blueprints." % [p.research, GameState.TIER_AT[2]]
 	for tier in 3:
 		while points < GameState.TIER_AT[tier]:
 			items.append(_pip(p.research > points, count))
 			points += 1
 		var gift: String = ["+1 HP", "+1 ability power", "+1 damage"][tier]
-		var state: String = "Reached." if p.tier > tier else "%d more research." % (GameState.TIER_AT[tier] - p.research)
+		var state: String = "Reached." if p.tier > tier else "%d more research. It comes from Bishop heroes, Iron land and Blueprints." % (GameState.TIER_AT[tier] - p.research)
 		items.append(_sign(Dress.path("Iron Sovereignty", ["heart", "spark", "sword"][tier]), p.tier > tier,
 			"All %s heroes get %s at %d research.\n%s" % ["your" if mine else "enemy", gift, GameState.TIER_AT[tier], state]))
 	return items
@@ -46,12 +46,12 @@ static func _eldritch(s: GameState, side: int, mine: bool) -> Array:
 		elif u.side != side and u.infection > 0:
 			ill += 1
 	var hosts: Array = s.players[side].respawns
-	var back := "Virus hosts on their way back: %d." % hosts.size()
+	var back := "Virus hosts on their way back: %d." % hosts.size() if not hosts.is_empty() else "No Virus host is on its way back."
 	if not hosts.is_empty():
 		var turns: int = hosts.map(func(r): return r.turns).min()
 		back += "\nThe next one returns in %d turn%s." % [turns, "" if turns == 1 else "s"]
 	else:
-		back += "\nA host that dies returns once, 2 turns later."
+		back += "\nAn Archer or Fighter that dies returns once, 2 turns later."
 	return [
 		_sign(DIR + "helling.png", brood > 0, "Hellings and Husks on the board: %d." % brood, {"count": brood}),
 		_sign(Look.card_art("infest", "Eldritch Pact"), ill > 0,

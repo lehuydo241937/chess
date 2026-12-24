@@ -6,6 +6,8 @@ extends Control
 const COLORS := {"move": Color("58b4f5"), "both": Color("58b4f5"), "foe": Color("f0513f"), "aim": Color("ff9a2e"), "friend": Color("5fce74"),
 	"new": Color("b77bff"), "scrap": Color("3fd8e6"), "king": Color("f0c35e"), "block": Color("8a90a6"), "also": Color("f0513f", 0.5)}
 const WORDS := {"foe": "enemies", "aim": "target", "friend": "your pieces", "new": "free squares", "scrap": "Scrap", "king": "your King", "block": "in the way", "both": "moves or attacks", "move": "moves"}
+## The same on the panel of an enemy piece, for whom "your" pieces are the enemies.
+const FOE_WORDS := {"foe": "your pieces", "friend": "its own side", "king": "its King"}
 const MOVE_WORDS := {"move": "moves", "both": "moves or attacks", "foe": "attacks"}
 
 var _map := {}
@@ -27,14 +29,14 @@ func _init(map := {}, body: Array = [Vector2i.ZERO], seen_by := 0, art := "", wi
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 ## [[colour, what it means], ...] for the kinds of squares on a map.
-static func legend(map: Dictionary, moves := false) -> Array:
+static func legend(map: Dictionary, moves := false, of_enemy := false) -> Array:
 	var out: Array = []
-	var words: Dictionary = MOVE_WORDS if moves else WORDS
+	var words: Dictionary = MOVE_WORDS if moves else FOE_WORDS.merged(WORDS) if of_enemy else WORDS
 	for kind in COLORS:
 		if kind in map.get("cells", {}).values():
-			out.append([COLORS[kind], words.get(kind, "")])
+			out.append([COLORS[kind], words.get(kind, ""), kind])
 	if not map.get("also", []).is_empty():
-		out.append([COLORS.also, "hit as well"])
+		out.append([COLORS.also, "hit as well", "also"])
 	return out
 
 func _draw() -> void:
@@ -82,7 +84,7 @@ func _square(r: Rect2, kind: String, px: float) -> void:
 	var color: Color = COLORS[kind]
 	draw_rect(r.grow(-0.5), Color(color, color.a * 0.62))
 	if px < 12.0:  # too small for a sign
-		draw_rect(r.grow(-px * 0.24), Color(color.lightened(0.35), 0.9))
+		draw_rect(r.grow(-px * 0.24), COLORS.foe.lightened(0.15) if kind == "both" else Color(color.lightened(0.35), 0.9))
 		return
 	var m := r.get_center()
 	var w := maxf(1.2, px * 0.09)

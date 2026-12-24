@@ -46,7 +46,6 @@ func _init(card_id := "", card_faction := "", face_down := false) -> void:
 	_glow()
 	if not face_down:
 		_fill_front()
-		tooltip_text = Glossary.tip(GameData.card_text(card, faction))
 	else:
 		_cover = _sheet("back")
 

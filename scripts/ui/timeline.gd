@@ -175,9 +175,7 @@ func pass_time(delta: float) -> void:
 
 ## A move and what came of it, in the words of the reader.
 func _story(e: Dictionary) -> String:
-	var other: String = {"You": "your", "Enemy": "enemy"}.get(names[1 - e.side], names[1 - e.side])
-	var lines: Array = [e.text] + e.get("more", []).map(func(l): return l.replace(Chronicle.OTHER, other[0].to_upper() + other.substr(1)) if l.begins_with(Chronicle.OTHER) else l)
-	return "\n".join(lines).replace(Chronicle.OTHER, other)
+	return "\n".join(Chronicle.read([e.text] + e.get("more", []), names[1 - e.side]))
 
 func show_turn(number_of_turn: int, playing: int, of: String, at_work: bool, over: bool) -> void:
 	turn = number_of_turn

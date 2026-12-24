@@ -35,6 +35,10 @@ var _toast_box := PanelContainer.new()
 var _toast_tween: Tween
 var _announce := Look.label("", 74, Look.IVORY, true)
 var _hint := Look.label("", 22, Look.IVORY)
+## The pointer has to rest this long on land before it explains itself.
+const LAND_REST := 0.5
+## Seconds the pointer has rested on one square; below 0 when that has been dealt with.
+var _rest := 0.0
 var _show_spot := Control.new()
 var _curtain := ColorRect.new()
 var _curtain_title := Look.label("", 58, Look.IVORY, true)
@@ -172,7 +176,8 @@ func _build_messages() -> void:
 	_announce.modulate.a = 0.0
 	_put(_announce, Control.PRESET_CENTER, Rect2(-700, -190, 1400, 120))
 	_shadow(_hint)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_hint.add_theme_stylebox_override("normal", Look.box(Color(0.03, 0.035, 0.06, 0.88), Color(1, 1, 1, 0.18), 1, 6, 8))
 	_root.add_child(_hint)
 	_put(_show_spot, Control.PRESET_CENTER_LEFT, Rect2(60, -230, 240, 344))
 	_show_spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -316,34 +321,45 @@ func hover(u: UnitState, action: Dictionary) -> void:
 ## Small text at the pointer: what a click here would do.
 func _show_hint(u: UnitState, action: Dictionary) -> void:
 	_hint.text = ""
+	_rest = 0.0
 	if action.is_empty():
 		return
 	var s := _world.state
-	match action.t:
-		"move":
-			var by: UnitState = s.units[action.id]
-			if u != null and u.side != by.side:
-				var n := s.damage_of(by)
-				var guard := s.guard_of(u)
-				var left := u.shield + u.armor + u.hp - n
-				_hint.text = "%d damage" % n
-				if guard != null:
-					_hint.text += ", %s takes the hit" % guard.plain_name()
-				elif u.is_bare_king():
-					_hint.text = "Kills the King"
-				elif u.parts.is_empty():
-					_hint.text += ", dies" if left <= 0 else ", %d HP left" % mini(u.hp, left) if u.armor == 0 else ", %d scales left" % mini(u.armor, u.armor + u.shield - n)
-		"skill":
-			_hint.text = GameData.skills[action.skill].name
-		"card":
-			_hint.text = "%d mana" % CardRules.cost(action.card, u)
-			if u != null and GameData.cards[action.card].target == "ally_rite":
-				var role: String = GameData.cards[action.card].role
-				var size := GameData.squares_text(GameData.shape(u.faction, u.base, role, u.side))
-				_hint.text = "%s%s, %s" % [GameData.hero(u.faction, u.base, role).name, "" if size == "" else ", " + size, _hint.text]
+	var lines := Chronicle.preview(s, action)
+	if lines.is_empty():
+		return
+	if action.t == "card" and u != null and GameData.cards[action.card].target == "ally_rite":
+		var role: String = GameData.cards[action.card].role
+		var size := GameData.squares_text(GameData.shape(u.faction, u.base, role, u.side))
+		lines[0] = "%s%s, %s" % [GameData.hero(u.faction, u.base, role).name, "" if size == "" else ", " + size, lines[0]]
+	_hint.text = "\n".join(Chronicle.read(lines, who(1 - s.turn)))
+
+## What the land under the pointer does, once the pointer has rested there and nothing is picked.
+func _explain_land(delta: float) -> void:
+	if _rest < 0.0 or _hint.text != "" or _hovered != null or _world.selected != 0 or not _world.tool.is_empty():
+		return
+	_rest += delta
+	if _rest < LAND_REST:
+		return
+	_rest = -1.0
+	var tile: Dictionary = _world.state.tiles.get(_world.pointed_cell(), {})
+	if tile.get("env", "") != "":
+		_hint.text = land_text(tile.env, tile.owner == _world.viewer, tile.level)
+
+## What land does, told to its owner or to the other side.
+static func land_text(env: String, mine: bool, level: int) -> String:
+	var text: String = {"Iron Sovereignty": "%s research each turn." % ("+1" if mine else "+1 enemy"),
+		"Eldritch Pact": "infects %s on it by 1 each turn." % ("enemies" if mine else "your pieces"),
+		"Dragon Soul": "heals %s on it by 1 HP each turn." % ("your pieces" if mine else "enemies"),
+		"Aether-Mech": "1 Scrap on it each turn."}[env]
+	if env == "Eldritch Pact" and level > 1:
+		text = text.trim_suffix(".") + ", and spawns 1 Helling."
+	return "%s: %s" % [Look.land_name(env), text]
 
 func _process(_delta: float) -> void:
 	panel.room = _root.size.y - panel.position.y - EDGE - (270.0 if _warning_box.visible else 200.0)
+	_explain_land(_delta)
+	_hint.visible = _hint.text != ""
 	if _hint.text != "":
 		_hint.reset_size()
 		_hint.position = (_world.pointer() + Vector2(22, -44)).clamp(Vector2(8, 8), _root.size - _hint.size - Vector2(8, 8))
@@ -468,12 +484,20 @@ func show_result() -> void:
 		return
 	var lost: bool = s.winner != -1 and _world.is_computer(s.winner) and not _world.is_computer(1 - s.winner)
 	Sound.play("lose" if lost else "win")
-	var loser: String = {"You": "Your", "Enemy": "The enemy"}.get(who(1 - s.winner), "The %s" % Look.SIDE_NAME[1 - s.winner]) if not s.is_draw else ""
-	var text := "Nobody has won after %d turns." % GameState.DRAW_TURN if s.is_draw else "%s King died on turn %d." % [loser, s.turn_number]
-	if not s.is_draw and not _world.history.is_empty():
-		text += "\n" + _world.history[-1].text + "."
-	_open_dialog(_result, Look.GOLD if s.is_draw else Look.SIDE[s.winner], text, [
+	_open_dialog(_result, Look.GOLD if s.is_draw else Look.SIDE[s.winner], ending_text(), [
 		["Play again", _restart], ["Look at the board", close_dialog], ["Main menu", _to_menu]], _world.opened.map(func(f): return UnlockView.new(f)))
+
+## How the match ended.
+func ending_text() -> String:
+	var s := _world.state
+	if s.is_draw:
+		return "Nobody has won after %d turns." % GameState.DRAW_TURN
+	var loser: String = {"You": "Your", "Enemy": "The enemy"}.get(who(1 - s.winner), "The %s" % Look.SIDE_NAME[1 - s.winner])
+	var text := "%s King died on turn %d." % [loser, s.turn_number]
+	if not _world.history.is_empty():
+		var e: Dictionary = _world.history[-1]
+		text += "\n%s." % Chronicle.read([e.text], who(1 - e.side))[0]
+	return text
 
 func open_pause() -> void:
 	if _dialog != null or curtain_is_up():
@@ -619,6 +643,13 @@ func unit_text() -> String:
 
 func point_at_card(i: int) -> void:
 	_hand.point_at(i)
+
+## The meaning of the words on the lifted card, and where that stands.
+func card_words() -> String:
+	return _hand.words_shown()
+
+func card_words_rect() -> Rect2:
+	return _hand.words_rect()
 
 func card_top(i: int) -> float:
 	return _hand.top_of(i)

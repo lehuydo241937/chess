@@ -1,13 +1,13 @@
 {
 	"cards": {
 		"mend": {"name": "Mend", "type": "Spell", "cost": 1, "target": "ally_hurt", "faction": "", "text": "Heal a piece for 3 HP."},
-		"haste": {"name": "Haste", "type": "Spell", "cost": 2, "target": "ally_acted", "faction": "", "text": "A piece that has already moved can move or attack again."},
+		"haste": {"name": "Haste", "type": "Spell", "cost": 2, "target": "ally_acted", "faction": "", "text": "A piece that has already moved can move or attack again, for 1 more action."},
 		"aegis": {"name": "Aegis", "type": "Spell", "cost": 1, "target": "ally_body", "faction": "", "text": "Give a piece 2 shield until your next turn. Not the King."},
 		"insight": {"name": "Insight", "type": "Spell", "cost": 1, "target": "none", "faction": "", "text": "Draw 2 cards."},
 		"war_cry": {"name": "War Cry", "type": "Spell", "cost": 3, "target": "none", "faction": "", "text": "This turn all your attacks deal +1 damage."},
 		"recall": {"name": "Recall", "type": "Spell", "cost": 2, "target": "ally_recall", "faction": "", "text": "Move one of your pieces to the free square nearest your King."},
 		"rune_might": {"name": "Rune of Might", "type": "Rune", "cost": 2, "target": "ally_rune", "faction": "", "text": "+1 damage."},
-		"rune_ward": {"name": "Rune of Warding", "type": "Rune", "cost": 2, "target": "ally_rune", "faction": "", "text": "At the start of your turn: 1 shield."},
+		"rune_ward": {"name": "Rune of Warding", "type": "Rune", "cost": 2, "target": "ally_rune", "faction": "", "text": "At the start of each of your turns: 1 new shield."},
 
 		"iron_sword": {"name": "Great Sword", "type": "Item", "cost": 2, "target": "ally_item", "faction": "", "text": "+1 damage."},
 		"plate_armor": {"name": "Plate Armour", "type": "Item", "cost": 2, "target": "ally_item_body", "faction": "", "text": "+1 HP. Not for the King."},
@@ -19,17 +19,17 @@
 
 		"spike_trap": {"name": "Spike Trap", "type": "Trap", "cost": 1, "target": "ally_trap", "faction": "", "text": "When attacked: the attacker takes 2 damage first."},
 		"counter_sigil": {"name": "Counter Sigil", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "", "text": "When attacked: the attack does nothing."},
-		"royal_switch": {"name": "Royal Switch", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "", "text": "When your King within 2 squares is attacked: swap places with him and take the hit. Only for heroes on 1 square."},
+		"royal_switch": {"name": "Royal Switch", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "", "text": "When your King is attacked within 2 squares of this hero: it swaps places with him and takes the hit. Only for heroes on 1 square."},
 
 		"rite_supporter": {"name": "Supporter Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Supporter", "text": "Turn a piece into a helper with an ability for others. +1 mana each turn.", "texts": {"Iron Sovereignty": "Turn a piece into a healer. +1 mana each turn.", "Eldritch Pact": "Turn a piece into a building that spawns Hellings. It never moves again. +1 mana each turn.", "Dragon Soul": "Turn a piece into a priest: shields others and warms the egg. +1 mana each turn.", "Aether-Mech": "Turn a piece into a collector: makes mana from Scrap. +1 mana each turn."}},
-		"rite_archer": {"name": "Archer Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Archer", "text": "Turn a piece into a shooter. It attacks without moving.", "texts": {"Iron Sovereignty": "Turn a piece into a shooter. It attacks without moving, and its Railgun hits two enemies.", "Eldritch Pact": "Turn a piece into a Virus host that shoots. Weak, but whoever kills it is infected by 2.", "Dragon Soul": "Turn a piece into a shooter. It attacks without moving and burns whole lines.", "Aether-Mech": "Turn a piece into a shooter. It attacks without moving and fires missiles."}},
-		"rite_fighter": {"name": "Fighter Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Fighter", "text": "Turn a piece into a fighter with 2 damage.", "texts": {"Iron Sovereignty": "Turn a piece into a fighter: 2 damage, and it can strike twice.", "Eldritch Pact": "Turn a piece into a Virus host with 2 damage. Weak, but whoever kills it is infected by 2.", "Dragon Soul": "Turn a piece into a fighter: 2 damage, and it can hit all enemies around it.", "Aether-Mech": "Turn a piece into a fighter: 2 damage, and it flies at distant enemies."}},
+		"rite_archer": {"name": "Archer Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Archer", "text": "Turn a piece into a shooter. It attacks without moving.", "texts": {"Iron Sovereignty": "Turn a piece into a shooter. It attacks without moving. Its Railgun shoots two enemies in a line.", "Eldritch Pact": "Turn a piece into a Virus host that shoots. Weak, but whoever kills it is infected by 2.", "Dragon Soul": "Turn a piece into a shooter. It attacks without moving and burns whole lines.", "Aether-Mech": "Turn a piece into a shooter. It attacks without moving and fires missiles."}},
+		"rite_fighter": {"name": "Fighter Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Fighter", "text": "Turn a piece into a fighter with 2 damage.", "texts": {"Iron Sovereignty": "Turn a piece into a fighter: 2 damage, and it can pay 1 HP to strike again.", "Eldritch Pact": "Turn a piece into a Virus host with 2 damage. Weak, but whoever kills it is infected by 2.", "Dragon Soul": "Turn a piece into a fighter: 2 damage, and it can hit all enemies around it.", "Aether-Mech": "Turn a piece into a fighter: 2 damage, and it flies at distant enemies."}},
 		"rite_tanker": {"name": "Tanker Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Tanker", "text": "Turn a piece into a guard: 5 HP, takes hits for pieces next to it.", "texts": {"Iron Sovereignty": "Turn a piece into a guard: 5 HP, takes hits for pieces next to it.", "Eldritch Pact": "Turn a piece into a living wall: 5 HP, takes hits for pieces next to it. It never moves again.", "Dragon Soul": "Turn a piece into a guard: 5 HP, takes hits for pieces next to it.", "Aether-Mech": "Turn a piece into a guard: 5 HP, takes hits for pieces next to it, pulls enemies close."}},
 
 		"dimension": {"name": "Dimension Shift", "type": "Dimension", "cost": 3, "target": "section", "faction": "", "text": "Your half becomes the land of your faction. Play it again for a new board.", "texts": {"Iron Sovereignty": "Your half becomes Iron land: +1 research each turn. Play it again for a new board and +1 more.", "Eldritch Pact": "Your half infects enemies on it by 1 each turn. Play it again to grow Hellings, or for a new board.", "Dragon Soul": "Your half heals your pieces on it by 1 HP each turn. Play it again for a new board.", "Aether-Mech": "Your half gets 1 Scrap each turn. Play it again for a new board and 1 more."}},
 
 		"blueprints": {"name": "Blueprints", "type": "Spell", "cost": 1, "target": "none", "faction": "Iron Sovereignty", "text": "+3 research."},
-		"overdrive": {"name": "Overdrive Stim", "type": "Spell", "cost": 2, "target": "ally_hero_body", "faction": "Iron Sovereignty", "text": "A hero loses 1 HP. It can move or attack again, and its next attack deals +2."},
+		"overdrive": {"name": "Overdrive Stim", "type": "Spell", "cost": 2, "target": "ally_hero_body", "faction": "Iron Sovereignty", "text": "A hero loses 1 HP. It can move or attack again for 1 more action, and its next attack deals +2."},
 		"conscription": {"name": "Conscription", "type": "Spell", "cost": 3, "target": "home_empty", "faction": "Iron Sovereignty", "text": "Place a new Pawn on a free square in your half."},
 		"jump_jets": {"name": "Jump Jets", "type": "Item", "cost": 2, "target": "ally_item", "faction": "Iron Sovereignty", "text": "This piece can also jump like a Knight."},
 		"minefield": {"name": "Minefield", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "Iron Sovereignty", "text": "When attacked: the attacker and all enemies next to it take 2 damage first."},
@@ -41,10 +41,10 @@
 		"spore_sac": {"name": "Spore Sac", "type": "Trap", "cost": 1, "target": "ally_trap", "faction": "Eldritch Pact", "text": "When attacked: the attacker is infected by 2."},
 
 		"egg_wings": {"name": "Egg of Wings", "type": "Spell", "cost": 3, "target": "king_egg", "faction": "Dragon Soul", "text": "Your King becomes an egg and cannot move. After 6 turns the Elder Dragon hatches."},
-		"egg_eye": {"name": "Egg of the Eye", "type": "Spell", "cost": 3, "target": "king_egg", "faction": "Dragon Soul", "text": "Your King becomes an egg and cannot move. After 3 turns he hatches, and all your heroes get +1 HP and +1 damage."},
+		"egg_eye": {"name": "Egg of the Eye", "type": "Spell", "cost": 3, "target": "king_egg", "faction": "Dragon Soul", "text": "Your King becomes an egg and cannot move. After 3 turns he hatches: all your heroes get +1 HP, damage and ability power."},
 		"incubate": {"name": "Incubate", "type": "Spell", "cost": 1, "target": "none", "faction": "Dragon Soul", "text": "Draw a card. Your egg hatches 1 turn sooner."},
 		"wyrmfire": {"name": "Wyrmfire", "type": "Spell", "cost": 3, "target": "enemy_body", "faction": "Dragon Soul", "text": "Deal 2 damage to any enemy piece. Not the King."},
-		"dragonscale": {"name": "Dragonscale", "type": "Item", "cost": 2, "target": "ally_item_body", "faction": "Dragon Soul", "text": "At the start of your turn: 1 shield. Not for the King."},
+		"dragonscale": {"name": "Dragonscale", "type": "Item", "cost": 2, "target": "ally_item_body", "faction": "Dragon Soul", "text": "At the start of each of your turns: 1 new shield. Not for the King."},
 		"backdraft": {"name": "Backdraft", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "Dragon Soul", "text": "When attacked: all enemies next to this hero take 1 damage first."},
 
 		"scrap_drop": {"name": "Scrap Drop", "type": "Spell", "cost": 1, "target": "ally_scrap", "faction": "Aether-Mech", "text": "Drop 2 Scrap next to one of your pieces."},

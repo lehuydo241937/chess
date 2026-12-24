@@ -59,8 +59,8 @@ static func why_not(s: GameState, u: UnitState, id: String) -> String:
 	if s.players[u.side].ap < int(GameData.skills[id].ap):
 		return "No actions left" if s.players[u.side].ap < 1 else "Needs %d actions" % int(GameData.skills[id].ap)
 	if id in USES_MOVE and u.acted:
-		return "Has moved already"
-	if id == "stim" and u.hp < 2:
+		return "Its move is used"
+	if id == "stim" and u.hp < 2 and u.base != "King":
 		return "Needs 2 HP"
 	if id == "salvage" and s.players[u.side].mana >= GameState.MANA_CAP:
 		return "You cannot hold more than %d mana" % GameState.MANA_CAP
@@ -80,6 +80,8 @@ static func list(s: GameState, u: UnitState) -> Array:
 		var text: String = d.get("text_many", d.text) if n > 1 else d.text
 		if u.form == "megamech":
 			text = d.get("text_mech", text)
+		elif u.base == "King":
+			text = d.get("text_king", text)
 		out.append({"id": id, "name": d.name, "ap": int(d.ap), "every": every(u, id), "text": text.format({"p": n}), "why_not": why})
 	return out
 
@@ -220,8 +222,9 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 			for hit in _in_line(s, u, reach, to).filter(func(h): return not h[0].is_bare_king()).slice(0, 2):
 				s.hit(hit[0], n, "skill", u, hit[1])
 		"stim":
-			u.hp -= 1
-			s.ev({"e": "damage", "id": u.id, "n": 1, "at": u.pos})
+			if u.base != "King":  # he has only one
+				u.hp -= 1
+				s.ev({"e": "damage", "id": u.id, "n": 1, "at": u.pos})
 			u.next_bonus += n
 			u.acted = false
 		"fortify":
