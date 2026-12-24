@@ -310,8 +310,8 @@ func _section_name(key: String) -> String:
 func section_text(key: String) -> String:
 	var f := faction()
 	if _world.state.players[_world.viewer].sections.has(key):
-		return "It also spawns 1 Helling each turn."
-	var gain: String = {"Iron Sovereignty": "+1 research each turn.", "Eldritch Pact": "Infects enemies on it by 1 every 2nd turn.",
+		return "Spawns a Helling each turn, not only every 2nd."
+	var gain: String = {"Iron Sovereignty": "+1 research each turn.", "Eldritch Pact": "Every 2nd turn: infects enemies on it by 1 and spawns a Helling.",
 		"Dragon Soul": "Heals your pieces on it by 1 HP each turn.", "Aether-Mech": "1 Scrap on it each turn."}[f]
 	return gain if key == "home" else "64 more squares. " + gain
 
@@ -365,11 +365,11 @@ func _explain_land(delta: float) -> void:
 ## What land does, told to its owner or to the other side.
 static func land_text(env: String, mine: bool, level: int) -> String:
 	var text: String = {"Iron Sovereignty": "%s research each turn." % ("+1" if mine else "+1 enemy"),
-		"Eldritch Pact": "infects %s on it by 1 every 2nd turn." % ("enemies" if mine else "your pieces"),
+		"Eldritch Pact": "every 2nd turn it infects %s on it by 1 and spawns a Helling." % ("enemies" if mine else "your pieces"),
 		"Dragon Soul": "heals %s on it by 1 HP each turn." % ("your pieces" if mine else "enemies"),
 		"Aether-Mech": "1 Scrap on it each turn."}[env]
 	if env == "Eldritch Pact" and level > 1:
-		text = text.trim_suffix(".") + ", and spawns 1 Helling each turn."
+		text = "infects %s on it by 1 every 2nd turn, and spawns a Helling each turn." % ("enemies" if mine else "your pieces")
 	return "%s: %s" % [Look.land_name(env), text]
 
 func _process(_delta: float) -> void:

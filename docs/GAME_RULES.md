@@ -176,8 +176,28 @@ Dragon Soul, and playing Dragon unlocks Aether-Mech, each with both decks and it
 First one turns your half into your land. Later ones add an 8x8 board to the
 left, right or behind. Eldritch may instead upgrade land it already owns.
 Land effect **[mine]**: Iron +1 research a turn; Eldritch infects enemies on it
-on every even turn (level 2 also grows a Helling each turn); Dragon heals its pieces on it;
-Aether drops Scrap.
+and spawns a Helling on every even turn (level 2 spawns one each turn); Dragon heals its pieces
+on it; Aether drops Scrap.
 
 ## Winning
 Capture the enemy King. **[mine]** Turn 150 is a draw.
+
+## Balance of the decks
+**[mine]** The deck lists are tuned so that all eight decks win equally often when two computer
+players of level Normal play them. Measured on 2026-12-25 with 22400 matches (a draw is half a
+win, chance moves a deck by up to 1.3 points):
+
+| Deck | Easy | Normal | Hard |
+|---|---|---|---|
+| Technology Advancing | 54.6 % | 51.3 % | 47.2 % |
+| Stim Mania | 50.6 % | 50.2 % | 50.5 % |
+| Helling Spawner | 55.2 % | 49.1 % | 50.1 % |
+| The Virus | 56.0 % | 48.8 % | 46.0 % |
+| Wings and Claws | 50.0 % | 50.4 % | 47.4 % |
+| The Eye and the Dragon Fist | 51.9 % | 49.5 % | 53.7 % |
+| MegaMech Assembly | 44.4 % | 51.2 % | 52.3 % |
+| Scrap Evolution | 37.2 % | 49.5 % | 52.8 % |
+
+Easy and Hard were measured with fewer matches (up to 2.6 and 2.9 points). Single pairings still
+favor one side: The Virus wins 63 % against The Eye and 37 % against Scrap Evolution.
+Measure again with `tools/sim/balance.py` after a change to cards, abilities or heroes.

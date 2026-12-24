@@ -33,7 +33,7 @@ const TEXT := {
 			["Die", "Archers and Fighters are Virus hosts: weak on purpose. Whoever kills one is infected by 2, whoever hurt it before by 1. A dead host returns once, 2 turns later.", "Pawn", "Fighter"],
 			["Take over", "Infection adds up and never heals. A plain piece changes to your side at 3, a hero at 5.", "Queen", "Archer"],
 		],
-		"land": "Eldritch land infects every enemy on it by 1 every 2nd turn. Shape the same land again and it also spawns a Helling each turn.",
+		"land": "Every 2nd turn Eldritch land infects every enemy on it by 1 and spawns a Helling. Shape the same land again and it spawns one each turn.",
 		"tip": "Do not fear losses. A piece that dies near its killer costs your opponent more than you.",
 	},
 	"Dragon Soul": {

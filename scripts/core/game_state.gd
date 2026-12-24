@@ -17,7 +17,7 @@ const MANA_CAP := 12
 const HAND_LIMIT := 8
 const DRAW_TURN := 150
 const RESPAWN_TURNS := 2
-const LAND_INFECTS_EVERY := 2  ## turns
+const LAND_WAKES_EVERY := 2  ## turns: when Eldritch land infects and spawns
 const FLOCK_LIMIT := 6
 const PART_HP := 3
 const TIER_AT := [3, 7, 12]
@@ -1006,11 +1006,13 @@ func _land_effects() -> void:
 				if u.side == turn and _stands_on_land(u, turn):
 					mend(u, 1)
 		"Eldritch Pact":
-			for u in units.values():
-				if turn_number % LAND_INFECTS_EVERY == 0 and u.side != turn and _stands_on_land(u, turn):
-					infect(u, 1, turn)
+			var awake := turn_number % LAND_WAKES_EVERY == 0
+			if awake:
+				for u in units.values():
+					if u.side != turn and _stands_on_land(u, turn):
+						infect(u, 1, turn)
 			for key in p.sections:
-				if p.sections[key] >= 2:
+				if awake or p.sections[key] >= 2:
 					var c = random_free_cell(key)
 					if c != null:
 						spawn_helling(turn, c)
@@ -1021,9 +1023,9 @@ func _land_effects() -> void:
 					add_scrap(c, 1)
 
 ## The next turn on which Eldritch land of this side infects.
-func land_infects_on(side: int) -> int:
+func land_wakes_on(side: int) -> int:
 	var n := turn_number if turn < side else turn_number + 1
-	return ceili(n / float(LAND_INFECTS_EVERY)) * LAND_INFECTS_EVERY
+	return ceili(n / float(LAND_WAKES_EVERY)) * LAND_WAKES_EVERY
 
 func _stands_on_land(u: UnitState, side: int) -> bool:
 	for o in u.offsets:

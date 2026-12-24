@@ -51,6 +51,24 @@ godot --headless --path . -s tools/sim/match.gd -- 0 1 60 1
 
 The last one plays computer against computer for 60 seconds and prints one line per match.
 
+### Win rates of the decks
+
+```
+python tools/sim/balance.py --games 100
+python tools/sim/balance.py --games 100 --set skill.railgun.power=3 --set "deck.The Virus.infest=2"
+python tools/sim/balance.py check
+```
+
+`fast.cpp` is a copy of the rules and of the computer player that plays about 100 matches a
+second. It reads the numbers and the deck lists from the game, so you can try a change with
+`--set` before you make it. A changed **rule** has to be changed in `fast.cpp` too: `check`
+replays its matches in the real game and tells whether the two still agree. It needs a C++
+compiler once, by default `zig c++`; name another one in the variable `CXX`, and Godot in `GODOT`.
+
+Every deck plays every other one equally often from both sides, and a draw counts as half a
+win. With `--games 100` a deck plays 1400 matches, and chance alone still moves it by up to
+2.6 points, so do not tune by smaller differences.
+
 After a change to `scripts/view/models.gd` run `test_models` without `--headless` as well:
 the graphics card takes part in loading models, and only then would a freeze show.
 

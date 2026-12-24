@@ -369,7 +369,30 @@ func test_eldritch_land_infects_on_even_turns() -> void:
 	var t := s.add_hero(1, "Pawn", "Tanker", sq("d2"))
 	var seen: Array = []
 	for i in 4:
-		eq(s.land_infects_on(0), 2 if s.turn_number < 2 else 4 if s.turn_number < 4 else 6, "what is announced on turn %d" % s.turn_number)
+		eq(s.land_wakes_on(0), 2 if s.turn_number < 2 else 4 if s.turn_number < 4 else 6, "what is announced on turn %d" % s.turn_number)
 		pass_turns(s, 2)
 		seen.append([s.turn_number, t.infection])
 	eq(seen, [[2, 1], [3, 1], [4, 2], [5, 2]], "turn and infection")
+
+func test_eldritch_land_spawns_a_helling_every_2nd_turn_and_later_each_turn() -> void:
+	for level in [1, 2]:
+		var s := duel(ELD, IRON)
+		for c in s.section_cells(0, "home"):
+			s.tiles[c] = {"env": ELD, "owner": 0, "level": level}
+		s.players[0].sections = {"home": level}
+		var seen: Array = []
+		for i in 4:
+			pass_turns(s, 2)
+			seen.append([s.turn_number, s.units.values().filter(func(u): return u.form == "helling" and u.side == 0).size()])
+		eq(seen, [[2, 1], [3, 1], [4, 2], [5, 2]] if level == 1 else [[2, 1], [3, 2], [4, 3], [5, 4]], "turn and Hellings on land shaped %d times" % level)
+
+func test_a_rocket_dash_hits_for_1_and_for_2_once_evolved() -> void:
+	for evolved in [false, true]:
+		var s := duel(AET)
+		var h := s.add_hero(0, "Knight", "Fighter", sq("b4"))
+		if evolved:
+			s.evolve(h)
+		var t := s.add_hero(1, "Queen", "Tanker", sq("f4"))
+		var hp := t.hp
+		yes(use(s, h, "rocket_dash", sq("f4")), "dash")
+		eq(hp - t.hp, 2 if evolved else 1, "damage, evolved: %s" % evolved)

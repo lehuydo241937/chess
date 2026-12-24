@@ -26,7 +26,7 @@
 		"rite_fighter": {"name": "Fighter Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Fighter", "text": "Turn a piece into a fighter with 2 damage.", "texts": {"Iron Sovereignty": "Turn a piece into a fighter: 2 damage, and it can pay 1 HP to strike again.", "Eldritch Pact": "Turn a piece into a Virus host with 2 damage. Weak, but whoever kills it is infected by 2.", "Dragon Soul": "Turn a piece into a fighter: 2 damage, and it can hit all enemies around it.", "Aether-Mech": "Turn a piece into a fighter: 2 damage, and it flies at distant enemies."}},
 		"rite_tanker": {"name": "Tanker Rite", "type": "Transformation", "cost": -1, "target": "ally_rite", "faction": "", "role": "Tanker", "text": "Turn a piece into a guard: 5 HP, takes hits for pieces next to it.", "texts": {"Iron Sovereignty": "Turn a piece into a guard: 5 HP, takes hits for pieces next to it.", "Eldritch Pact": "Turn a piece into a living wall: 5 HP, takes hits for pieces next to it. It never moves again.", "Dragon Soul": "Turn a piece into a guard: 5 HP, takes hits for pieces next to it.", "Aether-Mech": "Turn a piece into a guard: 5 HP, takes hits for pieces next to it, pulls enemies close."}},
 
-		"dimension": {"name": "Dimension Shift", "type": "Dimension", "cost": 3, "target": "section", "faction": "", "text": "Your half becomes the land of your faction. Play it again for a new board.", "texts": {"Iron Sovereignty": "Your half becomes Iron land: +1 research each turn. Play it again for a new board and +1 more.", "Eldritch Pact": "Your half infects enemies on it by 1 every 2nd turn. Play it again to grow Hellings, or for a new board.", "Dragon Soul": "Your half heals your pieces on it by 1 HP each turn. Play it again for a new board.", "Aether-Mech": "Your half gets 1 Scrap each turn. Play it again for a new board and 1 more."}},
+		"dimension": {"name": "Dimension Shift", "type": "Dimension", "cost": 3, "target": "section", "faction": "", "text": "Your half becomes the land of your faction. Play it again for a new board.", "texts": {"Iron Sovereignty": "Your half becomes Iron land: +1 research each turn. Play it again for a new board and +1 more.", "Eldritch Pact": "Every 2nd turn your half infects enemies on it by 1 and spawns a Helling. Play it again to spawn one each turn, or for a new board.", "Dragon Soul": "Your half heals your pieces on it by 1 HP each turn. Play it again for a new board.", "Aether-Mech": "Your half gets 1 Scrap each turn. Play it again for a new board and 1 more."}},
 
 		"blueprints": {"name": "Blueprints", "type": "Spell", "cost": 1, "target": "none", "faction": "Iron Sovereignty", "text": "+3 research."},
 		"overdrive": {"name": "Overdrive Stim", "type": "Spell", "cost": 2, "target": "ally_hero_body", "faction": "Iron Sovereignty", "text": "A hero loses 1 HP. It can move or attack again for 1 more action, and its next attack deals +2."},
@@ -59,24 +59,24 @@
 			"Technology Advancing": {
 				"hero": "iron_bishop_archer",
 				"text": "Slow and strong. Bishop heroes research, and all your heroes get better.",
-				"cards": {"rite_supporter": 3, "rite_archer": 3, "rite_fighter": 2, "rite_tanker": 3, "blueprints": 3, "dimension": 1, "insight": 2, "aegis": 1, "mend": 1, "plate_armor": 1, "longscope": 1, "minefield": 1, "royal_switch": 1, "counter_sigil": 1, "conscription": 1}
+				"cards": {"rite_supporter": 1, "rite_archer": 5, "rite_fighter": 3, "rite_tanker": 2, "blueprints": 3, "dimension": 1, "insight": 2, "aegis": 1, "mend": 1, "longscope": 1, "minefield": 1, "royal_switch": 1, "counter_sigil": 1, "plate_armor": 1, "conscription": 1}
 			},
 			"Stim Mania": {
 				"hero": "iron_queen_fighter",
 				"text": "Fast and risky. Load one Fighter with items and strike early.",
-				"cards": {"rite_supporter": 1, "rite_archer": 2, "rite_fighter": 5, "rite_tanker": 2, "overdrive": 3, "iron_sword": 2, "jump_jets": 2, "vampire_fang": 1, "rune_might": 1, "war_cry": 1, "haste": 1, "mend": 1, "conscription": 1, "spike_trap": 1, "dimension": 1}
+				"cards": {"rite_supporter": 1, "rite_archer": 3, "rite_fighter": 5, "rite_tanker": 1, "overdrive": 3, "iron_sword": 2, "jump_jets": 2, "rune_might": 1, "war_cry": 1, "haste": 1, "mend": 1, "conscription": 1, "spike_trap": 1, "dimension": 1, "plate_armor": 1}
 			}
 		},
 		"Eldritch Pact": {
 			"Helling Spawner": {
 				"hero": "eldritch_queen_supporter",
 				"text": "Flood the board. Buildings spawn Hellings, Hellings join into flocks.",
-				"cards": {"rite_supporter": 5, "rite_archer": 1, "rite_fighter": 1, "rite_tanker": 3, "brood_surge": 3, "dimension": 3, "war_cry": 2, "aegis": 1, "insight": 2, "spore_sac": 1, "royal_switch": 1, "infest": 2}
+				"cards": {"rite_supporter": 3, "rite_archer": 3, "rite_fighter": 3, "rite_tanker": 1, "brood_surge": 3, "dimension": 3, "aegis": 1, "insight": 2, "spore_sac": 1, "royal_switch": 1, "infest": 2, "recall": 1, "counter_sigil": 1}
 			},
 			"The Virus": {
 				"hero": "eldritch_bishop_fighter",
 				"text": "Send weak heroes to die. They infect whoever kills them, and enough infection brings a piece to your side.",
-				"cards": {"rite_supporter": 1, "rite_archer": 4, "rite_fighter": 4, "rite_tanker": 1, "infest": 3, "dark_rebirth": 1, "parasite_crown": 2, "spore_sac": 2, "dimension": 3, "winged_boots": 1, "insight": 2, "haste": 1}
+				"cards": {"rite_supporter": 1, "rite_archer": 4, "rite_fighter": 3, "rite_tanker": 2, "infest": 3, "dark_rebirth": 1, "parasite_crown": 2, "spore_sac": 2, "dimension": 3, "winged_boots": 1, "insight": 2, "haste": 1}
 			}
 		},
 		"Dragon Soul": {
@@ -88,19 +88,19 @@
 			"The Eye and the Dragon Fist": {
 				"hero": "dragoneye",
 				"text": "An egg of only 4 turns. When it hatches, all your heroes become dragons.",
-				"cards": {"rite_supporter": 2, "rite_archer": 3, "rite_fighter": 3, "rite_tanker": 2, "egg_eye": 2, "incubate": 2, "wyrmfire": 2, "dragonscale": 1, "backdraft": 1, "royal_switch": 1, "iron_sword": 1, "dimension": 1, "insight": 2, "war_cry": 1, "haste": 1}
+				"cards": {"rite_supporter": 3, "rite_archer": 2, "rite_fighter": 3, "rite_tanker": 2, "egg_eye": 2, "incubate": 2, "wyrmfire": 2, "dragonscale": 1, "backdraft": 1, "royal_switch": 1, "iron_sword": 1, "dimension": 1, "insight": 2, "war_cry": 1, "haste": 1}
 			}
 		},
 		"Aether-Mech": {
 			"MegaMech Assembly": {
 				"hero": "megamech",
 				"text": "Make heroes of 3 different classes. Then the King climbs into them.",
-				"cards": {"rite_supporter": 3, "rite_archer": 3, "rite_fighter": 3, "rite_tanker": 3, "rebuild": 2, "emp": 2, "spike_trap": 1, "counter_sigil": 1, "scrap_drop": 1, "dimension": 1, "insight": 2, "aegis": 1, "recall": 1}
+				"cards": {"rite_supporter": 3, "rite_archer": 3, "rite_fighter": 3, "rite_tanker": 3, "rebuild": 2, "emp": 1, "spike_trap": 2, "scrap_drop": 1, "dimension": 1, "insight": 2, "aegis": 1, "mend": 2}
 			},
 			"Scrap Evolution": {
 				"hero": "aether_queen_fighter",
 				"text": "Trade pieces, collect their Scrap and evolve a few heroes.",
-				"cards": {"rite_supporter": 2, "rite_archer": 2, "rite_fighter": 4, "rite_tanker": 2, "scrap_drop": 3, "scrap_magnet": 2, "overclock": 1, "rebuild": 2, "iron_sword": 1, "vampire_fang": 1, "dimension": 1, "emp": 1, "insight": 1, "haste": 1}
+				"cards": {"rite_supporter": 2, "rite_archer": 4, "rite_fighter": 3, "rite_tanker": 1, "scrap_drop": 3, "scrap_magnet": 1, "aegis": 1, "overclock": 1, "rebuild": 2, "iron_sword": 1, "vampire_fang": 1, "dimension": 1, "emp": 1, "insight": 1, "haste": 1}
 			}
 		}
 	}

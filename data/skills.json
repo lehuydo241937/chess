@@ -21,7 +21,7 @@
 
 	"salvage": {"name": "Salvage", "ap": 1, "cooldown": 1, "target": "self_near_scrap", "range": 3, "power": 3, "text": "Turn Scrap within 3 squares into mana: 1 each, up to {p}."},
 	"missiles": {"name": "Missile Pod", "ap": 2, "cooldown": 2, "target": "self_near_enemy", "range": 4, "power": 3, "text": "1 damage to each of the {p} nearest enemies within 4 squares."},
-	"rocket_dash": {"name": "Rocket Dash", "ap": 1, "cooldown": 2, "target": "enemy_line_clear", "range": 4, "power": 2, "text": "Fly in a free line to an enemy within 4 squares: {p} damage.", "text_mech": "{p} damage to an enemy in a free line of 4 squares."},
+	"rocket_dash": {"name": "Rocket Dash", "ap": 1, "cooldown": 2, "target": "enemy_line_clear", "range": 4, "power": 1, "text": "Fly in a free line to an enemy within 4 squares: {p} damage.", "text_mech": "{p} damage to an enemy in a free line of 4 squares."},
 	"magnet": {"name": "Magnet", "ap": 1, "cooldown": 2, "target": "enemy_line_clear", "range": 4, "power": 1, "text": "Pull an enemy in a free line of 4 squares next to it. {p} shield for itself. Not a King, building or large piece."},
 	"assemble": {"name": "Assemble MegaMech", "ap": 2, "cooldown": 1, "target": "self", "range": 0, "power": 0, "text": "The King climbs into one hero of each class, from anywhere on the board, and becomes the MegaMech. Needs 3 classes."},
 	"reconnect": {"name": "Reconnect Part", "ap": 1, "cooldown": 1, "target": "ally_part", "range": 2, "power": 0, "text": "A hero within 2 squares becomes the missing part of its class."}

@@ -180,7 +180,7 @@ func test_land_explains_itself() -> void:
 	set_up(w, s)
 	w.point_at_square(sq("b6"))
 	w.ui._process(2.0)
-	eq(w.ui.hint_text(), "Eldritch land: infects your pieces on it by 1 every 2nd turn.", "when the mouse rests on it")
+	eq(w.ui.hint_text(), "Eldritch land: every 2nd turn it infects your pieces on it by 1 and spawns a Helling.", "when the mouse rests on it")
 	w.point_at_square(sq("b2"))
 	w.ui._process(2.0)
 	eq(w.ui.hint_text(), "", "nothing to say about the bare board")
