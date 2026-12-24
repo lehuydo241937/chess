@@ -78,18 +78,43 @@ func test_every_picture_and_model_the_game_asks_for_exists() -> void:
 			missing.append("sound " + n)
 	eq(missing, [] as Array[String], "nothing missing")
 
-func test_big_heroes_have_room_in_the_menu_scene() -> void:
+func test_the_title_stands_before_a_drawn_cover() -> void:
 	var m := open_menu()
-	var taken := {}
-	var big := 0
-	for p: ChessPiece in m.get_node("Pieces").get_children():
-		var u: UnitState = p.info
-		eq(u.offsets.size(), GameData.shape(u.faction, u.base, u.role, u.side).size(), u.title() + " has its full size")
-		big += int(u.offsets.size() > 1)
-		for o in u.offsets:
-			var c := Board.cell_at(p.global_transform * (Board.world(o) - Board.world(Vector2i.ZERO)))
-			no(taken.has(c), "%s and %s share %s" % [u.title(), taken.get(c, ""), c])
-			yes(c.x >= 0 and c.x < 8 and c.y >= 0 and c.y < 8, "%s stands on the board at %s" % [u.title(), c])
-			taken[c] = u.title()
-	eq(big, 9, "every faction shows some")
+	eq(m.cover().shown(), "war", "all four factions first")
+	eq(m.find_children("*", "Node3D", true, false).size(), 0, "nothing three-dimensional is loaded for it")
+	var seen := [m.cover().shown()]
+	for i in Cover.TITLE.size() - 1:
+		m.cover().pass_time(Cover.HOLD + 0.1)
+		seen.append(m.cover().shown())
+	eq(seen, Cover.TITLE, "one after the other")
+	m.cover().pass_time(Cover.HOLD + 0.1)
+	eq(m.cover().shown(), "war", "and again from the start")
+	close(m)
+
+func test_the_setup_shows_the_cover_of_the_chosen_faction() -> void:
+	Session.computer = [false, true]
+	var m := open_menu()
+	m.open_setup()
+	for f in GameData.FACTIONS:
+		m.choose(0, f, "")
+		eq(m.cover().shown(), Cover.OF[f], f)
+		m.cover().pass_time(Cover.HOLD * 3)
+		eq(m.cover().shown(), Cover.OF[f], "and it stays")
+	m.open_title()
+	m.cover().pass_time(Cover.HOLD + 0.1)
+	yes(m.cover().shown() in Cover.TITLE, "the title goes on")
+	close(m)
+
+func test_every_cover_fills_a_large_screen() -> void:
+	for n in Cover.TITLE + Cover.OF.values():
+		var t: Texture2D = load(Cover.path(n))
+		yes(t != null and t.get_width() >= 2560 and absf(t.get_size().aspect() - 16.0 / 9.0) < 0.01, "%s: %s" % [n, t.get_size() if t != null else "missing"])
+
+func test_the_name_on_the_title_is_drawn_too() -> void:
+	var m := open_menu()
+	var drawn := m.find_children("*", "TextureRect", true, false).filter(func(t): return t.texture != null and t.texture.resource_path == MainMenu.LOGO)
+	eq(drawn.size(), 1, "the drawn name")
+	if drawn.size() == 1:
+		var room: Vector2 = drawn[0].get_combined_minimum_size()
+		yes(room.x > 500.0 and absf(room.aspect() - drawn[0].texture.get_size().aspect()) < 0.02, "in its own shape: %s" % room)
 	close(m)

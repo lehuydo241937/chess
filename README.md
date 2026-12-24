@@ -19,6 +19,8 @@ computer. Made with Godot 4.6.
 | Transformation scenes | `scripts/view/entrance.gd` (who does what when), `scripts/view/stage_props.gd` (dragon, tentacles), `scr/shader/transform.gdshader` (new model), `scr/shader/old_piece.gdshader` (old piece) |
 | Menus and HUD | `scripts/menu.gd`, `scripts/ui.gd`, `scripts/ui/` |
 | Look of each faction on the screen | `scripts/ui/dress.gd` (colours, frames, buttons), pictures in `scr/ui/skin/` |
+| Tag of a player and their deck | `scripts/view/standing.gd` (what the signs say), `scripts/ui/side_plate.gd`, `scripts/ui/deck_view.gd` |
+| Covers behind the menu | `scripts/ui/cover.gd`, pictures in `scr/ui/cover/`; large versions in `art/cover/` |
 | Timeline and time left | `scripts/ui/timeline.gd`; what is in it: `scripts/view/chronicle.gd` |
 | Piece panel and its maps | `scripts/view/dossier.gd` (the text), `scripts/core/reach.gd` (the squares), `scripts/ui/piece_panel.gd`, `scripts/ui/area_map.gd` |
 | Stories and tips in the compendium | `scripts/ui/compendium.gd` |
@@ -89,5 +91,26 @@ blender --background --factory-startup --python tools/blender/interface.py -- --
 The scenes move a model part by part, so every part has to know what it is (`KINDS` in
 `kit.py`): build armour inside `with k.kind("torso")`, a weapon inside `k.kind("weapon")` and
 so on. `Entrance.TIMES` says when each kind arrives.
+
+## Rebuilding a cover
+
+The covers in `art/cover/` are drawn in two steps. Blender poses the models and writes down
+where light and shadow fall; `ink.py` lays that in with a dry brush in a few flat colours on
+paper. It never uses the look of the models in the game. The names are `war`, `iron`,
+`eldritch`, `dragon`, `aether` and `pawn`, and the same with `_tall` for the upright ones that
+carry the name of the game. Needs Python with torch, numpy and Pillow.
+
+```
+blender --background --factory-startup --python tools/cover/render.py -- build iron/king_fighter iron/pawn_fighter
+blender --background --factory-startup --python tools/cover/render.py -- shot iron cast
+python tools/cover/ink.py iron
+python tools/cover/into_game.py
+```
+
+`build` sculpts the models once, which takes some minutes each, and keeps them in
+`build/cover`; `shots.py` tells which ones a shot needs, next to poses and cameras. `cast`
+are the figures for the lettering and for `pawn`. Colours and backgrounds are in
+`pictures.py`. Try things out with `--draft`. `splash`, `logo` and `icon` are drawn by
+`ink.py` as well.
 
 Fonts: Cinzel and Alegreya Sans, both under the SIL Open Font License (`scr/ui/fonts/`).

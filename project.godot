@@ -13,7 +13,11 @@ config_version=5
 config/name="ChessWar"
 run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
-config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.86, 0.82, 0.71, 1)
+boot_splash/stretch_mode=4
+boot_splash/minimum_display_time=900
+boot_splash/image="res://scr/ui/cover/splash.png"
+config/icon="res://scr/ui/cover/icon.png"
 
 [autoload]
 

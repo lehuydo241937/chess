@@ -1,12 +1,16 @@
-## Title screen and match setup, in front of a slowly turning battlefield.
+## Title screen and match setup, in front of the drawn covers.
 class_name MainMenu
-extends Node3D
+extends Control
 
 const LEVEL_TEXT := ["Makes mistakes. Good for a first match.", "Plays sensibly and protects its King.", "Looks further ahead and takes longer to think."]
+
+## The name of the game, drawn by tools/cover like the covers.
+const LOGO := "res://scr/ui/cover/logo.png"
 
 ## What can be chosen as the time for one turn, in seconds.
 const TIMES := [0, 60, 120, 180]
 
+var _cover := Cover.new()
 var _root := Control.new()
 var _page: Control
 var _against_computer := true
@@ -16,56 +20,21 @@ var _style: Array = Session.styles.duplicate()
 var _level := 1
 var _time := 120
 
-@onready var _pivot: Node3D = $CameraPivot
-
 func _ready() -> void:
 	_level = Session.level
 	_time = Session.turn_time
 	_against_computer = Session.computer.has(true)
 	_human = 1 if Session.computer[0] and not Session.computer[1] else 0
-	_build_scene()
-	var layer := CanvasLayer.new()
-	add_child(layer)
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_cover)
 	_root.theme = Dress.theme(Dress.NONE)
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(_root)
+	add_child(_root)
 	open_title()
 
-func _process(delta: float) -> void:
-	_pivot.rotation.y += delta * 0.05
-
-## A small battle with all four factions, each on its own land.
-func _build_scene() -> void:
-	var board: Board = $Board
-	var s := GameState.blank([Look.FACTIONS.keys()[0], Look.FACTIONS.keys()[1]])
-	for c in s.tiles:
-		var quarter: int = (1 if c.x > 3 else 0) + (2 if c.y > 3 else 0)
-		s.tiles[c] = {"env": GameData.FACTIONS[quarter], "level": 1, "owner": 0 if c.y < 4 else 1}
-	board.sync(s)
-	var cast := [
-		[0, "King", "Fighter", Vector2i(1, 1)], [0, "Rook", "Fighter", Vector2i(3, 0)], [0, "Knight", "Tanker", Vector2i(0, 2)], [0, "Bishop", "Supporter", Vector2i(2, 2)],
-		[1, "Queen", "Supporter", Vector2i(7, 0)], [1, "Knight", "Fighter", Vector2i(5, 2)], [1, "Rook", "Tanker", Vector2i(7, 2)], [1, "Bishop", "Archer", Vector2i(4, 1)],
-		[2, "King", "Tanker", Vector2i(1, 5)], [2, "Queen", "Archer", Vector2i(2, 5)], [2, "Rook", "Tanker", Vector2i(0, 7)], [2, "Bishop", "Supporter", Vector2i(2, 7)],
-		[3, "Queen", "Archer", Vector2i(6, 6)], [3, "Rook", "Fighter", Vector2i(4, 7)], [3, "Knight", "Fighter", Vector2i(7, 5)], [3, "King", "Fighter", Vector2i(5, 5)],
-	]
-	for c in cast:
-		var u := UnitState.new()
-		u.form = "hero"
-		u.faction = GameData.FACTIONS[c[0]]
-		u.base = c[1]
-		u.role = c[2]
-		u.side = 0 if c[0] in [0, 3] else 1
-		u.offsets = GameData.shape(u.faction, u.base, u.role, u.side)
-		var p := ChessPiece.new()
-		$Pieces.add_child(p)
-		p.show_unit(u)
-		p.place(c[3])
-		# Everyone looks outwards; big ones stay square with the board.
-		var out: Vector3 = p.position - Vector3(8, 2, 8)
-		if u.offsets.size() > 1:
-			out.x = 0
-		p.rotation.y = atan2(out.x, out.z) + (0.0 if u.side == 0 else PI)
+func cover() -> Cover:
+	return _cover
 
 # --- Pages ---------------------------------------------------------------
 
@@ -77,33 +46,40 @@ func _show_page(p: Control) -> void:
 	_root.add_child(p)
 
 func open_title() -> void:
+	_cover.take_turns()
 	var page := Control.new()
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var shade := TextureRect.new()
 	var g := GradientTexture2D.new()
 	g.gradient = Gradient.new()
-	g.gradient.colors = PackedColorArray([Color(0.03, 0.04, 0.09, 0.88), Color(0.03, 0.04, 0.09, 0.0)])
+	g.gradient.colors = PackedColorArray([Color(0.03, 0.04, 0.09, 0.6), Color(0.03, 0.04, 0.09, 0.0)])
 	g.fill_to = Vector2(1, 0)
 	shade.texture = g
 	shade.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	shade.offset_right = 1050
+	shade.offset_right = 860
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(shade)
 	var col := VBoxContainer.new()
 	col.set_anchors_preset(Control.PRESET_CENTER_LEFT)
 	col.offset_left = 120
-	col.offset_top = -330
+	col.offset_top = -410
 	col.add_theme_constant_override("separation", 16)
 	page.add_child(col)
-	var title := Look.label("Chess War", 112, Look.IVORY, true)
+	var title := TextureRect.new()
+	title.texture = load(LOGO)
+	title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	title.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	title.custom_minimum_size = Vector2(580, 321)
+	title.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(title)
-	col.add_child(Look.label("Four factions. One King each.", 30, Look.MUTED))
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 26)
+	gap.custom_minimum_size = Vector2(0, 14)
 	col.add_child(gap)
 	for item in [["Play", open_setup], ["Compendium", open_compendium], ["How to play", _open_panel.bind("help")], ["Settings", _open_panel.bind("settings")], ["Quit", _quit]]:
-		var b := Look.button(item[0], item[1], 30, 420)
+		var b := Look.button(item[0], item[1], 30, 360)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		col.add_child(b)
 	_show_page(page)
@@ -174,6 +150,7 @@ func _start() -> void:
 	get_tree().change_scene_to_file("res://scenes/world.tscn")
 
 func _draw_setup() -> void:
+	_cover.hold(Cover.OF[_faction[_human if _against_computer else 0]])
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", Dress.frame(Dress.NONE, 0.40, 36.0))
 	var col := VBoxContainer.new()
