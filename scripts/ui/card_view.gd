@@ -5,6 +5,8 @@ extends Control
 const SIZE := Vector2(240, 344)
 ## The opening for the picture in the frame.
 const WINDOW := Rect2(13, 13, 214, 154)
+## Height of the pieces with their prices on a rite.
+const PRICE_ROW := 36.0
 
 var card := ""
 var faction := ""
@@ -44,6 +46,7 @@ func _init(card_id := "", card_faction := "", face_down := false) -> void:
 	_glow()
 	if not face_down:
 		_fill_front()
+		tooltip_text = Glossary.tip(GameData.card_text(card, faction))
 	else:
 		_cover = _sheet("back")
 
@@ -111,17 +114,18 @@ func _fill_front() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_face.add_child(title)
-	var text := Look.paragraph(d.text, 20, Color("f0e9db"))
-	if d.type == "Transformation":
-		text.text = d.text + "\nPawn 2, Knight or Bishop 3, Rook 4, Queen 5, King 8."
-		text.add_theme_font_size_override("font_size", 17)
-	elif d.text.length() > 92:
-		text.add_theme_font_size_override("font_size", 18)
+	var words := GameData.card_text(card, faction)
+	var rite: bool = d.type == "Transformation"
+	var text := Look.paragraph(words, 20, Color("f0e9db"))
+	if rite or words.length() > 92:
+		text.add_theme_font_size_override("font_size", 16 if rite and words.length() > 88 else (17 if rite or words.length() > 105 else 18))
 	text.position = Vector2(20, 222)
-	text.size = Vector2(200, 107)
+	text.size = Vector2(200, 107 - (PRICE_ROW if rite else 0.0))
+	if rite:
+		_face.add_child(_price_row())
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	text.add_theme_constant_override("line_spacing", 1 if d.text.length() <= 92 and d.type != "Transformation" else -1)
+	text.add_theme_constant_override("line_spacing", 1 if words.length() <= 92 and not rite else -3)
 	_face.add_child(text)
 	var wide: float = {"Eldritch Pact": 78.0, "Dragon Soul": 78.0, "Aether-Mech": 74.0}.get(faction, 66.0)
 	var gem := Look.picture(Dress.path(faction, "mana"), wide)
@@ -141,6 +145,39 @@ func _fill_front() -> void:
 	_shade.add_theme_stylebox_override("panel", Look.box(Color(0.03, 0.04, 0.08, 0.55), Color.TRANSPARENT, 0, 8, 0))
 	_shade.visible = false
 	_face.add_child(_shade)
+
+## What a rite costs for each piece: name -> mana.
+func prices() -> Dictionary:
+	var out := {}
+	for base in ["Pawn", "Knight", "Bishop", "Rook", "Queen", "King"]:
+		var u := UnitState.new()
+		u.base = base
+		out[base] = CardRules.cost(card, u)
+	return out
+
+func _price_row() -> Control:
+	var row := HBoxContainer.new()
+	row.position = Vector2(17, 222 + 107 - PRICE_ROW)
+	row.size = Vector2(206, PRICE_ROW)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 0)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var list := prices()
+	for base in list:
+		var pair := Control.new()
+		pair.custom_minimum_size = Vector2(34, PRICE_ROW)
+		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var art := Look.picture("res://scr/ui/portraits/normal_%s.png" % base.to_lower(), 32)
+		art.position = Vector2(-3, 1)
+		art.size = Vector2(32, 32)
+		pair.add_child(art)
+		var n := Look.label(str(list[base]), 18, Look.IVORY, true)
+		n.position = Vector2(19, 13)
+		n.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.06, 0.95))
+		n.add_theme_constant_override("outline_size", 7)
+		pair.add_child(n)
+		row.add_child(pair)
+	return row
 
 ## Comes face down and turns over.
 func turn_over() -> void:

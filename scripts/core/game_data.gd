@@ -50,8 +50,16 @@ static func size_text(offsets: Array) -> String:
 		box = box.merge(Rect2i(o, Vector2i.ONE))
 	return "%dx%d" % [box.size.x, box.size.y]
 
+## The size as players read it. How the squares lie is shown on the board and the small maps.
+static func squares_text(offsets: Array) -> String:
+	return "%d squares" % offsets.size() if offsets.size() > 1 else ""
+
 static func hero(faction: String, base: String, role: String) -> Dictionary:
 	return pieces[faction][base][role]
+
+## What a card says. Rites and land say what they do for this faction.
+static func card_text(card: String, faction: String) -> String:
+	return cards[card].get("texts", {}).get(faction, cards[card].text)
 
 static func styles(faction: String) -> Array:
 	return decks[faction].keys()

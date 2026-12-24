@@ -76,8 +76,8 @@ func test_aether_shows_which_crew_is_ready_for_the_megamech() -> void:
 func test_every_standing_can_be_read_in_words_too() -> void:
 	for f in GameData.FACTIONS:
 		var d: Dictionary = Standing.of(duel(f, IRON), 0)
-		yes(d.tip.length() > 30, "%s: %s" % [f, d.tip])
 		for i in d.items:
+			yes(i.tip.length() > 20, "%s: %s" % [f, i.tip])
 			if i.has("art"):
 				yes(ResourceLoader.exists(i.art), i.art)
 

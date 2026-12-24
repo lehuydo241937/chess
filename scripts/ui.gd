@@ -15,6 +15,7 @@ var overlay := Overlay.new()
 var title_card := TitleCard.new()
 var timeline := Timeline.new()
 var panel := PiecePanel.new()
+var coach := Coach.new()
 
 var _world: MatchMonitor
 var _root := Control.new()
@@ -41,6 +42,7 @@ var _curtain_sign: TextureRect
 var _dialog: Control
 var _deck_view: DeckView
 var _result := ""
+var _choices := {}  ## text on a button of the open window -> what it does
 
 func setup(world: MatchMonitor) -> void:
 	_world = world
@@ -145,7 +147,7 @@ func _build_hand() -> void:
 func _build_sections() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
-	var title := Look.label("Which land?", 26, Look.IVORY, true)
+	var title := Look.label("Choose your land", 26, Look.IVORY, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 	_section_row.add_theme_constant_override("separation", 12)
@@ -160,7 +162,8 @@ func _build_sections() -> void:
 func _build_messages() -> void:
 	_toast_box.add_child(_toast)
 	_toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_put(_toast_box, Control.PRESET_CENTER_BOTTOM, Rect2(0, -372, 0, 0))
+	_put(_toast_box, Control.PRESET_CENTER_BOTTOM, Rect2(0, -CardView.SIZE.y - 32, 0, 0))
+	_toast_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_toast_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_toast_box.modulate.a = 0.0
 	_announce.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -173,6 +176,7 @@ func _build_messages() -> void:
 	_root.add_child(_hint)
 	_put(_show_spot, Control.PRESET_CENTER_LEFT, Rect2(60, -230, 240, 344))
 	_show_spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_put(coach, Control.PRESET_BOTTOM_LEFT, Rect2(EDGE, -EDGE - 158, Coach.WIDE, 0))
 
 func _build_curtain() -> void:
 	_curtain.color = Color(0.045, 0.055, 0.10, 1.0)
@@ -187,7 +191,7 @@ func _build_curtain() -> void:
 	col.add_child(_curtain_sign)
 	_curtain_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_curtain_title)
-	var note := Look.label("The cards stay hidden until you are ready.", 26, Look.MUTED)
+	var note := Look.label("Your cards stay hidden until you click.", 26, Look.MUTED)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(note)
 	var go := Look.button("Show my hand", close_curtain, 30, 300)
@@ -197,13 +201,19 @@ func _build_curtain() -> void:
 
 # --- Refreshing ----------------------------------------------------------
 
+## What a side is called: "You" and "Enemy" against the computer, else by its colour.
+func who(side: int) -> String:
+	if _world.is_computer(0) == _world.is_computer(1):
+		return Look.SIDE_NAME[side]
+	return "Enemy" if _world.is_computer(side) else "You"
+
 func refresh() -> void:
 	var s := _world.state
 	if s == null:
 		return
 	_dress()
 	for plate in _plates:
-		plate.refresh(s, _world.is_computer(plate.side))
+		plate.refresh(s, _world.is_computer(plate.side), plate.side == _world.viewer)
 		_decks[plate.side].show_deck(s.players[plate.side].faction, s.players[plate.side].deck.size(), s.players[plate.side].hand.size())
 	var side := s.turn
 	var over := s.winner != -1 or s.is_draw
@@ -212,8 +222,11 @@ func refresh() -> void:
 	_hand.dim(_world.viewer != side and not over)
 	timeline.show_turn(s.turn_number, side, s.players[side].faction, _world.is_computer(side), over)
 	timeline.show_time(_world.time_left(), maxf(0.0, _world.time_left()) * Session.turn_time)
+	timeline.reader = _world.viewer
+	timeline.names = [who(0), who(1)]
 	timeline.show_moves(_world.history.map(func(e): return Chronicle.seen_by(e, _world.viewer)), not Session.instant)
-	_warning.text = "Your King can be taken next turn!" if not over and not _world.is_computer(side) and not _world.busy and s.king_threatened(side) else ""
+	_warning.text = threat_text(_world.threats())
+	coach.refresh(faction(), s.turn_number, Session.known, not _world.is_computer(_world.viewer) and not over and not curtain_is_up())
 	_warning_box.visible = _warning.text != ""
 	_refresh_hand()
 	_refresh_sections()
@@ -223,6 +236,11 @@ func refresh() -> void:
 	var idle: bool = mine and s.players[side].ap == 0
 	_end.add_theme_stylebox_override("normal", Dress.button(_skin, Color(1.5, 1.35, 1.05) if idle else Color.WHITE, 0.45))
 	_end.add_theme_color_override("font_color", Look.GOLD if idle else Look.IVORY)
+
+static func threat_text(threats: Array) -> String:
+	if threats.is_empty():
+		return ""
+	return "The %s can kill your King!" % threats[0].plain_name() if threats.size() == 1 else "%d pieces can kill your King!" % threats.size()
 
 ## The interface wears the faction of the player on screen.
 func _dress() -> void:
@@ -254,24 +272,41 @@ func _refresh_sections() -> void:
 		_section_row.remove_child(b)
 		b.queue_free()
 	for key in keys:
-		_section_row.add_child(Look.button(_section_name(key), _world.pick_section.bind(key), 23, 190))
+		var col := VBoxContainer.new()
+		col.custom_minimum_size = Vector2(250, 0)
+		col.add_theme_constant_override("separation", 4)
+		col.add_child(Look.button(_section_name(key), _world.pick_section.bind(key), 22, 250))
+		var line := Look.paragraph(section_text(key), 18, Look.MUTED)
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(line)
+		_section_row.add_child(col)
 
 ## Left and right as seen by the player on screen; the rules count from White's side.
 func _section_name(key: String) -> String:
 	var p := _world.state.players[_world.viewer]
-	var place: String = {"home": "your half", "back": "behind you",
+	var place: String = {"home": "", "back": "behind you",
 		"left": "on your left" if _world.viewer == 0 else "on your right",
 		"right": "on your right" if _world.viewer == 0 else "on your left"}[key]
 	if p.sections.has(key):
-		return "Deepen " + place
-	return "Claim your half" if key == "home" else "New board " + place
+		return "Your half again" if key == "home" else "Board %s again" % place
+	return "Your half" if key == "home" else "New board " + place
 
+## What shaping this land brings.
+func section_text(key: String) -> String:
+	var f := faction()
+	if _world.state.players[_world.viewer].sections.has(key):
+		return "It also spawns 1 Helling each turn."
+	var gain: String = {"Iron Sovereignty": "+1 research each turn.", "Eldritch Pact": "Infects enemies on it by 1 each turn.",
+		"Dragon Soul": "Heals your pieces on it by 1 HP each turn.", "Aether-Mech": "1 Scrap on it each turn."}[f]
+	return gain if key == "home" else "64 more squares. " + gain
+
+## The kinds of land to choose from. A single one needs no question.
 func section_choices() -> Array:
 	var card: String = _world.tool.get("card", "")
 	if card == "" or GameData.cards[card].target != "section" or not _world.may_act():
 		return []
 	var open := CardRules.options(_world.state, card).map(func(a): return a.section)
-	return SECTIONS.filter(func(k): return k in open)
+	return SECTIONS.filter(func(k): return k in open) if open.size() > 1 else []
 
 func hover(u: UnitState, action: Dictionary) -> void:
 	_hovered = u
@@ -289,25 +324,29 @@ func _show_hint(u: UnitState, action: Dictionary) -> void:
 			var by: UnitState = s.units[action.id]
 			if u != null and u.side != by.side:
 				var n := s.damage_of(by)
-				if u.is_bare_king():
-					_hint.text = "Take the King"
-				elif u.shield + u.armor + (u.hp if u.parts.is_empty() else 99) <= n:
-					_hint.text = "%d damage, kills" % n
-				else:
-					_hint.text = "%d damage" % n
+				var guard := s.guard_of(u)
+				var left := u.shield + u.armor + u.hp - n
+				_hint.text = "%d damage" % n
+				if guard != null:
+					_hint.text += ", %s takes the hit" % guard.plain_name()
+				elif u.is_bare_king():
+					_hint.text = "Kills the King"
+				elif u.parts.is_empty():
+					_hint.text += ", dies" if left <= 0 else ", %d HP left" % mini(u.hp, left) if u.armor == 0 else ", %d scales left" % mini(u.armor, u.armor + u.shield - n)
 		"skill":
 			_hint.text = GameData.skills[action.skill].name
 		"card":
 			_hint.text = "%d mana" % CardRules.cost(action.card, u)
 			if u != null and GameData.cards[action.card].target == "ally_rite":
 				var role: String = GameData.cards[action.card].role
-				var size := GameData.size_text(GameData.shape(u.faction, u.base, role, u.side))
-				_hint.text = "%s%s, %s" % [GameData.hero(u.faction, u.base, role).name, "" if size == "" else ", %s squares" % size, _hint.text]
+				var size := GameData.squares_text(GameData.shape(u.faction, u.base, role, u.side))
+				_hint.text = "%s%s, %s" % [GameData.hero(u.faction, u.base, role).name, "" if size == "" else ", " + size, _hint.text]
 
 func _process(_delta: float) -> void:
 	panel.room = _root.size.y - panel.position.y - EDGE - (270.0 if _warning_box.visible else 200.0)
 	if _hint.text != "":
-		_hint.position = _root.get_local_mouse_position() + Vector2(22, -44)
+		_hint.reset_size()
+		_hint.position = (_world.pointer() + Vector2(22, -44)).clamp(Vector2(8, 8), _root.size - _hint.size - Vector2(8, 8))
 
 # --- The piece panel -----------------------------------------------------
 
@@ -323,14 +362,13 @@ func _refresh_unit() -> void:
 
 func toast(text: String) -> void:
 	_toast.text = text
-	_toast_box.reset_size()
 	if Session.instant:
 		return
 	if _toast_tween != null:
 		_toast_tween.kill()
 	_toast_tween = create_tween()
 	_toast_tween.tween_property(_toast_box, "modulate:a", 1.0, 0.12)
-	_toast_tween.tween_interval(2.0)
+	_toast_tween.tween_interval(1.4 + text.length() * 0.03)  # long enough to read it
 	_toast_tween.tween_property(_toast_box, "modulate:a", 0.0, 0.5)
 
 func announce(text: String, side: int) -> void:
@@ -346,7 +384,7 @@ func announce(text: String, side: int) -> void:
 ## Puts the title of a transformation scene up and the rest away; 0 is normal, 1 the scene.
 func show_title(amount: float) -> void:
 	title_card.show_up(amount)
-	for n: Control in [overlay, _hand, _end, panel, timeline, _pause, _warning_box, _hint] + _plates + _decks:
+	for n: Control in [overlay, _hand, _end, panel, timeline, _pause, _warning_box, _hint, coach] + _plates + _decks:
 		n.modulate.a = 1.0 - amount
 	if amount == 0.0:
 		refresh()
@@ -424,13 +462,16 @@ func show_result() -> void:
 	if s.is_draw:
 		_result = "Draw"
 	else:
-		_result = "%s wins" % Look.SIDE_NAME[s.winner]
+		_result = {"You": "Victory", "Enemy": "Defeat"}.get(who(s.winner), "%s wins" % Look.SIDE_NAME[s.winner])
 	refresh()
 	if Session.instant:
 		return
 	var lost: bool = s.winner != -1 and _world.is_computer(s.winner) and not _world.is_computer(1 - s.winner)
 	Sound.play("lose" if lost else "win")
-	var text := "%d turns were not enough." % GameState.DRAW_TURN if s.is_draw else "The %s King fell on turn %d." % [Look.SIDE_NAME[1 - s.winner], s.turn_number]
+	var loser: String = {"You": "Your", "Enemy": "The enemy"}.get(who(1 - s.winner), "The %s" % Look.SIDE_NAME[1 - s.winner]) if not s.is_draw else ""
+	var text := "Nobody has won after %d turns." % GameState.DRAW_TURN if s.is_draw else "%s King died on turn %d." % [loser, s.turn_number]
+	if not s.is_draw and not _world.history.is_empty():
+		text += "\n" + _world.history[-1].text + "."
 	_open_dialog(_result, Look.GOLD if s.is_draw else Look.SIDE[s.winner], text, [
 		["Play again", _restart], ["Look at the board", close_dialog], ["Main menu", _to_menu]], _world.opened.map(func(f): return UnlockView.new(f)))
 
@@ -438,12 +479,18 @@ func open_pause() -> void:
 	if _dialog != null or curtain_is_up():
 		return
 	_open_dialog("Paused", Look.IVORY, "", [
-		["Continue", close_dialog], ["How to play", _open_page.bind("help")], ["Settings", _open_page.bind("settings")],
+		["Continue", close_dialog], ["How to play", _open_page.bind("help")], ["Compendium", _open_page.bind("compendium")], ["Settings", _open_page.bind("settings")],
 		["Restart match", _restart], ["Main menu", _to_menu]])
 
 func _open_page(page: String) -> void:
 	close_dialog()
-	var panel: PanelContainer = HelpPanel.new() if page == "help" else SettingsPanel.new()
+	var panel: PanelContainer
+	match page:
+		"help": panel = HelpPanel.new()
+		"compendium":
+			panel = Compendium.new()
+			panel.open(faction(), Compendium.TABS[0])
+		_: panel = SettingsPanel.new()
 	panel.closed.connect(func():
 		close_dialog()
 		open_pause())
@@ -468,6 +515,7 @@ func _open_dialog(title: String, color: Color, text: String, choices: Array, new
 		col.add_child(n)
 	for c in choices:
 		col.add_child(Look.button(c[0], c[1], 26))
+		_choices[c[0]] = c[1]
 	_dialog = _dimmed(panel)
 
 func _dimmed(panel: Control) -> Control:
@@ -486,6 +534,7 @@ func close_dialog() -> void:
 	if _dialog != null:
 		_dialog.queue_free()
 		_dialog = null
+	_choices = {}
 	_deck_view = null
 
 func _restart() -> void:
@@ -512,6 +561,15 @@ func hand_shown() -> Array:
 
 func unit_title() -> String:
 	return panel.data.get("title", "")
+
+func hint_text() -> String:
+	return _hint.text
+
+func dialog_choices() -> Array:
+	return _choices.keys()
+
+func press_choice(text: String) -> void:
+	_choices[text].call()
 
 func plate(side: int) -> SidePlate:
 	return _plates[side]

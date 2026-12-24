@@ -35,10 +35,18 @@ static func ids(u: UnitState) -> Array:
 
 static func power(s: GameState, u: UnitState, id: String) -> int:
 	var n := int(GameData.skills[id].power)
-	if u.form != "hero" or id in ["research", "synthesize"]:
+	if id == "research":
+		return 3 if u.role in ["Supporter", "Tanker"] else 2
+	if id == "synthesize":
+		return 2 if u.role in ["Archer", "Fighter"] else 1
+	if u.form != "hero":
 		return n
 	var p := s.players[u.side]
 	return n + int(p.tier >= 2) + int(u.base == "Queen") + int(p.dragon_eye) + int(u.evolved)
+
+## It can be used again after this many turns. Bishops are faster.
+static func every(u: UnitState, id: String) -> int:
+	return maxi(1, int(GameData.skills[id].cooldown) - int(u.form == "hero" and u.base == "Bishop"))
 
 ## Empty if the ability can be used right now, otherwise the reason it cannot.
 static func why_not(s: GameState, u: UnitState, id: String) -> String:
@@ -49,11 +57,13 @@ static func why_not(s: GameState, u: UnitState, id: String) -> String:
 	if u.cooldowns.has(id):
 		return "Ready in %d turn%s" % [u.cooldowns[id], "" if u.cooldowns[id] == 1 else "s"]
 	if s.players[u.side].ap < int(GameData.skills[id].ap):
-		return "Not enough AP"
+		return "No actions left" if s.players[u.side].ap < 1 else "Needs %d actions" % int(GameData.skills[id].ap)
 	if id in USES_MOVE and u.acted:
-		return "Already moved this turn"
+		return "Has moved already"
 	if id == "stim" and u.hp < 2:
 		return "Needs 2 HP"
+	if id == "salvage" and s.players[u.side].mana >= GameState.MANA_CAP:
+		return "You cannot hold more than %d mana" % GameState.MANA_CAP
 	return ""
 
 static func list(s: GameState, u: UnitState) -> Array:
@@ -62,11 +72,29 @@ static func list(s: GameState, u: UnitState) -> Array:
 		var d: Dictionary = GameData.skills[id]
 		var why := why_not(s, u, id)
 		if why == "" and targets(s, u, id).is_empty():
-			why = "No target"
+			why = "No target in reach"
 			if id == "assemble":
-				why = "Needs 3 hero roles and 2x2 space"
-		out.append({"id": id, "name": d.name, "ap": int(d.ap), "text": d.text.format({"p": power(s, u, id)}), "why_not": why})
+				var short := 3 - _crew(s, u).size()
+				why = "%d more class%s of heroes needed" % [short, "" if short == 1 else "es"] if short > 0 else "Other pieces are in the way: it needs 2x2 squares"
+		var n := power(s, u, id)
+		var text: String = d.get("text_many", d.text) if n > 1 else d.text
+		if u.form == "megamech":
+			text = d.get("text_mech", text)
+		out.append({"id": id, "name": d.name, "ap": int(d.ap), "every": every(u, id), "text": text.format({"p": n}), "why_not": why})
 	return out
+
+## The squares of those an ability without a target will really touch: [enemies, own pieces].
+static func touched(s: GameState, u: UnitState, id: String) -> Array:
+	var foes: Array = []
+	var own: Array = []
+	match id:
+		"missiles":
+			for t in s.near(u, 1 - u.side, int(GameData.skills[id].range)).filter(func(t): return not t.is_bare_king()).slice(0, power(s, u, id)):
+				foes += s.cells_of(t)
+		"assemble":
+			for t in _crew(s, u):
+				own += s.cells_of(t)
+	return [foes, own]
 
 static func targets(s: GameState, u: UnitState, id: String) -> Array:
 	var d: Dictionary = GameData.skills[id]
@@ -179,9 +207,8 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 	var reach := int(d.range)
 	var foe := 1 - u.side
 	s.players[u.side].ap -= int(d.ap)
-	var cd := maxi(1, int(d.cooldown) - int(u.form == "hero" and u.base == "Bishop"))
 	u.cooldowns = u.cooldowns.duplicate()
-	u.cooldowns[id] = cd
+	u.cooldowns[id] = every(u, id)
 	if id in USES_MOVE:
 		u.acted = true
 	s.ev({"e": "skill", "id": u.id, "skill": id, "to": to})
@@ -202,9 +229,9 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 			for x in s.near(u, u.side, 1):
 				s.add_shield(x, 1)
 		"research":
-			s.add_research(u.side, 3 if u.role in ["Supporter", "Tanker"] else 2)
+			s.add_research(u.side, n)
 		"synthesize":
-			for i in (2 if u.role in ["Archer", "Fighter"] else 1):
+			for i in n:
 				s.give_card(u.side, CardRules.random_card(s, u.side))
 		"spawn_helling":
 			s.spawn_helling(u.side, to)
@@ -218,6 +245,7 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 			h.hp = n
 			h.max_hp = n
 			h.acted = true
+			h.fresh = true
 			s.ev({"e": "spawn", "id": h.id})
 		"spore_burst":
 			var cloud := s.near(t, foe, 1)
@@ -250,11 +278,18 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 			if not s.hit(t, n, "skill", u, to):
 				_push(s, u, t)
 		"salvage":
+			var want := mini(n, GameState.MANA_CAP - s.players[u.side].mana)
 			var got := 0
-			for c in s.scrap.keys():
-				if s.unit_dist(u, c) <= reach:
-					got += s.take_scrap(c)
-			s.gain_mana(u.side, mini(got, n))
+			var near: Array = s.scrap.keys().filter(func(c): return s.unit_dist(u, c) <= reach)
+			near.sort_custom(func(a, b): return s.unit_dist(u, a) < s.unit_dist(u, b))
+			for c in near:
+				if got < want:
+					var pile := s.take_scrap(c)
+					if got + pile > want:  # the rest of the pile stays
+						s.add_scrap(c, got + pile - want)
+						pile = want - got
+					got += pile
+			s.gain_mana(u.side, got)
 		"missiles":
 			var left := n
 			for x in s.near(u, foe, reach):

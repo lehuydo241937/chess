@@ -71,7 +71,7 @@ func _draw_piece(p: ChessPiece, at: Vector2) -> void:
 			draw_rect(Rect2(at.x - full / 2 + 2 + i * (w + 2.0), at.y - 4, w, 8), pips[i])
 	var notes: Array = []
 	if u.form == "egg":
-		notes.append([str(u.timer), Look.GOLD])
+		notes.append(["%d turn%s" % [u.timer, "" if u.timer == 1 else "s"], Look.GOLD])
 	if u.infection > 0:
 		notes.append(["%d/%d" % [u.infection, world.state.infection_limit(u)], Look.SPORE])
 	if u.stunned > 0:

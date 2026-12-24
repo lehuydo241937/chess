@@ -365,6 +365,50 @@ func king_threatened(side: int) -> bool:
 			return true
 	return false
 
+## The enemies whose attacks could kill the King of `side` in one turn, or none if his shield,
+## scales, parts, guards and traps are enough. Abilities are not counted.
+func king_danger(side: int) -> Array:
+	var k := king_of(side)
+	if k == null:
+		return []
+	var foes: Array = units.values().filter(func(u): return u.side != side and threatens_king(u))
+	var blows: Array = foes.map(func(u): return damage_of(u))
+	blows.sort()
+	blows.reverse()
+	# They have three attacks. The weakest are spent on whatever stops an attack.
+	var stopped: int = near(k, side, 1).filter(func(g): return g.form == "hero" and g.role == "Tanker" and g.guard_ready and g.stunned == 0).size()
+	stopped += k.slots.filter(func(c): return c in ["counter_sigil", "emp"]).size() + k.parts.filter(func(p): return p.trap in ["counter_sigil", "emp"]).size()
+	if k.is_bare_king() and k.offsets.size() == 1:
+		stopped += near(k, side, 2).filter(func(h): return "royal_switch" in h.slots and h.offsets.size() == 1).size()
+	blows = blows.slice(0, maxi(0, mini(AP_PER_TURN, blows.size()) - stopped))
+	var shield := k.shield
+	var armor := k.armor
+	var parts: Array = k.parts.map(func(p): return p.hp)
+	parts.sort()
+	for blow: int in blows:
+		var left := maxi(0, blow - shield)
+		shield = maxi(0, shield - blow)
+		if left == 0:
+			continue
+		if not parts.is_empty():
+			parts[0] -= left
+			if parts[0] <= 0:
+				parts.remove_at(0)
+		elif armor > 0:
+			armor -= left
+		else:
+			return foes
+	return []
+
+## The Tanker that will take the next hit for `t`, or null.
+func guard_of(t: UnitState) -> UnitState:
+	if t.form == "hero" and t.role == "Tanker":
+		return null
+	for g in near(t, t.side, 1):
+		if g.form == "hero" and g.role == "Tanker" and g.base != "King" and g.guard_ready and g.stunned == 0:
+			return g
+	return null
+
 func skill_list(u: UnitState) -> Array:
 	return SkillRules.list(self, u)
 
@@ -595,13 +639,12 @@ func _strike(u: UnitState, t: UnitState, damage: int, cell: Vector2i) -> bool:
 				return false
 		if not units.has(u.id) or u.side != side:
 			return false
-	if not (t.form == "hero" and t.role == "Tanker"):
-		for g in near(t, t.side, 1):
-			if g.form == "hero" and g.role == "Tanker" and g.base != "King" and g.guard_ready and g.stunned == 0:
-				g.guard_ready = false
-				ev({"e": "guard", "id": g.id, "for": t.id})
-				hit(g, damage, "attack", u, g.pos)
-				return false
+	var guard := guard_of(t)
+	if guard != null:
+		guard.guard_ready = false
+		ev({"e": "guard", "id": guard.id, "for": t.id})
+		hit(guard, damage, "attack", u, guard.pos)
+		return false
 	var thorns: bool = "thorn_mail" in t.items
 	var dead := hit(t, damage, "attack", u, cell)
 	if not dead and "parasite_crown" in u.items:
@@ -755,6 +798,14 @@ func _die(t: UnitState, by: UnitState) -> void:
 		if has_aether():
 			add_scrap(t.pos, 2 if t.form == "hero" else 1)
 
+## The mana this side will start its next turn with, as things stand.
+func next_mana(side: int) -> int:
+	var p := players[side]
+	var n := mini(MANA_CAP, mini(MANA_GROWTH_CAP, p.max_mana + 1) + p.momentum)
+	if units.values().any(func(u): return u.side == side and u.form == "hero" and u.role == "Supporter"):
+		n = mini(MANA_CAP, n + 1)
+	return n
+
 func gain_mana(side: int, n: int) -> void:
 	var p := players[side]
 	if side == turn:
@@ -791,6 +842,7 @@ func infect(t: UnitState, n: int, by_side: int) -> void:
 	t.hp = 1
 	t.max_hp = 1
 	t.acted = true
+	t.fresh = true
 	ev({"e": "convert", "id": t.id, "side": by_side})
 
 func infection_limit(t: UnitState) -> int:
@@ -863,6 +915,7 @@ func spawn_helling(side: int, c: Vector2i) -> UnitState:
 	var u := add_piece(side, "Helling", c)
 	u.form = "helling"
 	u.acted = true
+	u.fresh = true
 	ev({"e": "spawn", "id": u.id})
 	return u
 
@@ -900,6 +953,7 @@ func _start_turn() -> void:
 		if u.side != turn:
 			continue
 		u.acted = false
+		u.fresh = false
 		u.guard_ready = true
 		u.charge_used = false
 		u.shield = 0

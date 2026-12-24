@@ -29,6 +29,14 @@ tuned without touching code.
   point of the egg's shell.
 - **[mine]** Only an attack can take a King. Abilities, spells and traps cannot,
   and cannot move or infect one either.
+- **[mine]** An *attack* is a piece striking with its own move or shot. Bodyguard, traps, Charge and
+  Thorn Mail only answer attacks. A trap works first; if the attacker dies or changes sides
+  from it, the attack does not happen.
+- **[mine]** Shield soaks damage first, adds up to 4 and is gone at the start of its owner's next
+  turn. Damage beyond the last scale, or beyond a MegaMech part, does not reach the King.
+- **[mine]** Abilities in a line go in all 8 directions and past own pieces. Railgun hits the first two
+  enemies, Flame Arrow and Fire Breath every enemy in the line, a big piece only once. Rocket
+  Dash and Magnet need a free line.
 
 ## Hero = base piece x faction role
 Role | HP | Damage | Always on
@@ -113,7 +121,14 @@ of this changes the rules.
 - **Piece panel**: moves, ability, perks, gear and state of any piece. Whatever is about squares has
   a small map (`scripts/core/reach.gd` works out the squares from the same data as the rules),
   and pointing at it lights the squares up on the board.
-- **Compendium** in the main menu: story, plan, land and decks of each faction, every
+- **King warning**: names the enemies whose attacks could kill the King in the next turn. It counts
+  his shield, scales or parts, the Tankers that would take a hit and the own traps that stop an
+  attack (`GameState.king_danger`). Abilities cannot kill a King, so they are not in it.
+- **Hints**: the first match explains itself in three turns, a new faction its plan once
+  (`scripts/ui/coach.gd`). *Got it* closes them.
+- **Words** with a fixed meaning (attack, shield, stunned, infection and so on) are explained in
+  one place, `scripts/ui/glossary.gd`, and shown wherever a text uses them.
+- **Compendium** in the main menu: plan, words, land, decks and story of each faction, every
   model to turn around and set in motion, and every card. *How to play* only has the rules that
   hold for everyone.
 
@@ -129,8 +144,10 @@ of this changes the rules.
   Claws, 6 turns; 4 scales, damage 2) or a Dragon-Eyed human who turns every hero into a
   dragon (3 turns; 2 scales, damage 2). The numbers are **[mine]**.
 - **Aether-Mech**: a fallen piece leaves 1 Scrap and a fallen hero 2; 3 Scrap evolves a hero. With 3
-  different hero roles in play the King assembles the 2x2 MegaMech. Each part
-  has its own HP, ability and trap slot; when all are gone the King pops out.
+  different hero roles in play the King assembles the 2x2 MegaMech, if only he and those heroes
+  stand in the way. Each part
+  has its own HP, ability and trap slot; when all are gone the King pops out. Salvage only
+  takes the Scrap it can pay for, up to the limit of 12 mana **[mine]**.
 
 ## Unlocking
 A player starts with Iron Sovereignty. Playing Iron unlocks Eldritch Pact, playing Eldritch unlocks

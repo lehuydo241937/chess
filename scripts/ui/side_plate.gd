@@ -1,5 +1,5 @@
-## The tag of one player, without a word on it: the emblem of the faction, action points, what
-## the faction is working towards, and mana set into the rim. Pointing at a part explains it.
+## The tag of one player, without a word on it: the emblem of the faction, actions, what the
+## faction is working towards, and mana set into the rim. Pointing at a part explains it.
 class_name SidePlate
 extends Control
 
@@ -19,7 +19,8 @@ var current := false
 var _skin := ""
 var _ap := 0
 var _ap_of := 0
-var _tips := {}
+var _mana := 0
+var _next := 0
 var _computer := false
 var _time := 0.0
 var _view := StandingView.new()
@@ -48,7 +49,8 @@ func _shape() -> void:
 	_view.size = Vector2(SIZE.x - 126 - 24, 40) * _z()
 	queue_redraw()
 
-func refresh(s: GameState, computer: bool) -> void:
+## `mine`: this is the tag of the player on screen.
+func refresh(s: GameState, computer: bool, mine := true) -> void:
 	var p := s.players[side]
 	var over := s.winner != -1 or s.is_draw
 	_skin = p.faction
@@ -59,10 +61,10 @@ func refresh(s: GameState, computer: bool) -> void:
 	_ap = p.ap if current else 0
 	_ap_of = maxi(_ap, GameState.AP_PER_TURN)
 	_rim.show_mana(p.faction, p.mana, p.max_mana)
-	_rim.tooltip_text = "%s: %d of %d mana%s.\nCards cost mana. It refills each turn and grows by 1." % [Dress.SETS[_skin].mana, p.mana, p.max_mana, ", +%d next turn" % p.momentum if p.momentum > 0 else ""]
-	var d := Standing.of(s, side)
-	_view.show_standing(d, _skin)
-	_tips.standing = d.tip
+	_mana = p.mana
+	_next = s.next_mana(side)
+	_rim.tooltip_text = mana_tip()
+	_view.show_standing(Standing.of(s, side, mine), _skin)
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -93,13 +95,29 @@ func _draw() -> void:
 	draw_texture_rect(Dress.picture(_skin, "emblem"), _emblem(), false)
 	for i in _ap_of:
 		draw_texture_rect(Dress.picture(Dress.NONE, "ap" if i < _ap else "ap_empty"), _stone(i), false)
+	_draw_count()
+
+## The mana once more as a number, small, at the end of the row.
+func _draw_count() -> void:
+	var font := Look.title_font()
+	var tall := int(24 * _z())
+	var text := str(_mana)
+	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x
+	var at := Vector2(size.x - 24.0 * _z() - wide, (52.0 if near else 38.0) * _z())
+	var gem := 24.0 * _z()
+	draw_texture_rect(Dress.picture(_skin, "mana"), Rect2(at + Vector2(-gem - 3.0, -gem * 0.84), Vector2.ONE * gem), false, Color(1, 1, 1, 0.9))
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, 7, Color(0.02, 0.02, 0.04, 0.9))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, Look.IVORY)
 
 func _get_tooltip(at: Vector2) -> String:
 	if _emblem().has_point(at):
 		return emblem_tip()
 	if _stone(0).merge(_stone(maxi(0, _ap_of - 1))).has_point(at):
-		return "Action points: %d left.\nMoves, cards and most abilities cost 1." % _ap if current else "Action points come back at the start of the turn."
-	return _tips.get("standing", "")
+		return "Actions left: %d of %d.\nA move, a card or an ability costs 1." % [_ap, _ap_of] if current else "3 actions each turn."
+	return _view.tip_at(at - _view.position)
+
+func mana_tip() -> String:
+	return "Mana: %d\nPays for cards. Next turn: %d.\nWhat you do not use is lost." % [_mana, _next]
 
 func emblem_tip() -> String:
 	return "%s, %s%s." % [_skin, Look.SIDE_NAME[side], ", played by the computer" if _computer else ""]

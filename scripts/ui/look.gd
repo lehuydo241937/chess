@@ -17,34 +17,13 @@ const SIDE := [Color("6fc8ff"), Color("ff7d4d")]
 const SIDE_NAME := ["White", "Black"]
 
 const FACTIONS := {
-	"Iron Sovereignty": {"key": "iron", "color": Color("8fa9c4"), "line": "Artillery, stims and technology that makes every hero better."},
-	"Eldritch Pact": {"key": "eldritch", "color": Color("b478e0"), "line": "Living structures, swarms, and hosts that infect whoever kills them."},
-	"Dragon Soul": {"key": "dragon", "color": Color("ec5a4a"), "line": "Protect the King's egg until something terrible hatches."},
-	"Aether-Mech": {"key": "aether", "color": Color("3fbfbb"), "line": "Feed on scrap, evolve, and climb into a four-square MegaMech."},
+	"Iron Sovereignty": {"key": "iron", "color": Color("8fa9c4"), "line": "Guns and research that make every hero stronger."},
+	"Eldritch Pact": {"key": "eldritch", "color": Color("b478e0"), "line": "Swarms of monsters, and an infection that turns enemy pieces to your side."},
+	"Dragon Soul": {"key": "dragon", "color": Color("ec5a4a"), "line": "Guard the King's egg until he hatches as a dragon."},
+	"Aether-Mech": {"key": "aether", "color": Color("3fbfbb"), "line": "Collect Scrap, evolve your heroes and build them into a MegaMech."},
 }
 const TYPE_COLOR := {"Spell": Color("5b9dff"), "Item": Color("d9a441"), "Rune": Color("4fc3c7"), "Trap": Color("e0584f"), "Transformation": Color("9fd06a"), "Dimension": Color("b478e0")}
-const TYPE_NAME := {"Spell": "Spell", "Item": "Item", "Rune": "Rune", "Trap": "Trap", "Transformation": "Hero rite", "Dimension": "Dimension"}
-
-const ROLE_PERK := {
-	"Supporter": "Inspire: 1 extra mana at the start of your turn.",
-	"Archer": "Strikes along its lines without leaving its square.",
-	"Fighter": "Hits hard.",
-	"Tanker": "Bodyguard: once per enemy turn, takes a hit for an ally beside it.",
-}
-const KING_PERK := {
-	"Supporter": "King's aura: your heroes heal 1 each turn.",
-	"Archer": "King's aura: you draw 1 more card each turn.",
-	"Fighter": "King's aura: your heroes deal +1 damage.",
-	"Tanker": "King's aura: your heroes start each turn with 1 shield.",
-}
-const BASE_PERK := {
-	"Pawn": "Hero pawns step one square in any direction.",
-	"Knight": "A capture gives 1 AP back, once per turn.",
-	"Bishop": "Its ability recharges 1 turn faster.",
-	"Rook": "Rooks have 1 extra HP.",
-	"Queen": "Its ability is stronger by 1.",
-	"King": "Always 1 HP. Only an attack can take it.",
-}
+const TYPE_NAME := {"Spell": "Spell", "Item": "Item", "Rune": "Rune", "Trap": "Trap", "Transformation": "Hero rite", "Dimension": "Land"}
 
 static var _theme: Theme
 static var _title_font: FontVariation

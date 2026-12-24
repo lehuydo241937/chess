@@ -27,7 +27,7 @@ func _init() -> void:
 	custom_minimum_size = Vector2(WIDE, 0)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(_scroll)
-	_box.add_theme_constant_override("separation", 5)
+	_box.add_theme_constant_override("separation", 4)
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_box)
 	visible = false
@@ -59,9 +59,14 @@ func show_piece(d: Dictionary, skin: String, seen_by: int, act: bool, chosen: St
 		for e in part.entries:
 			_box.add_child(_row(e, part.name == "Moves"))
 	if not d.heroes.is_empty():
-		_box.add_child(_heading("A rite turns it into"))
+		_box.add_child(_heading("A Hero rite turns it into"))
 		_box.add_child(_heroes())
 	_fit()
+
+## The wheel belongs to the text here, even when there is nothing to scroll.
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		accept_event()
 
 func _process(_delta: float) -> void:
 	if visible:
@@ -104,12 +109,12 @@ func _head() -> void:
 	col.add_child(tiles)
 	var hp: String = "%d/%d" % [data.hp, data.max_hp]
 	if data.armor + data.shield > 0:
-		hp += " +%d" % (data.armor + data.shield)
+		hp += "+%d" % (data.armor + data.shield)
 	tiles.add_child(_number(hp, "HP", Look.GOOD))
 	if data.damage >= 0:
 		tiles.add_child(_number(str(data.damage), "damage", Look.BAD))
 	if data.size != "":
-		tiles.add_child(_number(data.size, "squares", Dress.accent(_skin)))
+		tiles.add_child(_number(data.size.get_slice(" ", 0), "squares", Dress.accent(_skin)))
 
 func _number(value: String, what: String, color: Color) -> Control:
 	var row := HBoxContainer.new()
@@ -159,6 +164,7 @@ func _row(e: Dictionary, moves: bool) -> Control:
 	var usable: bool = _act and not skill.is_empty() and skill.why_not == ""
 	var picked: bool = not skill.is_empty() and skill.id == _chosen
 	var row := PanelContainer.new()
+	row.tooltip_text = Glossary.tip(e.title + ". " + e.text)
 	var rest := Look.box(Color(1, 1, 1, 0.045), Color.TRANSPARENT, 0, 6, 7)
 	if usable:
 		rest = Look.box(Color(Dress.accent(_skin), 0.13), Color(Dress.accent(_skin), 0.65), 1, 6, 7)
@@ -199,10 +205,12 @@ func _row(e: Dictionary, moves: bool) -> Control:
 		top.add_child(title)
 		for i in int(skill.get("ap", 0)):
 			top.add_child(Look.picture(Dress.path(Dress.NONE, "ap"), 20))
+		if not skill.is_empty():
+			top.add_child(Look.label("every turn" if skill.every == 1 else "every %d turns" % skill.every, 16, Look.MUTED))
+	if e.text != "":
+		col.add_child(Look.paragraph(e.text, 18, Color("dcd6c8")))
 	if picked:
 		col.add_child(Look.paragraph("Choose a target.", 18, Look.SPORE.lightened(0.3)))
-	elif e.text != "":
-		col.add_child(Look.paragraph(e.text, 18, Color("dcd6c8")))
 	if _act and skill.get("why_not", "") != "":
 		col.add_child(Look.paragraph(skill.why_not, 17, Look.BAD))
 	if not e.map.is_empty():
@@ -243,7 +251,7 @@ func _heroes() -> Control:
 		var l := Look.label(h.role, 16, Look.IVORY)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(l)
-		var n := Look.label(h.size + " squares" if h.size != "" else "1 square", 15, Dress.accent(_skin) if h.size != "" else Look.MUTED)
+		var n := Look.label(h.size if h.size != "" else "1 square", 15, Dress.accent(_skin) if h.size != "" else Look.MUTED)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(n)
 		row.add_child(col)

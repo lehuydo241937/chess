@@ -14,16 +14,57 @@ static func ap_cost(card: String, target: UnitState = null) -> int:
 static func _act(card: String, to := Vector2i.ZERO, section := "") -> Dictionary:
 	return {"t": "card", "card": card, "to": to, "section": section}
 
-## Every way the active player can play this card right now, as ready-made actions.
-## Why a rite cannot be used on this piece although it is the right kind; empty if it can.
-static func no_room(s: GameState, card: String, u: UnitState) -> String:
-	if GameData.cards[card].target != "ally_rite" or u.side != s.turn or u.form != "normal":
+## Why the card cannot be played at all right now; empty if it can.
+static func why_not(s: GameState, card: String) -> String:
+	if not options(s, card).is_empty():
 		return ""
-	var shape := GameData.shape(u.faction, u.base, GameData.cards[card].role, u.side)
-	if not s.room_for(u, shape).is_empty():
-		return ""
-	return "No room: a %s hero covers %s squares" % [u.base.to_lower(), GameData.size_text(shape)]
+	var p := s.players[s.turn]
+	if p.ap < 1:
+		return "No actions left"
+	if p.mana < cost(card):
+		return "Needs %d mana, you have %d" % [cost(card), p.mana]
+	return {"ally_hurt": "No piece is hurt", "ally_acted": "No piece has moved yet", "ally_trap": "Traps go on heroes with a free place",
+		"ally_item_hero": "Only for a hero with a free place", "ally_hero_body": "Needs a hero with 2 HP or more", "ally_item_slider": "Only for a Rook, Bishop or Queen",
+		"ally_rite": "No plain piece you can pay for", "king_egg": "Your King has been an egg already", "dead_host": "No Virus host is on its way back",
+		"rebuild": "No MegaMech part is lost, and no hero can evolve", "ally_cooling": "All abilities are ready", "ally_item": "No piece has a free place",
+		"ally_item_body": "No piece has a free place", "ally_rune": "No piece has a free place", "section": "You have all the land there is",
+		"home_empty": "Your half is full"}.get(GameData.cards[card].target, "No piece to play it on")
 
+## Why it cannot be played on this piece; empty if it can.
+static func why_not_on(s: GameState, card: String, u: UnitState) -> String:
+	var side := s.turn
+	var p := s.players[side]
+	var target: String = GameData.cards[card].target
+	if target in ["none", "section", "home_empty", "dead_host"]:
+		return ""
+	var fits := _fits(s, u, target, card, side)
+	if fits and p.mana >= cost(card, u) and p.ap >= ap_cost(card, u):
+		return ""
+	if target == "enemy_body":
+		return "Only for an enemy" if u.side == side else "Not on this piece"
+	if u.side != side:
+		return "Only for your own pieces"
+	if target == "ally_rite":
+		if u.form == "hero":
+			return "This piece is a hero already"
+		if u.form != "normal":
+			return "This piece cannot become a hero"
+		if not fits:
+			return "No room: a %s hero covers %s" % [u.base, GameData.squares_text(GameData.shape(u.faction, u.base, GameData.cards[card].role, side))]
+		if p.mana < cost(card, u):
+			return "A %s needs %d mana, you have %d" % [u.base, cost(card, u), p.mana]
+		return "The King needs 2 actions"
+	if target == "ally_trap" and not u.is_heroic():
+		return "Traps go on heroes"
+	if target == "ally_acted":
+		return "This piece has not moved yet"
+	if target == "ally_hurt":
+		return "This piece is not hurt"
+	if target in ["ally_trap", "ally_item", "ally_item_body", "ally_rune", "ally_item_hero"] and u.base != "King":
+		return "No free place on this piece" if u.form in ["normal", "hero"] else "This piece cannot carry anything"
+	return "Not on the King" if u.base == "King" else "Not on this piece"
+
+## Every way the active player can play this card right now, as ready-made actions.
 static func options(s: GameState, card: String) -> Array:
 	var side := s.turn
 	var p := s.players[side]
@@ -228,6 +269,7 @@ static func _spell(s: GameState, card: String, u: UnitState, to: Vector2i) -> vo
 			var pawn := s.add_piece(side, "Pawn", to)
 			pawn.has_moved = true
 			pawn.acted = true
+			pawn.fresh = true
 			s.ev({"e": "spawn", "id": pawn.id})
 		"infest":
 			s.infect(u, 1, side)

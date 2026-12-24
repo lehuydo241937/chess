@@ -2,7 +2,7 @@
 class_name MainMenu
 extends Control
 
-const LEVEL_TEXT := ["Makes mistakes. Good for a first match.", "Plays sensibly and protects its King.", "Looks further ahead and takes longer to think."]
+const LEVEL_TEXT := ["Easy. Makes mistakes, good for a first match.", "Medium. Makes few mistakes.", "Hard. Thinks further ahead and takes longer."]
 
 ## The name of the game, drawn by tools/cover like the covers.
 const LOGO := "res://scr/ui/cover/logo.png"
@@ -250,6 +250,7 @@ func _side_column(side: int) -> Control:
 	var name_label := Look.label(_faction[side], 28, info.color.lightened(0.25), true)
 	col.add_child(name_label)
 	col.add_child(Look.paragraph(info.line, 21, Look.MUTED))
+	col.add_child(Look.label("Deck", 18, Look.GOLD, true))
 	for style in GameData.styles(_faction[side]):
 		col.add_child(_deck_button(side, style))
 	return col

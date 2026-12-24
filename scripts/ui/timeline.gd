@@ -21,6 +21,8 @@ const WARNING := 0.5
 const DANGER := 0.1
 const LIGHT := {"calm": Color("ffcf3a"), "warning": Color("ff7a14"), "danger": Color("ff1f14")}
 const FAR_OFF := Vector2(-99, -99)
+## How long a move of the enemy is read out, in seconds.
+const READING := 4.0
 const KIND_COLOR := {"move": Color("26324c"), "attack": Color("5e1f1d"), "skill": Color("41265f"), "card": Color("5a4418")}
 
 var faction: String = GameData.FACTIONS[0]
@@ -31,6 +33,10 @@ var time := -1.0       ## share of the time that is left; negative without a clo
 var seconds := 0.0
 var thinking := false  ## the computer is at work
 var finished := false
+## The side of the player on screen. What the other side does is read out without being asked.
+var reader := -1
+## What the two sides are called.
+var names: Array = Look.SIDE_NAME
 
 var _beam := ColorRect.new()
 var _ray := ShaderMaterial.new()
@@ -44,6 +50,8 @@ var _slide := 0.0      ## 1 when a new point has just appeared, then 0
 var _clock := 0.0      ## for everything that moves
 var _blink := 3.0
 var _turned := 0.0     ## angle of the wheel
+var _reading := 0.0    ## seconds that the newest move is still read out
+var _told := ""        ## what has been read out
 
 func _init() -> void:
 	custom_minimum_size = SIZE
@@ -151,7 +159,25 @@ func show_moves(moves: Array, animated: bool) -> void:
 	if animated and moves.size() > 0 and (entries.is_empty() or moves[-1] != entries[-1]):
 		_slide = 1.0
 	entries = moves
+	if animated:
+		var last: Dictionary = moves[-1] if not moves.is_empty() else {}
+		var story := _story(last) if not last.is_empty() and last.side != reader else ""
+		if story != _told:
+			_told = story
+			_reading = READING if story != "" else 0.0
 	_tell()
+
+func pass_time(delta: float) -> void:
+	if _reading > 0.0:
+		_reading -= delta
+		if _reading <= 0.0:
+			_tell()
+
+## A move and what came of it, in the words of the reader.
+func _story(e: Dictionary) -> String:
+	var other: String = {"You": "your", "Enemy": "enemy"}.get(names[1 - e.side], names[1 - e.side])
+	var lines: Array = [e.text] + e.get("more", []).map(func(l): return l.replace(Chronicle.OTHER, other[0].to_upper() + other.substr(1)) if l.begins_with(Chronicle.OTHER) else l)
+	return "\n".join(lines).replace(Chronicle.OTHER, other)
 
 func show_turn(number_of_turn: int, playing: int, of: String, at_work: bool, over: bool) -> void:
 	turn = number_of_turn
@@ -186,20 +212,25 @@ func point_at(at: Vector2) -> void:
 	pointed.emit(_entry(i).get("cells", []) if i != -1 else [])
 
 func _tell() -> void:
-	var e := _entry(_under) if _under != -1 else {}
+	var at := _under
+	if at == -1 and _reading > 0.0:
+		at = COUNT - 1
+	var e := _entry(at) if at != -1 else {}
 	var text := ""
-	if _under == COUNT:
-		text = "Turn %d, %s" % [turn, Look.SIDE_NAME[side]]
+	if at == COUNT:
+		text = "Turn %d, %s" % [turn, names[side]]
 		if time >= 0.0 and not thinking:
 			text += "\n%s left" % _minutes()
 	elif not e.is_empty():
-		text = "%s\nTurn %d, %s" % [e.text, e.get("turn", turn), Look.SIDE_NAME[e.side]]
+		text = "%s: %s" % [names[e.side], _story(e)]
+		if _under != -1:
+			text += "\nTurn %d" % e.get("turn", turn)
 	_note_box.visible = text != ""
 	_note.text = text
 	if text != "":
 		_note_box.reset_size()
-		var p := place_of(_under)
-		_note_box.position = Vector2(p.x - _note_box.size.x / 2.0, p.y + radius_of(_under) + 30.0)
+		var p := place_of(at)
+		_note_box.position = Vector2(p.x - _note_box.size.x / 2.0, p.y + radius_of(at) + 30.0)
 
 func _minutes() -> String:
 	var s := maxi(0, ceili(seconds))
@@ -222,6 +253,7 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree() or DisplayServer.get_name() == "headless":
 		return
 	_clock += delta
+	pass_time(delta)
 	_slide = move_toward(_slide, 0.0, delta * 3.5)
 	_blink -= delta
 	if _blink < -0.16:

@@ -24,6 +24,8 @@ var stunned := 0
 
 var has_moved := false
 var acted := false
+## Came into play or changed sides this turn, and so has to wait for the next one.
+var fresh := false
 var guard_ready := true
 var charge_used := false
 var cooldowns: Dictionary = {}
@@ -60,6 +62,7 @@ func copy() -> UnitState:
 	u.stunned = stunned
 	u.has_moved = has_moved
 	u.acted = acted
+	u.fresh = fresh
 	u.guard_ready = guard_ready
 	u.charge_used = charge_used
 	u.cooldowns = cooldowns
@@ -90,6 +93,10 @@ func is_bare_king() -> bool:
 
 func config() -> Dictionary:
 	return GameData.hero(faction, base, role) if form == "hero" else {}
+
+## What it is in the words of chess, as it is called in messages: "Rook Archer".
+func plain_name() -> String:
+	return "%s %s" % [base, role] if form == "hero" else title()
 
 func title() -> String:
 	match form:

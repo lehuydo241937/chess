@@ -5,8 +5,8 @@ extends Control
 
 const COLORS := {"move": Color("58b4f5"), "both": Color("58b4f5"), "foe": Color("f0513f"), "aim": Color("ff9a2e"), "friend": Color("5fce74"),
 	"new": Color("b77bff"), "scrap": Color("3fd8e6"), "king": Color("f0c35e"), "block": Color("8a90a6"), "also": Color("f0513f", 0.5)}
-const WORDS := {"foe": "enemies", "aim": "a target", "friend": "allies", "new": "free squares", "scrap": "Scrap", "king": "your King", "block": "in the way", "both": "goes or hits", "move": "goes"}
-const MOVE_WORDS := {"move": "goes", "both": "goes or hits", "foe": "hits"}
+const WORDS := {"foe": "enemies", "aim": "target", "friend": "your pieces", "new": "free squares", "scrap": "Scrap", "king": "your King", "block": "in the way", "both": "moves or attacks", "move": "moves"}
+const MOVE_WORDS := {"move": "moves", "both": "moves or attacks", "foe": "attacks"}
 
 var _map := {}
 var _body: Array = []

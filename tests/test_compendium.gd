@@ -108,7 +108,7 @@ func test_how_to_play_is_about_everyone() -> void:
 		no(f in all, "nothing about " + f)
 	for word in ["Scholar", "Virus", "MegaMech", "Helling", "egg"]:
 		no(word in all, "nothing about " + word)
-	for word in ["action points", "Mana", "Supporter", "Archer", "Fighter", "Tanker", "Trap", "Time"]:
+	for word in ["3 actions", "Mana", "Supporter", "Archer", "Fighter", "Tanker", "Trap", "time"]:
 		yes(word in all, "something about " + word)
 	p.free()
 

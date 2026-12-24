@@ -19,54 +19,54 @@ const TEXT := {
 	"Iron Sovereignty": {
 		"story": "The Sovereignty has been at war for so long that nobody remembers the first enemy. Its forges never cool. Every soldier is a number in a ledger, every weapon a relic that has outlived a hundred owners, and every victory buys just enough time to build a bigger gun.",
 		"plan": [
-			["Learn", "Bishop heroes are Scholars. They give up their move to Research. At 3, 7 and 12 points every Iron hero improves for good: +1 HP, then +1 ability power, then +1 damage.", "Bishop", "Supporter"],
-			["Build", "Scholars can also Synthesize: they make spells and items out of nothing, so an Iron hand rarely runs dry.", "Bishop", "Archer"],
-			["Fire", "Archers shoot a Railgun through two enemies in a line. Fighters inject stims to strike harder and act twice. Tankers put up shields for everyone beside them.", "Rook", "Archer"],
+			["Research", "Bishop heroes can Research instead of moving. At 3, 7 and 12 points all your heroes get stronger for good: +1 HP, then +1 ability power, then +1 damage.", "Bishop", "Supporter"],
+			["Make cards", "Bishop heroes can also Synthesize: they make random spells, items and runes.", "Bishop", "Archer"],
+			["Shoot", "Archers hit two enemies in a line with their Railgun. Fighters lose 1 HP to act twice. Tankers shield the pieces next to them.", "Rook", "Archer"],
 		],
-		"land": "Iron land adds 1 research at the start of each of your turns, and 1 more for every board you add.",
-		"tip": "Slow to start. Keep your Scholars behind your Tankers until the first tier is in.",
+		"land": "Iron land: +1 research each turn, and 1 more for every board you add.",
+		"tip": "Slow at the start. Keep your Bishop heroes behind a Tanker until the first 3 research are done.",
 	},
 	"Eldritch Pact": {
 		"story": "Something sleeps under the board. The Pact gave it names, then prayers, then people, and now it dreams through them. Where it dreams, stone grows flesh, and the dead get up with something else behind their eyes.",
 		"plan": [
-			["Grow", "Supporters and Tankers take root as living structures. They cannot move, but they hatch Hellings and Husks. Hellings that touch can join into a flock of up to six that moves as one body.", "Rook", "Supporter"],
-			["Die", "Archers and Fighters are Virus hosts: weak, and glad to be killed. Whoever kills one is infected by 2, and everyone who helped by 1. Each host returns once.", "Pawn", "Fighter"],
-			["Turn", "Infection never heals. A plain piece changes sides at 3, a hero at 5, and fights on for you as a Thrall.", "Queen", "Archer"],
+			["Spawn", "Supporters and Tankers are buildings: they never move, but they spawn Hellings and Husks. Hellings next to each other can join into a flock of up to 6.", "Rook", "Supporter"],
+			["Die", "Archers and Fighters are Virus hosts: weak on purpose. Whoever kills one is infected by 2, whoever hurt it before by 1. A dead host returns once, 2 turns later.", "Pawn", "Fighter"],
+			["Take over", "Infection adds up and never heals. A plain piece changes to your side at 3, a hero at 5.", "Queen", "Archer"],
 		],
-		"land": "Eldritch land infects every enemy on it by 1 each turn. Shape it a second time and it also grows a Helling each turn.",
-		"tip": "Trade gladly. Every piece you lose should cost your opponent the one that took it.",
+		"land": "Eldritch land infects every enemy on it by 1 each turn. Shape the same land again and it also spawns a Helling each turn.",
+		"tip": "Do not fear losses. A piece that dies near its killer costs your opponent more than you.",
 	},
 	"Dragon Soul": {
 		"story": "When the last great dragon fell, its court did not bury it. They put on its scales, learned to breathe as it had breathed, and swore to keep one egg warm for as long as it takes. An emperor who climbs into the egg does not come back as an emperor.",
 		"plan": [
-			["Guard", "An egg card puts your King into a shell. He cannot move until it hatches, so build a wall around him: Tankers roar enemies away and Supporters bless from afar. A blessing also warms the egg.", "Pawn", "Tanker"],
-			["Hatch wings", "The Egg of Wings takes 6 turns. Out of it comes the Elder Dragon: 2x2 squares, 4 scales, and fire that burns a whole line.", "Rook", "Tanker"],
-			["Open the eye", "The Egg of the Eye takes 3 turns. The Dragon-Eyed strikes with his fist and turns every hero you have, or will have, into a dragon.", "King", "Fighter"],
+			["Guard the egg", "An egg card puts your King into a shell. He cannot move until he hatches, so put Tankers next to him. The Blessing of a Supporter makes him hatch 1 turn sooner.", "Pawn", "Tanker"],
+			["Egg of Wings", "6 turns. The Elder Dragon hatches: 4 squares, 4 scales, 2 damage, and fire that hits every enemy in a line.", "Rook", "Tanker"],
+			["Egg of the Eye", "Only 3 turns. The King hatches with 2 scales and a strong fist, and all your heroes get +1 HP, +1 damage and +1 ability power, later ones too.", "King", "Fighter"],
 		],
-		"land": "Dragon land heals each of your pieces on it by 1 at the start of your turn.",
-		"tip": "The egg is the plan and the weak spot. Count the turns before you play it.",
+		"land": "Dragon land heals each of your pieces on it by 1 HP each turn.",
+		"tip": "The egg is your plan and your weak spot. Build the wall first, then play the egg.",
 	},
 	"Aether-Mech": {
 		"story": "The city of Aether threw nothing away. When its people were gone the machines went on recycling: tools, towers, each other. They found that a thing made of many broken things is very hard to break.",
 		"plan": [
-			["Collect", "A fallen piece leaves 1 Scrap and a fallen hero 2, whichever side it was on. A hero that has picked up 3 evolves: +1 HP, damage and ability power.", "Pawn", "Supporter"],
-			["Reach", "Fighters fly along clear lines, Tankers pull enemies in with a magnet, Archers launch missiles at the three nearest foes.", "Knight", "Fighter"],
-			["Assemble", "With heroes of three different roles on the board the King can mount them and become the MegaMech: 2x2 squares, with HP, an ability and a trap for every part. When all parts are gone the King climbs out.", "King", "Tanker"],
+			["Collect Scrap", "Every dead piece leaves 1 Scrap, a dead hero 2, whoever it belonged to. Your heroes collect it by stepping on it. With 3 a hero evolves: +1 HP, +1 damage, +1 ability power.", "Pawn", "Supporter"],
+			["Reach out", "Fighters fly at an enemy in a free line. Tankers pull one close. Archers fire at the three nearest enemies.", "Knight", "Fighter"],
+			["Build the MegaMech", "With heroes of 3 different classes your King climbs into them. The MegaMech covers 4 squares, and every hero is a part with its own HP and ability. When all parts are gone, the King climbs out.", "King", "Tanker"],
 		],
-		"land": "Aether land drops 1 Scrap on a free square of each of your boards at the start of your turn.",
-		"tip": "Fight where the Scrap lies. Trades that look even are in your favour.",
+		"land": "Aether land drops 1 Scrap each turn on every board that is yours.",
+		"tip": "Fight where Scrap lies. An even trade helps you more than your opponent.",
 	},
 }
 const COMMON := {
 	"story": "Four powers want the same sixty-four squares. Each sends the army everybody knows from chess, and each has its own way of making something else out of it. A pawn that lives through its rite is no longer a pawn.",
 	"plan": [
-		["Supporter", "3 HP, 1 damage. Gives 1 extra mana at the start of your turn. Its ability heals, blesses, spawns or salvages.", "Knight", "Supporter"],
-		["Archer", "3 HP, 1 damage. Hits along the lines of its piece without leaving its square.", "Knight", "Archer"],
-		["Fighter", "4 HP, 2 damage. The strongest attacks, and an ability to get to them.", "Knight", "Fighter"],
-		["Tanker", "5 HP, 1 damage. Once per enemy turn it takes a hit for an ally beside it.", "Knight", "Tanker"],
+		["Supporter", "3 HP, 1 damage. Gives 1 mana each turn, and its ability helps others.", "Knight", "Supporter"],
+		["Archer", "3 HP, 1 damage. Attacks as far as its piece can move, but stays where it is.", "Knight", "Archer"],
+		["Fighter", "4 HP, 2 damage. The strongest attacks.", "Knight", "Fighter"],
+		["Tanker", "5 HP, 1 damage. Takes the hit when a piece next to it is attacked, once per enemy turn.", "Knight", "Tanker"],
 	],
-	"land": "Every deck holds Dimension Shift. It turns your half into the land of your faction, and later adds whole boards beside or behind you.",
-	"tip": "The piece still matters: Knights get 1 AP back for a capture, abilities of Bishops recharge faster, Rooks have 1 more HP, abilities of Queens are stronger by 1.",
+	"land": "Every deck has Dimension Shift. It turns your half into land of your faction, and later adds whole boards.",
+	"tip": "The piece still counts. Rook heroes have 1 more HP. A Knight hero gets 1 action back for a kill. A Bishop hero can use its ability every turn. The ability of a Queen hero is stronger by 1.",
 }
 
 var _faction := ""
@@ -189,9 +189,7 @@ func _introduction() -> void:
 	var d: Dictionary = TEXT.get(_faction, COMMON)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 12)
-	var story := Look.paragraph(d.story, 25, Color("e9e1d0"))
-	left.add_child(story)
-	left.add_child(_heading("How it plays" if _faction != "" else "Four kinds of heroes"))
+	left.add_child(_heading("How to win with it" if _faction != "" else "The four classes of heroes"))
 	for i in d.plan.size():
 		var part: Array = d.plan[i]
 		var row := HBoxContainer.new()
@@ -207,6 +205,19 @@ func _introduction() -> void:
 		if part[0] == "Tanker":
 			row.add_child(AreaMap.new(Reach.of_role("Tanker"), [Vector2i.ZERO], 0, Look.hero_art(GameData.FACTIONS[i], part[2], part[3]), 100.0))
 		left.add_child(_card_of(row))
+	if _faction != "":
+		left.add_child(_heading("Words"))
+		for w in Glossary.words_of(_faction):
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 10)
+			var name_label := Look.label(w.name, 20, Dress.accent(_faction), true)
+			name_label.custom_minimum_size = Vector2(150, 0)
+			name_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			row.add_child(name_label)
+			row.add_child(Look.paragraph(w.text, 20, Color("dcd6c8")))
+			left.add_child(row)
+	left.add_child(_heading("Story"))
+	left.add_child(Look.paragraph(d.story, 21, Color("cfc8b8")))
 	left.custom_minimum_size = Vector2(900, 0)
 	var scroll := _scrolling(left)
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -237,7 +248,7 @@ func _introduction() -> void:
 			col.add_child(Look.paragraph(Look.FACTIONS[f].line, 19, Color("dcd6c8")))
 			row.add_child(col)
 			right.add_child(_card_of(row))
-	right.add_child(_heading("Worth knowing"))
+	right.add_child(_heading("Tip"))
 	right.add_child(_card_of(Look.paragraph(d.tip, 21, Color("dcd6c8"))))
 	var side := _scrolling(right)
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -313,9 +324,7 @@ func _models() -> void:
 		grid.add_child(b)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
-	if _faction != "":
-		left.add_child(Look.label("Supporters, Archers, Fighters, Tankers" + (", and more" if not SPECIAL[_faction].is_empty() else ""), 19, Look.MUTED))
-	left.add_child(grid)
+	left.add_child(_with_rows(grid) if _faction != "" else grid)
 	_page.add_child(left)
 	var middle := VBoxContainer.new()
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -328,7 +337,7 @@ func _models() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 10)
 	middle.add_child(row)
-	for m in [["Idle", "idle"], ["Attack", "attack"], ["Ability", "skill"]]:
+	for m in [["Stand", "idle"], ["Attack", "attack"], ["Ability", "skill"]]:
 		var b := Look.button(m[0], play.bind(m[1]), 22, 120)
 		if m[1] == "skill":
 			_ability = b
@@ -341,6 +350,21 @@ func _models() -> void:
 	_info.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_page.add_child(_info)
 	pick(_keys[0])
+
+## The names of the classes in front of their rows.
+func _with_rows(grid: GridContainer) -> Control:
+	var both := HBoxContainer.new()
+	both.add_theme_constant_override("separation", 6)
+	var names := VBoxContainer.new()
+	names.add_theme_constant_override("separation", 6)
+	for text in GameData.ROLES + ([] if SPECIAL[_faction].is_empty() else ["Others"]):
+		var l := Look.label(text, 18, Dress.accent(_faction))
+		l.custom_minimum_size = Vector2(82, 104)
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		names.add_child(l)
+	both.add_child(names)
+	both.add_child(grid)
+	return both
 
 func _special_art(key: String) -> String:
 	if key == "evolved":
@@ -438,17 +462,20 @@ func _show_card(card: String) -> void:
 	facts.add_theme_constant_override("separation", 6)
 	var map := Reach.of_card(card)
 	facts.add_child(_fact(Look.TYPE_NAME[d.type], {
-		"Spell": "Happens once, then goes to the discard pile.", "Item": "Stays on a piece. A plain piece holds one item or rune, a hero two items.",
-		"Rune": "Stays on a piece. A hero has two places for runes and traps.", "Trap": "Set face down on one of your heroes. Your opponent learns that there is one, not where or what.",
-		"Transformation": "Makes a hero of one of your pieces. The cost depends on the piece; a King also needs 2 action points.",
+		"Spell": "Works once.", "Item": "Stays on a piece. A plain piece carries one item or rune, a hero 2 items.",
+		"Rune": "Stays on a piece. A hero has 2 places for runes and traps.", "Trap": "Goes on one of your heroes and works once, when that hero is attacked. Your opponent learns that you have set one, not where or what.",
+		"Transformation": "Turns one of your plain pieces into a hero. The cost depends on the piece.",
 		"Dimension": "Changes the board itself."}[d.type]))
-	facts.add_child(_fact("Cost", "2 to 8 mana and 1 action point" if d.cost < 0 else "%d mana and 1 action point" % d.cost))
+	facts.add_child(_fact("Cost", "2 to 8 mana and 1 action. For the King 2 actions." if d.cost < 0 else "%d mana and 1 action" % d.cost))
 	var found: Array[String] = []
 	for f in GameData.FACTIONS:
 		for style in GameData.styles(f):
 			if GameData.decks[f][style].cards.has(card):
 				found.append("%s (%d)" % [style, GameData.decks[f][style].cards[card]])
-	facts.add_child(_fact("Decks", ", ".join(found) if found.size() < 8 else "In all decks"))
+	if not found.is_empty():
+		facts.add_child(_fact("Decks", ", ".join(found) if found.size() < 8 else "In all decks"))
+	for w in Glossary.of_text(GameData.card_text(card, _faction)).slice(0, 3):
+		facts.add_child(_fact(w.name, w.text))
 	_info.add_child(_card_of(facts))
 	if not map.is_empty():
 		var row := HBoxContainer.new()
@@ -457,7 +484,7 @@ func _show_card(card: String) -> void:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		col.add_child(Look.paragraph("The squares it is about, seen from the piece that carries it.", 19, Color("dcd6c8")))
+		col.add_child(Look.paragraph("Where it works:", 19, Color("dcd6c8")))
 		col.add_child(PiecePanel.key(map))
 		row.add_child(col)
 		_info.add_child(_card_of(row))

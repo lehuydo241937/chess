@@ -80,11 +80,17 @@ func load_state(s: GameState) -> void:
 	if Session.computer[viewer] and not Session.computer[1 - viewer]:
 		viewer = 1 - viewer
 	camera.look_from(viewer, true)
-	cancel()
+	board.show_names(viewer)
 	_sync()
+	cancel()
 
 func is_computer(side: int) -> bool:
 	return Session.computer[side]
+
+## The enemies that could kill the King of whoever plays now; only told to people.
+func threats() -> Array:
+	var over := state.winner != -1 or state.is_draw
+	return [] if over or busy or is_computer(state.turn) else state.king_danger(state.turn)
 
 ## The person at the screen may act now.
 func may_act() -> bool:
@@ -142,8 +148,9 @@ func pick_card(card: String) -> void:
 	if options.is_empty():
 		ui.toast(card_problem(card))
 		return
+	var at_once := _needs_no_choice(card, options)
 	if tool.get("card", "") == card:
-		if GameData.cards[card].target in UNTARGETED:
+		if at_once:
 			do(options[0])
 		else:
 			cancel()
@@ -151,7 +158,14 @@ func pick_card(card: String) -> void:
 	selected = 0
 	tool = {"card": card}
 	Sound.play("card")
+	if at_once:
+		ui.toast("Click the card again to play it.")
 	_show_choices()
+
+## A card that is played as it is: it has no target, or only one land to shape.
+func _needs_no_choice(card: String, options: Array) -> bool:
+	var target: String = GameData.cards[card].target
+	return target in UNTARGETED or target == "section" and options.size() == 1
 
 func pick_section(section: String) -> void:
 	if may_act() and tool.has("card"):
@@ -161,8 +175,9 @@ func pick_section(section: String) -> void:
 func drop_card(at: Vector2) -> void:
 	if not may_act() or not tool.has("card"):
 		return
-	if GameData.cards[tool.card].target in UNTARGETED:
-		do(CardRules.options(state, tool.card)[0])
+	var options := CardRules.options(state, tool.card)
+	if _needs_no_choice(tool.card, options):
+		do(options[0])
 		return
 	var c := cell_under(at)
 	if _choices.has(c):
@@ -170,11 +185,11 @@ func drop_card(at: Vector2) -> void:
 	else:
 		_explain(state.unit_at(c))
 
-## Says why the picked card cannot go on this piece, if that is not obvious.
+## Says why the picked card cannot go on this piece.
 func _explain(u: UnitState) -> bool:
 	if u == null or not may_act() or not tool.has("card"):
 		return false
-	var why := CardRules.no_room(state, tool.card, u)
+	var why := CardRules.why_not_on(state, tool.card, u)
 	if why == "":
 		return false
 	ui.toast(why)
@@ -182,12 +197,7 @@ func _explain(u: UnitState) -> bool:
 
 ## Why a card cannot be played right now, in a few words.
 func card_problem(card: String) -> String:
-	var p := state.players[state.turn]
-	if p.ap < 1:
-		return "No action points left"
-	if p.mana < CardRules.cost(card):
-		return "Needs %d mana" % CardRules.cost(card)
-	return "Nothing to play it on"
+	return CardRules.why_not(state, card)
 
 func _show_choices() -> void:
 	board.clear_marks()
@@ -222,14 +232,18 @@ func _show_choices() -> void:
 				_choices[c] = {"t": "move", "id": u.id, "to": list[c]}
 		board.mark("move", walks.keys())
 		board.mark("attack", strikes.keys())
+	var danger: Array = []
+	for t in threats():
+		danger += state.cells_of(t)
+	board.mark("threat", danger)
 	ui.refresh()
 
 func end_turn() -> void:
 	if not may_act():
 		return
-	if state.king_threatened(state.turn) and not _warned and not Session.instant:
+	if not threats().is_empty() and not _warned and not Session.instant:
 		_warned = true
-		ui.toast("Your King can be taken! End the turn again to do it anyway.")
+		ui.toast(GameUI.threat_text(threats()) + " End turn again if you mean it.")
 		Sound.play("warn")
 		return
 	_warned = false
@@ -246,7 +260,7 @@ func tick(delta: float) -> void:
 	var before := ceili(_seconds)
 	_seconds -= delta
 	if _seconds <= 0.0:
-		ui.toast("Time is up.")
+		ui.toast("Time is up. Your turn has ended.")
 		Sound.play("warn")
 		do({"t": "end"})
 	elif ceili(_seconds) < before and Timeline.stage(time_left()) == "danger":
@@ -262,21 +276,29 @@ func do(a: Dictionary) -> bool:
 	var entry := {}
 	if a.t != "end" and (not a.has("id") or state.units.has(a.id)):
 		entry = Chronicle.entry(state, a)
+	var before := Chronicle.names(state, state.turn)
+	var actor: int = a.get("id", 0)
+	if a.t == "card" and a.card in ["haste", "overdrive"]:
+		actor = state.unit_at(a.to).id
 	if not state.apply(a):
 		return false
 	busy = true
 	var list := state.events.duplicate()
 	state.events.clear()
 	if not entry.is_empty():
-		Chronicle.finish(entry, list)
 		history = (history + [entry]).slice(-Chronicle.KEEP)
 	cancel()
 	for e in list:
 		await _show_event(e)
 	await _bring_back_attacker()
 	_volley = {}
+	if not entry.is_empty():  # told when it has been seen
+		entry.more = Chronicle.results(list, before, state)
 	_sync()
 	busy = false
+	# Whoever has got a second move is about to make it.
+	if a.t in ["skill", "card"] and state.units.has(actor) and may_act() and state.players[state.turn].ap > 0 and state.can_act(state.units[actor]):
+		selected = actor
 	_show_choices()
 	settled.emit()
 	_next_step()
@@ -424,13 +446,14 @@ func _show_event(e: Dictionary) -> void:
 			p.info.infection = e.n
 			Sound.play("infect")
 			effects.burst(p.chest(), Color("c2ff5e"), 12, 2.4)
-			ui.overlay.float_text(p.head(), "Infected", Look.SPORE, 26)
+			ui.overlay.float_text(p.head(), "Infected %d" % e.n, Look.SPORE, 26)
 			await _wait(0.12)
 		"convert":
 			Sound.play("transform", 0.7)
 			effects.burst(p.chest(), Color("b06bff"), 30, 4.5)
 			_rebuild(e.id)
 			p.swell()
+			ui.overlay.float_text(p.head(), "Changes sides", Color("d9a8ff"), 28)
 			await _wait(0.35)
 		"stun":
 			p.info.stunned = 2
@@ -438,7 +461,7 @@ func _show_event(e: Dictionary) -> void:
 			ui.overlay.float_text(p.head(), "Stunned", Color("9fe8ff"), 28)
 			await _wait(0.2)
 		"guard":
-			ui.overlay.float_text(p.head(), "Bodyguard", Look.IVORY, 28)
+			ui.overlay.float_text(p.head(), "Takes the hit", Look.IVORY, 28)
 			effects.ring(p.foot() + Vector3(0, 0.2, 0), Color("ffffff"), 1.4)
 			Sound.play("shield")
 			await _wait(0.2)
@@ -470,6 +493,8 @@ func _show_event(e: Dictionary) -> void:
 		"egg":
 			await _show_entrance(e.id, "transform", Color("ff8a2b"))
 		"hatch":
+			var mine: bool = p.info.side == viewer
+			ui.toast("%s egg has hatched. %s" % ["Your" if mine else "The enemy", "The King is an Elder Dragon now, with 4 scales." if e.form == "dragon" else "The King has 2 scales, and all %s heroes +1 HP, damage and ability power." % ("your" if mine else "enemy")])
 			await _show_entrance(e.id, "roar", Color("ff8a2b"))
 		"reshape":
 			_rebuild(e.id)
@@ -504,6 +529,8 @@ func _show_event(e: Dictionary) -> void:
 					p = _new_piece(state.units[e.id])
 				Sound.play("spawn")
 				effects.burst(p.foot(), Look.FACTIONS[p.info.faction].color, 12, 2.5)
+				if p.info.form == "hero":
+					ui.overlay.float_text(p.head(), "Is back", Look.IVORY, 28)
 				await p.grow_in()
 		"scrap":
 			board.set_scrap(e.to, e.n)
@@ -514,7 +541,7 @@ func _show_event(e: Dictionary) -> void:
 		"land":
 			await _show_land(e)
 		"tier":
-			ui.toast(["", "Tier 1: every Iron hero has +1 HP", "Tier 2: Iron abilities are stronger by 1", "Tier 3: every Iron hero deals +1 damage"][e.tier])
+			ui.toast("Research: all %s heroes now have %s." % ["your" if e.side == viewer else "enemy", ["", "+1 HP", "+1 ability power", "+1 damage"][e.tier]])
 			Sound.play("tier")
 			for q: ChessPiece in pieces.values():
 				if q.info.side == e.side and q.info.form == "hero":
@@ -525,7 +552,7 @@ func _show_event(e: Dictionary) -> void:
 				Sound.play("draw")
 		"burn":
 			if e.side == viewer:
-				ui.toast("Your hand is full. %s is discarded." % GameData.cards[e.card].name)
+				ui.toast("You hold 8 cards already. %s is thrown away." % GameData.cards[e.card].name)
 		"skill":
 			await _show_skill(p, e)
 		"card":
@@ -542,9 +569,10 @@ func _show_turn(side: int) -> void:
 			if not Session.instant:
 				await ui.curtain_closed
 			camera.look_from(side)
+			board.show_names(side)
 			_sync()
 	Sound.play("turn")
-	ui.announce("%s to move" % Look.SIDE_NAME[side] if is_computer(side) else "Your turn", side)
+	ui.announce({"You": "Your turn", "Enemy": "Enemy turn"}.get(ui.who(side), "%s to move" % Look.SIDE_NAME[side]), side)
 	await _wait(0.45)
 
 ## A piece becomes something new: a scene the first time, a short version after that.
@@ -687,6 +715,10 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		_mouse = event.position
 
+## Where the mouse is on the screen.
+func pointer() -> Vector2:
+	return _mouse
+
 func _unhandled_input(event: InputEvent) -> void:
 	if ui.is_blocking():
 		return
@@ -727,14 +759,21 @@ func show_area(entry: Dictionary) -> void:
 		var o := MoveFunctions.options(state, u)
 		found.step = MoveFunctions.by_square(state, u, o.moves).keys()
 		found.foe = MoveFunctions.by_square(state, u, o.attacks, true).keys()
-	elif u != null and not entry.is_empty():
+	elif u != null and not entry.is_empty() and (tool.get("skill", "") == "" or entry.skill.get("id", "") != tool.skill):
+		# While the ability waits for a target, only the real targets are lit.
 		var kinds := {"friend": "friend", "king": "friend", "block": "friend", "foe": "foe", "aim": "foe", "both": "step", "move": "step", "new": "new", "scrap": "scrap"}
 		for c in entry.map.get("cells", {}):
 			var kind: String = kinds[entry.map.cells[c]]
-			if kind != "new" or state.is_free(u.pos + c):
-				found[kind].append(u.pos + c)
+			var there := state.unit_at(u.pos + c)
+			if kind == "new" and not state.is_free(u.pos + c) or kind == "foe" and there != null and (there.side == u.side or there.is_bare_king()):
+				continue
+			found[kind].append(u.pos + c)
 		for c in entry.map.get("also", []):
 			found.foe.append(u.pos + c)
+		var touched := SkillRules.touched(state, u, entry.skill.get("id", ""))
+		if not touched[0].is_empty():
+			found.foe = touched[0]
+		found.friend += touched[1]
 	for kind in found:
 		board.mark(kind, found[kind].filter(func(c): return board.squares.has(c)))
 

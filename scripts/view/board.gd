@@ -13,6 +13,8 @@ var _marks: Dictionary = {}   ## kind -> cells
 var _scrap: Dictionary = {}   ## cell -> {n, node}
 var _islands: Dictionary = {} ## corner cell of an 8x8 block -> node
 var _landmarks: Array = []    ## [cell, node]
+var _names: Dictionary = {}   ## cell -> its letter or number, on two edges of the old board
+var _reader := -1             ## the side these are turned to
 
 @onready var _side_nodes: Array = [$P1Board, $P2Board]
 
@@ -37,6 +39,11 @@ func clear() -> void:
 	for l in _landmarks:
 		l[1].queue_free()
 	_landmarks.clear()
+	for c in _names:
+		for l in _names[c]:
+			l.queue_free()
+	_names.clear()
+	_reader = -1
 	_marks.clear()
 
 func sync(s: GameState) -> void:
@@ -102,11 +109,62 @@ func marked(kind: String) -> Array:
 
 func _redraw_marks() -> void:
 	var shown := {}
-	for kind in ["last", "select", "move", "card", "skill", "hover", "attack"] + ASKED:
+	for kind in ["last", "threat", "select", "move", "card", "skill", "hover", "attack"] + ASKED:
 		for c in _marks.get(kind, []):
 			shown[c] = kind
 	for c in squares:
 		squares[c].mark = shown.get(c, "")
+
+# --- Names of the squares ------------------------------------------------
+
+## Letters on the row nearest to the reader and numbers at their left, as on a printed board.
+func show_names(reader: int) -> void:
+	if reader == _reader:
+		return
+	_reader = reader
+	for c in _names:
+		for l in _names[c]:
+			l.queue_free()
+	_names.clear()
+	var row := 0 if reader == 0 else 7
+	var file := 0 if reader == 0 else 7
+	for i in 8:
+		_name(Vector2i(i, row), String.chr(97 + i), Vector2(0.78, 0.80))
+		_name(Vector2i(file, i), str(i + 1), Vector2(-0.78, 0.76))
+
+## `at` counts from the middle of the square, to the right of the reader and towards them.
+func _name(c: Vector2i, text: String, at: Vector2) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font = Look.title_font()
+	l.font_size = 64
+	l.outline_size = 16
+	l.pixel_size = 0.0074
+	l.modulate = Color(1.0, 0.96, 0.86, 0.95)
+	l.outline_modulate = Color(0.03, 0.03, 0.06, 0.85)
+	l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var turn := 1.0 if _reader == 0 else -1.0
+	# White looks towards high z and has high x on their left.
+	l.position = world(c) + Vector3(-at.x * turn, 0.07, -at.y * turn)
+	l.rotation = Vector3(-PI / 2, PI if _reader == 0 else 0.0, 0)
+	add_child(l)
+	if not _names.has(c):
+		_names[c] = []
+	_names[c].append(l)
+
+## Every letter and number on the board.
+func names_shown() -> Array:
+	var out: Array = []
+	for c in _names:
+		out.append_array(_names[c].map(func(l): return l.text))
+	return out
+
+## The letter on this square, "" if it has none.
+func name_at(c: Vector2i) -> String:
+	for l in _names.get(c, []):
+		if not l.text.is_valid_int():
+			return l.text
+	return ""
 
 # --- Scrap ---------------------------------------------------------------
 

@@ -1,7 +1,7 @@
 ## What is written and drawn around the board.
 extends ViewCase
 
-const NEAR := ["adjacent", "beside", "within", "next to", "in a line", "straight line", "any direction", "like a knight", "touching"]
+const NEAR := ["next to", "adjacent", "beside", "within", "next to", "in a line", "straight line", "any direction", "like a knight", "touching"]
 
 func entries_of(d: Dictionary) -> Array:
 	var out: Array = []
@@ -26,7 +26,7 @@ func test_a_hero_is_described_in_parts() -> void:
 	u.items = ["war_banner"]
 	u.shield = 2
 	var d: Dictionary = Dossier.of(s, u, 0)
-	eq(section_names(d), ["Moves", "Ability", "Always on", "Carries", "Right now"], "parts")
+	eq(section_names(d), ["Right now", "Moves", "Ability", "Always on", "Carries"], "parts")
 	eq(entry_named(d, "Fortify").skill.id, "fortify", "its ability can be used from here")
 	yes("Bodyguard" in entries_of(d).map(func(e): return e.title), "its perk")
 	yes("War Banner" in entries_of(d).map(func(e): return e.title), "its gear")
@@ -61,7 +61,7 @@ func test_a_plain_piece_shows_which_heroes_it_can_become() -> void:
 	var s := duel()
 	var d: Dictionary = Dossier.of(s, s.add_piece(0, "Knight", sq("d4")), 0)
 	eq(d.heroes.size(), 4, "one for each rite")
-	yes(d.heroes.any(func(h): return h.role == "Fighter" and h.size == "1x2"), "with the squares it will cover")
+	yes(d.heroes.any(func(h): return h.role == "Fighter" and h.size == "2 squares"), "with the squares it will cover")
 	eq(Dossier.of(s, s.add_hero(0, "Pawn", "Archer", sq("f4")), 0).heroes, [], "a hero is one already")
 
 func test_numbers_that_are_shown_anyway_are_not_repeated() -> void:

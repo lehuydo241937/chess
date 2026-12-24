@@ -5,8 +5,8 @@ extends PanelContainer
 signal closed
 
 const SMALL := 0.60
-const HINT := "Sorted by type. This is not the order in which you will draw them."
-const EMPTY := "Your deck is empty. The next time you draw, your discard pile is shuffled into it."
+const HINT := "Sorted by type. This is not the order you will draw them in."
+const EMPTY := "Your deck is empty. Your used cards are shuffled and become the new deck."
 
 ## card -> how many of it
 var cards := {}

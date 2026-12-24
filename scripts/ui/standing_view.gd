@@ -7,6 +7,7 @@ var items: Array = []
 var accent := Look.GOLD
 var glow := Look.GOLD
 var _level: Array[float] = []
+var _ends: Array[float] = []  ## where each item ends, from the left
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -21,6 +22,15 @@ func show_standing(d: Dictionary, faction: String) -> void:
 			_level.append(1.0 if i.lit else 0.0)
 	items = d.items
 	queue_redraw()
+
+## The words of the item at this point, "" beside all of them.
+func tip_at(at: Vector2) -> String:
+	if at.y < 0.0 or at.y > size.y or at.x < 0.0:
+		return ""
+	for i in _ends.size():
+		if at.x < _ends[i] and i < items.size():
+			return items[i].get("tip", "")
+	return ""
 
 func _process(delta: float) -> void:
 	for i in items.size():
@@ -45,8 +55,10 @@ func _draw() -> void:
 	if pips > 0:
 		draw_line(Vector2(big * 0.3, y), Vector2(ends - big * 0.3, y), Color(0, 0, 0, 0.55), 5.0)
 		draw_line(Vector2(big * 0.3, y), Vector2(ends - big * 0.3, y), Color(accent, 0.30), 2.0)
+	_ends.clear()
 	for i in items.size():
 		var d: Dictionary = items[i]
+		_ends.append(x + (pip if d.kind == "pip" else big + gap))
 		var p := _level[i]
 		var jump := 1.0 + 1.6 * (p - p * p)
 		if d.kind == "pip":

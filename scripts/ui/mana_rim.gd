@@ -106,6 +106,6 @@ func _draw_light() -> void:
 		match faction:
 			"Eldritch Pact": beat = 0.20 + 0.10 * sin(_time * 2.2 + i * 1.7)
 			"Aether-Mech": beat = 0.34 + 0.05 * sin(_time * 9.0 + i * 2.1)
-			_: beat = 0.75 * pow(maxf(0.0, sin(_time * 0.9 - i * 0.35)), 24.0)  # a glint runs along
+			_: beat = 0.24 + 0.04 * sin(_time * 1.6)  # the same for all, or one would seem to be the only one left
 		var r := w * (1.5 + 2.2 * (1.0 - p))
 		_light.draw_texture_rect(Dress.halo(), Rect2(_spot(i) - Vector2.ONE * r / 2.0, Vector2.ONE * r), false, Color(glow, beat + 0.8 * (p - p * p) * 4.0 * 0.5))

@@ -2,33 +2,36 @@
 ## about. The piece panel and the compendium only draw what is in here.
 ##
 ## {id, title, kind, faction, side, art, offsets, hp, max_hp, armor, shield, damage (-1: none),
-##  size ("2x2" or ""), heroes: [{role, name, size, art}],
+##  size ("4 squares" or ""), heroes: [{role, name, size, art}],
 ##  sections: [{name, entries: [{title, text, map, color, skill}]}]}
 class_name Dossier
 extends RefCounted
 
 const WALK := {
-	"pawn": "One square forward, two from where it starts. Takes diagonally forward.",
+	"pawn": "One square forward, two on its first move. Attacks diagonally forward.",
 	"step_1": "One square in any direction.",
-	"king": "One square in any direction. Castles with a rook if neither has moved.",
-	"rook": "Any distance along ranks and files.",
-	"bishop": "Any distance along diagonals.",
+	"king": "One square in any direction.",
+	"rook": "Any distance in a straight line.",
+	"bishop": "Any distance diagonally.",
 	"queen": "Any distance, straight or diagonal.",
 	"queen_2": "Up to 2 squares, straight or diagonal.",
 	"knight": "Jumps in an L, over anything in between.",
 	"dragon": "Flies up to 3 squares, straight or diagonal, over anything in between.",
 }
 const SHOT := {
-	"pawn_shot": "Shoots up to 2 squares forward without moving.",
-	"queen_2_shot": "Shoots up to 2 squares without moving.",
-	"knight_shot": "Shoots where it could jump, without moving.",
+	"pawn_shot": "Shoots up to 2 squares forward, straight or diagonal, and stays where it is.",
+	"queen_2_shot": "Shoots up to 2 squares in any direction and stays where it is.",
+	"knight_shot": "Shoots at the squares it could jump to and stays where it is.",
 }
-const AURA := {
-	"Supporter": "Your heroes heal 1 each turn.",
-	"Archer": "You draw 1 more card each turn.",
-	"Fighter": "Your heroes deal +1 damage.",
-	"Tanker": "Your heroes start each turn with 1 shield.",
+## What a hero King does for the whole army.
+const GIFT := {
+	"Supporter": "All other heroes of his side heal 1 HP each turn.",
+	"Archer": "His side draws 1 more card each turn.",
+	"Fighter": "All other heroes of his side attack with +1 damage.",
+	"Tanker": "All other heroes of his side get 1 shield each turn.",
 }
+
+const BODY := "Its whole body moves and hits every enemy it lands on."
 
 static func _entry(title: String, text: String, map := {}, color := Look.IVORY) -> Dictionary:
 	return {"title": title, "text": text, "map": map, "color": color, "skill": {}}
@@ -38,9 +41,12 @@ static func of(s: GameState, u: UnitState, viewer: int) -> Dictionary:
 		"id": u.id, "title": u.title(), "kind": _kind(u), "faction": u.faction if u.faction != "" else s.players[u.side].faction, "side": u.side,
 		"art": Look.unit_art(u), "offsets": u.offsets, "hp": u.hp, "max_hp": u.max_hp, "armor": u.armor, "shield": u.shield,
 		"damage": -1 if u.form == "egg" or MoveFunctions.attack_pattern(u) == "none" else s.damage_of(u),
-		"size": GameData.size_text(u.offsets) if u.form != "helling" else "", "heroes": _heroes(u), "sections": [],
+		"size": GameData.squares_text(u.offsets) if u.form != "helling" else "", "heroes": _heroes(u), "sections": [],
 	}
-	for part in [["Moves", _moves(s, u)], ["Ability", _abilities(s, u)], ["Always on", _perks(s, u)], ["Carries", _gear(u, viewer)], ["Right now", _state(s, u, viewer)]]:
+	if u.form == "megamech":  # its HP are those of its parts
+		out.hp = u.parts.reduce(func(sum, p): return sum + p.hp, 0)
+		out.max_hp = u.parts.reduce(func(sum, p): return sum + p.max, 0)
+	for part in [["Right now", _state(s, u)], ["Moves", _moves(s, u)], ["Ability", _abilities(s, u)], ["Always on", _perks(s, u)], ["Carries", _gear(u, viewer)]]:
 		if not part[1].is_empty():
 			out.sections.append({"name": part[0], "entries": part[1]})
 	return out
@@ -49,8 +55,9 @@ static func _kind(u: UnitState) -> String:
 	match u.form:
 		"hero": return "%s %s" % [u.base, u.role]
 		"normal": return "Plain piece" if u.items.is_empty() and u.slots.is_empty() else "Upgraded piece"
-		"thrall": return "Infected %s" % u.base.to_lower()
-		"helling", "husk": return "Spawn"
+		"thrall": return "Changed sides"
+		"helling": return "Small monster"
+		"husk": return "Walking body"
 	return "King"
 
 ## What a rite can make of a plain piece.
@@ -58,28 +65,31 @@ static func _heroes(u: UnitState) -> Array:
 	var out: Array = []
 	if u.form == "normal" and GameData.pieces.get(u.faction, {}).has(u.base):
 		for role in GameData.ROLES:
-			out.append({"role": role, "name": GameData.hero(u.faction, u.base, role).name, "size": GameData.size_text(GameData.shape(u.faction, u.base, role, u.side)), "art": Look.hero_art(u.faction, u.base, role)})
+			out.append({"role": role, "name": GameData.hero(u.faction, u.base, role).name, "size": GameData.squares_text(GameData.shape(u.faction, u.base, role, u.side)), "art": Look.hero_art(u.faction, u.base, role)})
 	return out
 
 static func _moves(s: GameState, u: UnitState) -> Array:
 	if u.form == "egg":
 		return [_entry("Moves", "It cannot move until it hatches.")]
-	return [_entry("Moves", moves_text(u), Reach.of_moves(s, u))]
+	var text := moves_text(u)
+	if u.base == "King" and not u.has_moved and u.form in ["normal", "hero"] and u.offsets.size() == 1:
+		text += " May castle with a Rook that has not moved."
+	return [_entry("Moves", text, Reach.of_moves(s, u))]
 
 static func moves_text(u: UnitState) -> String:
 	if u.form in ["helling", "megamech"]:
-		return "One square in any direction." + ("" if u.offsets.size() == 1 else " The whole body moves and hits every enemy it lands on.")
+		return "One square in any direction." + ("" if u.offsets.size() == 1 else " " + BODY)
 	var walk := MoveFunctions.move_pattern(u)
 	var hit := MoveFunctions.attack_pattern(u)
 	if walk == "none":
-		return "It cannot move or attack." if hit == "none" else "It cannot move, but strikes enemies beside it."
+		return "It never moves and cannot attack." if hit == "none" else "It never moves, but attacks enemies next to it."
 	var text: String = WALK[walk]
 	if u.form == "thrall":
 		text = text.replace("Any distance", "Up to 2 squares")
 	if MoveFunctions.is_ranged(u):
-		text += " " + SHOT.get(hit, "Shoots along the same lines without moving.")
+		text += " " + SHOT.get(hit, "Shoots just as far and stays where it is.")
 	elif u.offsets.size() > 1:
-		text += " Its whole body moves and hits every enemy it lands on."
+		text += " " + BODY
 	return text
 
 static func _abilities(s: GameState, u: UnitState) -> Array:
@@ -94,26 +104,28 @@ static func _perks(s: GameState, u: UnitState) -> Array:
 	var out: Array = []
 	if u.form == "hero":
 		if u.base == "King":
-			out.append(_entry("King's aura", AURA[u.role]))
+			out.append(_entry("Hero King", GIFT[u.role]))
 		elif u.role == "Supporter":
-			out.append(_entry("Inspire", "1 extra mana at the start of your turn."))
+			out.append(_entry("+1 mana", "Each turn, for its side. A second Supporter does not add to it."))
 		elif u.role == "Tanker":
-			out.append(_entry("Bodyguard", "Once per enemy turn it takes a hit for an ally beside it.", Reach.of_role("Tanker", u.offsets)))
+			out.append(_entry("Bodyguard", "Takes the hit for a piece next to it, once per enemy turn.", Reach.of_role("Tanker", u.offsets)))
 		if u.base == "Knight" and not MoveFunctions.is_rooted(u):
-			out.append(_entry("Charge", "Taking a piece gives 1 AP back, once per turn."))
-		elif u.base == "Bishop":
-			out.append(_entry("Focus", "Its ability recharges 1 turn faster."))
+			out.append(_entry("Charge", "A kill with its attack gives 1 action back, once per turn."))
+		elif u.base == "Bishop" and int(GameData.skills[SkillRules.ids(u)[0]].cooldown) > 1:
+			out.append(_entry("Bishop", "Its ability is ready every turn, not every 2 turns."))
+		elif u.base == "Queen":
+			out.append(_entry("Queen", "Her ability has +1 power."))
 		if s.is_host(u):
-			out.append(_entry("Virus host", "Infects whoever kills it%s." % (" and returns once" if u.lives > 0 else ""), {}, Look.SPORE))
+			out.append(_entry("Virus host", "Infects whoever kills it by 2%s." % (". It returns once, 2 turns later" if u.lives > 0 else ""), {}, Look.SPORE))
 		if u.faction == "Aether-Mech" and u.base != "King":
 			if u.evolved:
-				out.append(_entry("Evolved", "+1 HP, damage and ability power.", {}, Color("53f0ff")))
+				out.append(_entry("Evolved", "+1 HP, +1 damage and +1 ability power. Scrap now heals it by 1.", {}, Color("53f0ff")))
 			else:
-				out.append(_entry("Evolution", "Collects the Scrap it steps on: %d of 3. Then it gains +1 HP, damage and ability power." % u.scrap, {}, Color("53f0ff")))
+				out.append(_entry("Scrap: %d of 3" % u.scrap, "Collects Scrap it steps on. Evolves with 3.", {}, Color("53f0ff")))
 	elif u.form == "normal" and u.base != "King":
-		out.append(_entry("Fragile", "Dies to any hit. A hero rite makes it stronger."))
+		out.append(_entry("Plain piece", "1 HP. A Hero rite makes it strong."))
 	if u.base == "King":
-		out.append(_entry("The King", "Only an attack can take it. If it falls, the match is lost."))
+		out.append(_entry("The King", "Only an attack can kill him, and that ends the match."))
 	return out
 
 static func _gear(u: UnitState, viewer: int) -> Array:
@@ -129,21 +141,25 @@ static func _gear(u: UnitState, viewer: int) -> Array:
 		out.append(_entry("%s part" % part.role, line, {}, Look.GOLD))
 	return out
 
-static func _state(s: GameState, u: UnitState, _viewer: int) -> Array:
+static func _state(s: GameState, u: UnitState) -> Array:
 	var out: Array = []
 	if u.form == "egg":
-		out.append(_entry("Hatches in %d turn%s" % [u.timer, "" if u.timer == 1 else "s"], "Its shell takes %d more damage." % u.armor, {}, Look.GOLD))
-	elif u.armor > 0:
-		out.append(_entry("%d scale%s" % [u.armor, "" if u.armor == 1 else "s"], "They take damage before the King does." + (" Infection eats them too." if s.players[1 - u.side].faction == "Eldritch Pact" else ""), {}, Look.GOLD))
+		out.append(_entry("Hatches in %d turn%s" % [u.timer, "" if u.timer == 1 else "s"], "", {}, Look.GOLD))
+	if u.armor > 0:
+		out.append(_entry("%d scale%s" % [u.armor, "" if u.armor == 1 else "s"], "Take damage before the King does." + (" Infection eats them too." if s.players[1 - u.side].faction == "Eldritch Pact" else ""), {}, Look.GOLD))
 	if u.shield > 0:
-		out.append(_entry("Shield %d" % u.shield, "Takes damage first. Lasts until its next turn.", {}, Color("d8f6ff")))
+		out.append(_entry("%d shield" % u.shield, "Takes damage first.", {}, Color("d8f6ff")))
 	if u.infection > 0:
 		var limit := s.infection_limit(u)
-		out.append(_entry("Infected %d of %d" % [u.infection, limit], "At %d it changes sides." % limit, {}, Look.SPORE))
+		out.append(_entry("Infected %d of %d" % [u.infection, limit], "At %d it changes sides. This never heals." % limit, {}, Look.SPORE))
 	if u.stunned > 0:
-		out.append(_entry("Stunned", "It misses its next turn.", {}, Color("9fe8ff")))
+		out.append(_entry("Stunned", "Cannot act on its next turn.", {}, Color("9fe8ff")))
 	if u.next_bonus > 0:
-		out.append(_entry("Next attack +%d" % u.next_bonus, "", {}, Look.GOLD))
-	if u.side == s.turn and u.acted and u.form != "egg":
-		out.append(_entry("Has moved this turn", "", {}, Look.MUTED))
+		out.append(_entry("Next attack +%d" % u.next_bonus, "Already counted in the damage above.", {}, Look.GOLD))
+	if u.side == s.turn and u.acted and u.form != "egg" and not MoveFunctions.is_rooted(u):
+		if u.fresh:
+			out.append(_entry("Just arrived", "Can act from the next turn on.", {}, Look.MUTED))
+		else:
+			var free: bool = s.skill_list(u).any(func(k): return k.why_not == "")
+			out.append(_entry("Has moved", "It can still use its ability." if free else "", {}, Look.MUTED))
 	return out

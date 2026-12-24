@@ -6,13 +6,14 @@ extends PanelContainer
 signal closed
 
 const PAGES := [
-	["The goal", "[b]Take the enemy King.[/b] Everything else is a way to get there.\n\nPieces start with the moves you know from chess, and castling, en passant and promotion work. The difference is what you do with them: turn them into heroes, give them gear, set traps on them, and reshape the board.\n\nThere is no checkmate. If your King can be taken, the game warns you, but you have to deal with it yourself.\n\n[b]Only an attack can take a King.[/b] Spells, abilities and traps cannot.\n\nYou start with one faction. Play a match to its end, won or lost, to [b]unlock[/b] the next one."],
-	["Your turn", "You get [color=#f0c35e][b]3 action points[/b][/color] (AP) each turn. White gets 2 on the very first turn.\n\n[b]Move or attack[/b] costs 1. Each piece does this once per turn.\n[b]Playing a card[/b] costs 1 and its mana.\n[b]Hero abilities[/b] cost 1 or 2 and then need time to recharge.\n\n[b]Mana[/b] sits on the rim of your plate. It refills each turn and grows by 1. Capturing gives 1 at once. Losing a piece gives 2 on your next turn.\n\nYou draw a card each turn and can hold 8.\n\n[b]Time[/b]: the ray of light at the top of the screen is what is left of your turn. It turns orange at one half and red for the last tenth. When it is gone, the turn ends. You choose how long a turn may take before the match, or play without a clock."],
-	["Heroes", "A [b]hero rite[/b] turns a piece into a hero. It keeps its chess moves and gains HP, an ability, 2 item slots and 2 slots for traps and runes.\n\n[b]Supporter[/b]: 1 extra mana each turn, and an ability that helps others.\n[b]Archer[/b]: strikes from where it stands.\n[b]Fighter[/b]: 4 HP and 2 damage.\n[b]Tanker[/b]: 5 HP, and takes hits for allies beside it.\n\nPlain pieces have 1 HP and die to any hit. If an attack does not kill, the attacker stays where it was.\n\n[b]Some heroes cover 2 or 4 squares.[/b] Your pieces step aside for them, enemies do not. They move as one body, hit every enemy they land on, and can be hit on any of their squares.\n\nA hero King still has 1 HP, but gives the whole army an aura. That costs 8 mana and 2 AP."],
-	["Cards", "[b]Spells[/b] happen once. [b]Items[/b] and [b]runes[/b] stay on a piece. A plain piece can carry one, a hero more.\n\n[b]Traps[/b] go on your heroes. Your opponent is told that you set one, but not where or what it is.\n\nClick a card and then a glowing square, or drag it onto the board. Cards without a target need a second click."],
-	["Land", "[b]Dimension Shift[/b] is in every deck. The first one turns your half into the land of your faction. Each faction gets something else out of its land.\n\nPlay it again to add a whole new board of 8x8 squares beside or behind you. Pieces walk onto it as if it had always been there.\n\nAfter 150 turns the match is a draw."],
-	["The screen", "The [b]line at the top[/b] holds the last ten moves of both players. The newest is the largest. Point at one to read it and to see its squares on the board. The big sign on the right is the turn being played, with the time that is left.\n\nClick any piece, your own or your opponent's, to [b]read about it[/b]. Whatever has to do with squares comes with a small map, seen from your side. Point at a line and the squares light up on the real board.\n\nYour [b]tag[/b] at the bottom left shows your action points and what your faction is working towards. Point at a sign to read what it means. Whoever is waiting is dimmed.\n\nClick your [b]deck[/b] to see what is left in it."],
-	["Controls", "[b]Left click[/b]: choose a piece, then a glowing square\n[b]Right click[/b] or [b]Esc[/b]: cancel\n[b]Enter[/b]: end the turn\n\n[b]Drag with the right or middle button[/b]: turn the camera\n[b]Shift and drag[/b]: move the camera\n[b]Wheel[/b]: zoom\n[b]Q[/b] and [b]E[/b]: turn left and right\n[b]Space[/b]: camera back to the start\n\nSquares glow [color=#6fd3ff]blue[/color] for moves, [color=#ff6b57]red[/color] for attacks, [color=#c58bff]violet[/color] for ability targets and [color=#ffd257]gold[/color] for cards."],
+	["The basics", "[b]Kill the enemy King to win.[/b]\n\nClick a piece, then a glowing square: [color=#6fd3ff]blue[/color] to move, [color=#ff6b57]red[/color] to attack, [color=#c58bff]violet[/color] for an ability, [color=#ffd257]gold[/color] for a card.\n\nYou have [color=#f0c35e][b]3 actions[/b][/color] each turn. White has 2 on the very first turn.\n\n[b]Move or attack[/b]: 1 action, once per turn for each piece.\n[b]Play a card[/b]: 1 action and its mana.\n[b]Use an ability[/b]: 1 or 2 actions. A hero can move and use its ability in the same turn.\n\nThen press End turn."],
+	["Fighting", "The pieces move as in chess. The difference: they have [b]HP[/b] and [b]damage[/b].\n\nAn attack that kills moves the attacker onto the square. If the target survives, it stays hurt and the attacker stays where it was.\n\nPlain pieces have 1 HP, so any hit kills them. Heroes have more.\n\n[b]An attack[/b] is a piece striking with its own move or shot. Cards and abilities deal damage too, but they are not attacks: they cannot kill a King, and they do not set off traps.\n\n[b]There is no checkmate.[/b] A red warning tells you when enemy attacks can kill your King. Saving him is up to you.\n\nCastling, en passant and promotion work as in chess. After 150 turns the match is a draw."],
+	["Heroes", "A [b]Hero rite[/b] turns a plain piece into a hero. Most heroes keep the moves of their piece. A Pawn hero goes one square in any direction. A new hero can act at once.\n\n[b]Supporter[/b]: 3 HP, 1 damage. Helps others and gives 1 mana each turn.\n[b]Archer[/b]: 3 HP, 1 damage. Attacks without leaving its square.\n[b]Fighter[/b]: 4 HP, 2 damage.\n[b]Tanker[/b]: 5 HP, 1 damage. Takes the hit when a piece next to it is attacked, once per enemy turn.\n\n[b]The piece still counts.[/b] Rook: 1 more HP. Knight: a kill gives 1 action back. Bishop: its ability is ready every turn. Queen: stronger ability. King: stays at 1 HP, but helps all your heroes.\n\nSome heroes cover 2 or 4 squares. They hit every enemy they land on, and can be hit on each of their squares."],
+	["Mana and cards", "[b]Mana[/b] pays for cards. You get 1 on turn 1, 2 on turn 2 and so on, up to 10. What you do not use is lost.\nA kill gives 1 at once, a lost chess piece 2 more next turn, but you never have more than 12.\n\nYou draw 1 card each turn and can hold 8.\n\n[b]Spell[/b]: works once.\n[b]Item[/b] and [b]rune[/b]: stay on a piece. A plain piece carries one of them. A hero carries 2 items, and 2 runes or traps.\n[b]Trap[/b]: goes on a hero and works once, when that hero is attacked. Your opponent only learns that you have set one.\n\nClick a card, then a glowing square, or drag it there. A card without a target needs a second click."],
+	["Land", "[b]Dimension Shift[/b] is in every deck.\n\nThe first one turns your half of the board into land of your faction. Land helps you every turn. What it does depends on the faction, and the card tells you.\n\nThe next ones add a whole new board next to yours, up to two of them.\n\n[b]More factions[/b]: you start with one. Finish a match, won or lost, to unlock the next one. The Compendium explains each faction, its heroes and its cards."],
+	["The screen", "[b]Top[/b]: the last ten moves, the newest is the largest. Point at one to read what it did. The big sign is the turn. The ray of light is your time: orange means half is left, red the last tenth.\n\n[b]Bottom left[/b]: your tag with actions, mana on its rim, and what your faction works towards. Point at a sign to read about it.\n\n[b]Any piece[/b]: point at it to see its HP, moves and ability. The small maps show which squares are meant.\n\n[b]Bars over a piece[/b]: HP. White is shield, gold are scales. A violet number is infection, a gold diamond an item or rune, a red one your own trap.\n\n[b]Your deck[/b]: click it to see what is left in it."],
+	["Words", ""],
+	["Controls", "[b]Left click[/b]: choose a piece or card, then a glowing square\n[b]Right click[/b] or [b]Esc[/b]: cancel\n[b]Enter[/b]: end the turn\n\n[b]Drag with the right or middle button[/b]: turn the camera\n[b]Shift and drag[/b]: move the camera\n[b]Wheel[/b]: zoom\n[b]Q[/b] and [b]E[/b]: turn left and right\n[b]Space[/b]: camera back to the start"],
 ]
 
 var _text := RichTextLabel.new()
@@ -46,24 +47,25 @@ func _init() -> void:
 	right.add_child(_art)
 	_text.bbcode_enabled = true
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_text.add_theme_font_size_override("normal_font_size", 26)
-	_text.add_theme_font_size_override("bold_font_size", 26)
+	_text.add_theme_font_size_override("normal_font_size", 27)
+	_text.add_theme_font_size_override("bold_font_size", 27)
 	right.add_child(_text)
 	show_page(0)
 
 func show_page(page: int) -> void:
 	_title.text = PAGES[page][0]
-	_text.text = PAGES[page][1]
+	var words: bool = PAGES[page][0] == "Words"
+	_text.text = PAGES[page][1] if not words else "\n\n".join(Glossary.words_of("").map(func(w): return "[color=#f0c35e][b]%s[/b][/color]  %s" % [w.name, w.text]))
 	for i in _tabs.size():
 		_tabs[i].add_theme_color_override("font_color", Look.GOLD if i == page else Look.IVORY)
 	for c in _art.get_children():
 		_art.remove_child(c)
 		c.queue_free()
-	match page:
-		0:
+	match PAGES[page][0]:
+		"Fighting":
 			for base in ["pawn", "knight", "bishop", "rook", "queen", "king"]:
 				_art.add_child(Look.picture("res://scr/ui/portraits/normal_%s.png" % base, 138))
-		1:
+		"The basics":
 			for i in 3:
 				_art.add_child(Look.picture(Dress.path(Dress.NONE, "ap"), 92))
 			var gap := Control.new()
@@ -71,10 +73,10 @@ func show_page(page: int) -> void:
 			_art.add_child(gap)
 			for f in GameData.FACTIONS:
 				_art.add_child(Look.picture(Dress.path(f, "mana"), 104))
-		2:
+		"Heroes":
 			for i in 4:
 				_art.add_child(PiecePanel.portrait(Look.hero_art(GameData.FACTIONS[i], ["Knight", "Pawn", "Rook", "Knight"][i], GameData.ROLES[i]), GameData.FACTIONS[i], 146.0))
-		3:
+		"Mana and cards":
 			for card in ["insight", "iron_sword", "rune_might", "spike_trap", "rite_fighter", "dimension"]:
 				var holder := Control.new()
 				holder.custom_minimum_size = CardView.SIZE * 0.43
@@ -84,10 +86,10 @@ func show_page(page: int) -> void:
 				v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				holder.add_child(v)
 				_art.add_child(holder)
-		4:
+		"Land":
 			for f in GameData.FACTIONS:
 				_art.add_child(Look.picture("res://scr/ui/portraits/tile_%s.png" % Dress.SETS[f].key, 146))
-		5:
+		"The screen":
 			for m in [Reach.of_role("Tanker"), Reach.of_card("jump_jets"), Reach.of_card("minefield")]:
 				_art.add_child(AreaMap.new(m, [Vector2i.ZERO], 0, "res://scr/ui/portraits/normal_knight.png", 146.0))
 				var key := PiecePanel.key(m)

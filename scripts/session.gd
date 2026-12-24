@@ -8,7 +8,7 @@ var styles: Array = ["Technology Advancing", "Wings and Claws"]
 ## Which sides the computer plays.
 var computer: Array = [false, true]
 ## Index into ComputerPlayer.LEVELS.
-var level := 1
+var level := 0
 ## 0 means a different match every time.
 var match_seed := 0
 ## Seconds a player has for each turn; 0 for as long as they like.
@@ -26,6 +26,8 @@ var scenes := true
 ## The factions a person may play. They are earned in the order of GameData.FACTIONS: a match
 ## that is played to its end opens the one after it.
 var unlocked: Array = [GameData.FACTIONS[0]]
+## The factions somebody here has played a match to its end with. The others still get hints.
+var known: Array = []
 var file := FILE  ## where all this is saved; "" in tests, which must not touch the save of the player
 
 func _ready() -> void:
@@ -47,8 +49,10 @@ func finish_match(played: Array) -> Array:
 	for f in GameData.FACTIONS:
 		if not is_unlocked(f) and key_to(f) in played:
 			opened.append(f)
-	if not opened.is_empty():
+	var learned := GameData.FACTIONS.filter(func(f): return f in played and not f in known)
+	if not opened.is_empty() or not learned.is_empty():
 		unlocked = unlocked + opened
+		known = known + learned
 		save()
 	return opened
 
@@ -68,6 +72,9 @@ func read(from: String) -> void:
 	turn_time = f.get_value("settings", "turn_time", turn_time)
 	var saved: Array = f.get_value("progress", "unlocked", [])
 	unlocked = GameData.FACTIONS.filter(func(n): return n in saved or key_to(n) == "")
+	# Older saves only tell what was opened, and that was done by playing the one before it.
+	known = f.get_value("progress", "known", unlocked.map(key_to).filter(func(n): return n != ""))
+	level = f.get_value("settings", "level", mini(1, known.size()))
 
 func write(to: String) -> void:
 	var f := ConfigFile.new()
@@ -77,7 +84,9 @@ func write(to: String) -> void:
 	f.set_value("settings", "fullscreen", fullscreen)
 	f.set_value("settings", "scenes", scenes)
 	f.set_value("settings", "turn_time", turn_time)
+	f.set_value("settings", "level", level)
 	f.set_value("progress", "unlocked", unlocked)
+	f.set_value("progress", "known", known)
 	f.save(to)
 
 func show_fullscreen(on: bool) -> void:
