@@ -466,13 +466,15 @@ def save(pic, path, **more):
 
 
 if __name__ == "__main__":
+    import decks
     import pictures
+    known = {**pictures.ALL, **decks.ALL}
     args = sys.argv[1:]
     out = args[args.index("--out") + 1] if "--out" in args else os.path.join(ROOT, "art", "cover")
     for name in [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] != "--out")]:
         t0 = time.time()
         torch.manual_seed(1)
-        pic = pictures.ALL[name]("--draft" in args)
+        pic = known[name]("--draft" in args)
         see_through = pic.shape[0] == 4
         save(pic, os.path.join(out, name + (".png" if see_through else ".jpg")), **({} if see_through else {"quality": 90 if "--draft" in args else 94, "subsampling": 0}))
         print("DRAWN %s %.0fs" % (name, time.time() - t0), flush=True)

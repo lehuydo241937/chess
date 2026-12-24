@@ -2,13 +2,15 @@
 class_name MainMenu
 extends Control
 
-const LEVEL_TEXT := ["Easy. Makes mistakes, good for a first match.", "Medium. Makes few mistakes.", "Hard. Thinks further ahead and takes longer."]
-
 ## The name of the game, drawn by tools/cover like the covers.
 const LOGO := "res://scr/ui/cover/logo.png"
 
-## What can be chosen as the time for one turn, in seconds.
-const TIMES := [0, 60, 120, 180]
+const LEVEL_NAME := ComputerPlayer.LEVELS
+const LEVEL_NOTE := ["many mistakes", "few mistakes", "thinks ahead"]
+## What can be chosen as the time for one turn, in seconds, from short to long.
+const TIMES := [60, 120, 180, 0]
+const TIME_NAME := ["Blitz", "Standard", "Long", "Endless"]
+const TIME_NOTE := ["1 minute", "2 minutes", "3 minutes", "no limit"]
 
 var _cover := Cover.new()
 var _root := Control.new()
@@ -107,12 +109,20 @@ func _quit() -> void:
 
 func open_setup() -> void:
 	_check_choices()
-	_draw_setup()
+	_show_page(SetupView.new(self))
+
+## The setup, while it is open.
+func setup() -> SetupView:
+	return _page as SetupView
+
+func _refresh() -> void:
+	if setup() != null:
+		setup().refresh()
 
 func choose_opponent(computer: bool) -> void:
 	_against_computer = computer
 	_check_choices()
-	_draw_setup()
+	_refresh()
 
 ## The player takes faction and deck along to the other side.
 func set_human_side(side: int) -> void:
@@ -120,7 +130,7 @@ func set_human_side(side: int) -> void:
 		_human = side
 		_faction.reverse()
 		_style.reverse()
-	_draw_setup()
+	_refresh()
 
 ## People play what they have unlocked. The computer plays everything.
 func may_play(side: int, faction: String) -> bool:
@@ -141,16 +151,29 @@ func choose(side: int, faction: String, style: String) -> void:
 		return
 	_faction[side] = faction
 	_style[side] = style if style in GameData.styles(faction) else GameData.styles(faction)[0]
-	_draw_setup()
+	_refresh()
 
-func choose_level(level: int) -> void:
-	_level = level
-	_draw_setup()
+func choose_level(to: int) -> void:
+	_level = to
+	_refresh()
 
 ## Seconds for each turn, 0 without a clock.
 func choose_time(seconds: int) -> void:
 	_time = seconds
-	_draw_setup()
+	_refresh()
+
+func against_computer() -> bool:
+	return _against_computer
+
+## The side of the left half: the person at the screen, or the first of two.
+func human_side() -> int:
+	return _human
+
+func level() -> int:
+	return _level
+
+func turn_time() -> int:
+	return _time
 
 func faction_of(side: int) -> String:
 	return _faction[side]
@@ -166,144 +189,7 @@ func store_choices() -> void:
 	Session.match_seed = 0
 	Session.turn_time = _time
 
-func _start() -> void:
+func start() -> void:
 	store_choices()
 	Session.save()
 	get_tree().change_scene_to_file("res://scenes/world.tscn")
-
-func _draw_setup() -> void:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", Dress.frame(Dress.NONE, 0.40, 36.0))
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 18)
-	panel.add_child(col)
-	var sides := HBoxContainer.new()
-	sides.add_theme_constant_override("separation", 26)
-	col.add_child(sides)
-	# The person at the screen is always the left column against the computer.
-	var order := [_human, 1 - _human] if _against_computer else [0, 1]
-	for side in order:
-		sides.add_child(_side_column(side))
-	var against := HBoxContainer.new()
-	against.add_theme_constant_override("separation", 12)
-	against.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(against)
-	against.add_child(Look.label("Play against", 23, Look.MUTED))
-	against.add_child(_toggle("Computer", _against_computer, choose_opponent.bind(true)))
-	against.add_child(_toggle("Second player", not _against_computer, choose_opponent.bind(false)))
-	if _against_computer:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		col.add_child(row)
-		row.add_child(Look.label("You play", 23, Look.MUTED))
-		for side in 2:
-			row.add_child(_toggle(Look.SIDE_NAME[side], side == _human, set_human_side.bind(side)))
-		var gap := Control.new()
-		gap.custom_minimum_size = Vector2(40, 0)
-		row.add_child(gap)
-		row.add_child(Look.label("Strength", 23, Look.MUTED))
-		for i in ComputerPlayer.LEVELS.size():
-			row.add_child(_toggle(ComputerPlayer.LEVELS[i], i == _level, choose_level.bind(i)))
-		var note := Look.label(LEVEL_TEXT[_level], 20, Look.MUTED)
-		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(note)
-	var clock := HBoxContainer.new()
-	clock.add_theme_constant_override("separation", 12)
-	clock.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(clock)
-	clock.add_child(Look.label("Time for a turn", 23, Look.MUTED))
-	for t in TIMES:
-		clock.add_child(_toggle("No limit" if t == 0 else ("%d minute%s" % [t / 60, "" if t == 60 else "s"]), t == _time, choose_time.bind(t)))
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 16)
-	col.add_child(buttons)
-	buttons.add_child(Look.button("Back", open_title, 26, 180))
-	var go := Look.button("Start the match", _start, 28, 320)
-	go.add_theme_stylebox_override("normal", Dress.button(Dress.NONE, Color(1.45, 1.3, 1.0), 0.42))
-	go.add_theme_color_override("font_color", Look.GOLD)
-	buttons.add_child(go)
-	_show_page(_centered(panel))
-
-func _toggle(text: String, on: bool, pressed: Callable) -> Button:
-	var b := Look.button(text, pressed, 23, 110)
-	if on:
-		b.add_theme_stylebox_override("normal", Dress.button(Dress.NONE, Color(1.45, 1.3, 1.0)))
-		b.add_theme_color_override("font_color", Look.GOLD)
-	return b
-
-func _side_column(side: int) -> Control:
-	var col := VBoxContainer.new()
-	col.custom_minimum_size = Vector2(640, 0)
-	col.add_theme_constant_override("separation", 10)
-	var who: String = Look.SIDE_NAME[side]
-	if _against_computer:
-		who = "You, %s" % who if side == _human else "Computer, %s" % who
-	col.add_child(Look.label(who, 30, Look.SIDE[side], true))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	col.add_child(row)
-	for faction in GameData.FACTIONS:
-		row.add_child(_faction_button(side, faction))
-	var info: Dictionary = Look.FACTIONS[_faction[side]]
-	var name_label := Look.label(_faction[side], 28, info.color.lightened(0.25), true)
-	col.add_child(name_label)
-	col.add_child(Look.paragraph(info.line, 21, Look.MUTED))
-	col.add_child(Look.label("Deck", 18, Look.GOLD, true))
-	for style in GameData.styles(_faction[side]):
-		col.add_child(_deck_button(side, style))
-	return col
-
-func _faction_button(side: int, faction: String) -> Button:
-	var info: Dictionary = Look.FACTIONS[faction]
-	var on: bool = _faction[side] == faction
-	var b := Look.button("", choose.bind(side, faction, ""), 20, 152)
-	b.custom_minimum_size.y = 168
-	b.tooltip_text = faction
-	b.add_theme_stylebox_override("normal", Look.box(Color(info.color.darkened(0.72), 0.95), info.color if on else Look.LINE, 3 if on else 1, 10, 6))
-	b.add_theme_stylebox_override("hover", Look.box(Color(info.color.darkened(0.6), 0.95), info.color, 3, 10, 6))
-	var art := Look.picture(Look.hero_art(faction, "Queen" if faction == "Eldritch Pact" else "King", "Fighter"), 150)
-	art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	art.offset_left = 6
-	art.offset_right = -6
-	art.offset_top = 6
-	art.offset_bottom = -6
-	b.add_child(art)
-	if not may_play(side, faction):
-		b.disabled = true
-		b.tooltip_text = lock_text(faction)
-		b.add_theme_stylebox_override("disabled", Look.box(Color(info.color.darkened(0.86), 0.95), Look.LINE, 1, 10, 6))
-		art.modulate = Color(0.10, 0.10, 0.14)
-		b.add_child(_lock_sign(faction))
-	return b
-
-## A padlock, and below it the sign of the faction whose match opens it.
-func _lock_sign(faction: String) -> Control:
-	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 2)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for part in [[Dress.path(Dress.NONE, "lock"), 74], [Dress.path(Session.key_to(faction), "emblem"), 52]]:
-		var p := Look.picture(part[0], part[1])
-		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		col.add_child(p)
-	return col
-
-func _deck_button(side: int, style: String) -> Button:
-	var on: bool = _style[side] == style
-	var b := Look.button("", choose.bind(side, _faction[side], style), 20)
-	b.custom_minimum_size.y = 104
-	b.add_theme_stylebox_override("normal", Look.box(Color("4a3a18") if on else Look.RAISED, Look.GOLD if on else Look.LINE, 2 if on else 1, 8, 12))
-	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	col.offset_left = 16
-	col.offset_right = -16
-	col.offset_top = 9
-	col.add_theme_constant_override("separation", 0)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(col)
-	col.add_child(Look.label(style, 23, Look.IVORY, true))
-	col.add_child(Look.paragraph(GameData.decks[_faction[side]][style].text, 20, Look.MUTED))
-	return b

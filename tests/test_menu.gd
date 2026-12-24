@@ -28,8 +28,10 @@ func test_one_button_leads_to_both_kinds_of_match() -> void:
 	var names := m.find_children("*", "Button", true, false).map(func(b): return b.text)
 	eq(names, ["Play", "Compendium", "How to play", "Settings", "Quit"], "the title")
 	m.open_setup()
-	names = m.find_children("*", "Button", true, false).filter(func(b): return not b.is_queued_for_deletion()).map(func(b): return b.text)
-	yes("Computer" in names and "Second player" in names, "who to play against: %s" % [names])
+	eq(m.setup().config.mode.text(), "PVP" if not m.against_computer() else "PVE", "a switch between them")
+	m.setup().config.mode.press()
+	m.setup().config.mode.press()
+	eq(m.setup().config.mode.text(), "PVP" if not m.against_computer() else "PVE", "there and back")
 	close(m)
 
 func test_the_last_opponent_is_offered_again() -> void:

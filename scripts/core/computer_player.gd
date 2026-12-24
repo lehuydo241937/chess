@@ -4,7 +4,7 @@
 class_name ComputerPlayer
 extends RefCounted
 
-const LEVELS := ["Recruit", "Captain", "Warlord"]
+const LEVELS := ["Easy", "Normal", "Hard"]
 ## Plans kept per step.
 static var width := [1, 3, 6]
 ## How random the choice is.

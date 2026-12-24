@@ -112,6 +112,14 @@ static func picture(path: String, side: float) -> TextureRect:
 static func hero_art(faction: String, base: String, role: String) -> String:
 	return "res://scr/ui/portraits/%s_%s_%s.png" % [FACTIONS[faction].key, base.to_lower(), role.to_lower()]
 
+## The large picture of a deck: the piece it is about.
+static func splash(_faction: String, style: String) -> String:
+	return "res://scr/ui/decks/%s.webp" % style.to_lower().replace(" ", "_")
+
+## The portrait of the same piece.
+static func deck_art(faction: String, style: String) -> String:
+	return "res://scr/ui/portraits/%s.png" % GameData.decks[faction][style].hero
+
 static func card_art(card: String, faction: String) -> String:
 	var d: Dictionary = GameData.cards[card]
 	match d.type:

@@ -18,6 +18,8 @@ computer. Made with Godot 4.6.
 | Match on screen | `scenes/world.tscn`, `scripts/match_monitor.gd`, `scripts/piece.gd`, `scripts/view/` |
 | Transformation scenes | `scripts/view/entrance.gd` (who does what when), `scripts/view/stage_props.gd` (dragon, tentacles), `scr/shader/transform.gdshader` (new model), `scr/shader/old_piece.gdshader` (old piece) |
 | Menus and HUD | `scripts/menu.gd`, `scripts/ui.gd`, `scripts/ui/` |
+| Screen before a match | `scripts/ui/setup_view.gd` (the whole), `deck_half.gd` (one player), `flip_tray.gd` (logos that turn into decks), `match_config.gd` (settings), `switch.gd`, `stop_line.gd`, `key_guide.gd`; what was chosen: `scripts/menu.gd` |
+| Pictures of the decks | `scr/ui/decks/`, large versions in `art/decks/`, drawn by `tools/cover/decks.py`; which piece stands for a deck: `hero` in `data/cards.json` |
 | Look of each faction on the screen | `scripts/ui/dress.gd` (colours, frames, buttons), pictures in `scr/ui/skin/` |
 | Tag of a player and their deck | `scripts/view/standing.gd` (what the signs say), `scripts/ui/side_plate.gd`, `scripts/ui/deck_view.gd` |
 | Which factions are unlocked | `scripts/session.gd` (rule and save), locks in `scripts/menu.gd`, `scripts/ui/unlock_view.gd` |
