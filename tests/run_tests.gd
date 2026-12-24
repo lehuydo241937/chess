@@ -6,6 +6,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	root.get_node("Session").file = ""  # the save belongs to the player
 	var filter := ""
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:

@@ -1,10 +1,8 @@
 ## The line at the top of the screen. Its ten points are the last ten moves of both players,
-## larger the newer they are; the big one on the right is the turn that is being played.
-## Below them runs what is left of the player's time, told in the way of the faction:
-##   Iron Sovereignty  a fuse burns towards a bomb
-##   Eldritch Pact     a tentacle creeps closer and an eye opens
-##   Dragon Soul       a dragon chases the flaming pearl
-##   Aether-Mech       a string of bulbs goes dark while a wheel ticks
+## larger the newer they are; the big one on the right is the turn that is being played, in a
+## medallion of the faction whose turn it is.
+## The medallion sends out a ray of light under the points: the time that is left. It shortens,
+## and turns from yellow to orange at one half and to red below one tenth.
 class_name Timeline
 extends Control
 
@@ -12,10 +10,16 @@ extends Control
 signal pointed(cells: Array)
 
 const COUNT := 10
-const SIZE := Vector2(740, 150)
-const MID := 62.0      ## height of the middle of all points
+const SIZE := Vector2(740, 180)
+const MID := 96.0      ## height of the current turn and of the beam
 const BIG := 46.0      ## radius of the current turn
-const HURRY := 10.0    ## seconds from which on everything gets nervous
+const CLEAR := 13.0    ## between the beam's middle and the points above it
+const RIM := 57.0      ## where the beam leaves the medallion, counted from its middle
+const START := 10.0    ## how far to the left a whole beam reaches
+const BEAM := 8.0      ## half its width at the medallion
+const WARNING := 0.5
+const DANGER := 0.1
+const LIGHT := {"calm": Color("ffcf3a"), "warning": Color("ff7a14"), "danger": Color("ff1f14")}
 const FAR_OFF := Vector2(-99, -99)
 const KIND_COLOR := {"move": Color("26324c"), "attack": Color("5e1f1d"), "skill": Color("41265f"), "card": Color("5a4418")}
 
@@ -28,15 +32,15 @@ var seconds := 0.0
 var thinking := false  ## the computer is at work
 var finished := false
 
+var _beam := ColorRect.new()
+var _ray := ShaderMaterial.new()
+var _shade: Color = LIGHT.calm  ## on its way from one colour to the next
 var _light := Control.new()  ## everything that shines
 var _top := Control.new()
 var _note_box := PanelContainer.new()
 var _note := Look.label("", 19, Look.IVORY)
 var _under := -1       ## index of the point under the mouse
 var _slide := 0.0      ## 1 when a new point has just appeared, then 0
-var _path := PackedVector2Array()
-var _way: Array[float] = []  ## length of the path up to each of its points
-var _sparks: Array = []
 var _clock := 0.0      ## for everything that moves
 var _blink := 3.0
 var _turned := 0.0     ## angle of the wheel
@@ -49,6 +53,16 @@ func _init() -> void:
 	var shine := CanvasItemMaterial.new()
 	shine.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_light.material = shine
+	_ray.shader = preload("res://scr/shader/beam.gdshader")
+	_beam.material = _ray
+	_beam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_beam.show_behind_parent = true
+	_beam.position = Vector2(0, MID - 45.0)
+	_beam.size = Vector2(_x_of(COUNT), 90)
+	_ray.set_shader_parameter("size", _beam.size)
+	_ray.set_shader_parameter("rim", RIM)
+	_ray.set_shader_parameter("wide", BEAM)
+	add_child(_beam)
 	for layer: Control in [_light, _top]:
 		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -62,7 +76,6 @@ func _init() -> void:
 	_note_box.z_index = 5
 	add_child(_note_box)
 	mouse_exited.connect(point_at.bind(FAR_OFF))
-	_lay_path()
 
 # --- Where things are ----------------------------------------------------
 
@@ -73,10 +86,12 @@ func radius_of(i: float) -> float:
 
 func place_of(i: float) -> Vector2:
 	var low := floori(clampf(i, 0.0, 10.0))
-	var x := _x_of(low)
-	if i > low:
-		x = lerpf(x, _x_of(low + 1), i - low)
-	return Vector2(x, MID)
+	var at := _spot(low)
+	return at.lerp(_spot(low + 1), i - low) if i > low else at
+
+## The points stand on the light, the turn is where it comes from.
+func _spot(i: int) -> Vector2:
+	return Vector2(_x_of(i), MID if i >= COUNT else MID - CLEAR - radius_of(i))
 
 func _x_of(i: int) -> float:
 	if i >= COUNT:
@@ -86,32 +101,23 @@ func _x_of(i: int) -> float:
 		x += radius_of(k) + radius_of(k + 1) + 9.0
 	return x
 
-## The line under the points: it hangs below them and climbs into the last one.
-func _lay_path() -> void:
-	var c := Curve2D.new()
-	var before := Vector2(-6, MID + 22)
-	for i in COUNT:
-		var p := Vector2(_x_of(i), MID + radius_of(i) + 13.0)
-		if i == 0:
-			c.add_point(before, Vector2.ZERO, Vector2(12, 0))
-		var pull := Vector2(maxf(8.0, (p.x - before.x) / 3.0), 0.6)
-		c.add_point(p, -pull, pull if i < COUNT - 1 else Vector2(34, 2))
-		before = p
-	c.add_point(Vector2(_x_of(COUNT) - BIG * 1.12, MID), Vector2(-26, 14), Vector2.ZERO)
-	c.bake_interval = 5.0
-	_path = c.get_baked_points()
-	_way = [0.0]
-	for i in range(1, _path.size()):
-		_way.append(_way[-1] + _path[i].distance_to(_path[i - 1]))
+# --- The beam ------------------------------------------------------------
 
-## A place on the line, `far` pixels from its start. It goes on straight beyond its ends.
-func _along(far: float) -> Vector2:
-	if far <= 0.0:
-		return _path[0] + Vector2(far, 0)
-	if far >= _way[-1]:
-		return _path[-1] + (_path[-1] - _path[-2]).normalized() * (far - _way[-1])
-	var i := _way.bsearch(far)
-	return _path[i - 1].lerp(_path[i], (far - _way[i - 1]) / maxf(0.001, _way[i] - _way[i - 1]))
+static func stage(share: float) -> String:
+	return "calm" if share > WARNING else ("warning" if share >= DANGER else "danger")
+
+func stage_now() -> String:
+	return stage(1.0 - _spent())
+
+func whole_length() -> float:
+	return _x_of(COUNT) - RIM - START
+
+func beam_length() -> float:
+	return whole_length() * (1.0 - _spent())
+
+## Half the width of the beam, from 0 at the medallion to 1 at its tip.
+func beam_width(out: float) -> float:
+	return BEAM * (1.0 - out)
 
 func _index_at(at: Vector2) -> int:
 	for i in range(COUNT, -1, -1):
@@ -194,7 +200,7 @@ func _gui_input(event: InputEvent) -> void:
 # --- Moving --------------------------------------------------------------
 
 func _hurried() -> bool:
-	return time >= 0.0 and seconds <= HURRY and not finished and not thinking
+	return time >= 0.0 and time < DANGER and not finished and not thinking
 
 ## How much of the line has been used up, 0 to 1.
 func _spent() -> float:
@@ -208,16 +214,22 @@ func _process(delta: float) -> void:
 	_blink -= delta
 	if _blink < -0.16:
 		_blink = randf_range(2.0, 6.0)
-	for p in _sparks:
-		p.life -= delta
-		p.at += p.go * delta
-		p.go += Vector2(0, 130) * delta
-	_sparks = _sparks.filter(func(p): return p.life > 0.0)
-	if faction == "Iron Sovereignty" and time >= 0.0 and not finished and not thinking and randf() < delta * (110.0 if _hurried() else 55.0):
-		var life := randf_range(0.2, 0.55)
-		_sparks.append({"at": _along(_spent() * _way[-1]), "go": Vector2.from_angle(randf_range(-PI, 0.3)) * randf_range(25, 120), "life": life, "full": life})
+	_shade = _shade.lerp(LIGHT[stage_now()], 1.0 - exp(-delta * 5.0))
+	_ray.set_shader_parameter("color", _shade)
+	_ray.set_shader_parameter("len", beam_length())
+	_ray.set_shader_parameter("clock", _clock)
+	_ray.set_shader_parameter("strength", _strength())
+	_beam.visible = not finished
 	for layer: Control in [self, _light, _top]:
 		layer.queue_redraw()
+
+## A clock that does not run gives a quiet light, one that runs out a pulsing one.
+func _strength() -> float:
+	if thinking:
+		return 0.30 + 0.06 * sin(_clock * 2.4)
+	if _hurried():
+		return 1.15 + 0.35 * sin(_clock * 11.0)
+	return 0.8 if time < 0.0 else 1.0
 
 # --- Drawing -------------------------------------------------------------
 
@@ -226,42 +238,8 @@ func _stamp(on: CanvasItem, picture: Texture2D, at: Vector2, wide: float, tint :
 	on.draw_texture_rect(picture, Rect2(-wide / 2, -wide / 2, wide, wide), false, tint)
 	on.draw_set_transform(Vector2.ZERO)
 
-## Bends a picture along the line, from one distance to another.
-func _ribbon(on: CanvasItem, picture: Texture2D, from: float, to: float, wide: float, tint: Color, wave := 0.0, u0 := 0.0, u1 := 1.0) -> void:
-	var n := clampi(ceili(absf(to - from) / 7.0), 2, 130)
-	var pts := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	var colors := PackedColorArray()
-	var index := PackedInt32Array()
-	for i in n + 1:
-		var t := float(i) / n
-		var far := lerpf(from, to, t)
-		var here := _along(far)
-		var across := (_along(far + 3.0) - _along(far - 3.0)).normalized().orthogonal() * -1.0
-		if wave > 0.0:  # the head stays steady, the tail swings
-			here += across * sin(_clock * 5.0 - t * 9.0) * wave * (1.0 - t * 0.75)
-		pts.append(here - across * wide / 2.0)
-		pts.append(here + across * wide / 2.0)
-		uvs.append(Vector2(lerpf(u0, u1, t), 0))
-		uvs.append(Vector2(lerpf(u0, u1, t), 1))
-		colors.append(tint)
-		colors.append(tint)
-		if i < n:
-			index.append_array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2])
-	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), index, pts, colors, uvs, PackedInt32Array(), PackedFloat32Array(), picture.get_rid())
-
-## The line itself: `tint` for what is left, `gone` for what is used up.
-func _draw_track(gone: Color) -> void:
-	var picture := Dress.picture(faction, "track")
-	var all := _way[-1]
-	var cut := _spent()
-	if cut > 0.0 and faction != "Eldritch Pact":
-		_ribbon(self, picture, 0.0, all * cut, 34.0, gone, 0.0, 0.0, cut)
-	if cut < 1.0:
-		_ribbon(self, picture, all * cut, all, 34.0, Color.WHITE if faction != "Eldritch Pact" else Color(0.42, 0.34, 0.50), 0.0, cut, 1.0)
-
 func _draw() -> void:
-	_draw_track({"Iron Sovereignty": Color(0.16, 0.14, 0.15), "Eldritch Pact": Color(0.55, 0.45, 0.6), "Dragon Soul": Color(0.55, 0.32, 0.25), "Aether-Mech": Color(0.38, 0.42, 0.46)}[faction])
+	draw_line(Vector2(START, MID), Vector2(_x_of(COUNT) - RIM, MID), Color(1, 1, 1, 0.10), 2.0, true)  # where the whole beam lay
 	for i in COUNT:
 		_draw_point(i)
 	_draw_now()
@@ -298,9 +276,7 @@ func _draw_now() -> void:
 	var beat := 0.5 + 0.5 * sin(_clock * (14.0 if _hurried() else 3.0))
 	match faction:
 		"Iron Sovereignty":
-			if _hurried():
-				at += Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 1.6
-			_stamp(self, Dress.picture(faction, "now"), at, wide, Color.WHITE.lerp(Color(2.4, 0.8, 0.55), hot * hot * (0.75 + 0.25 * beat)))
+			_stamp(self, Dress.picture(faction, "now"), at, wide * 1.04, Color.WHITE.lerp(Color(1.5, 1.05, 0.85), hot * hot * (0.75 + 0.25 * beat)))
 		"Eldritch Pact":
 			_draw_eye(at, wide, hot)
 		"Aether-Mech":
@@ -350,110 +326,27 @@ func _glow(at: Vector2, wide: float, color: Color) -> void:
 
 func _draw_light() -> void:
 	var at := place_of(COUNT)
-	var all := _way[-1]
-	var front := _along(all * _spent())
 	var hot := _spent()
 	var beat := 0.5 + 0.5 * sin(_clock * (14.0 if _hurried() else 3.0))
 	var glow := Dress.glow(faction)
-	var runs := time >= 0.0 and not thinking and not finished
+	if not finished:  # the light of the beam on the edge it leaves
+		_glow(at - Vector2(RIM - 6.0, 0), 74.0, Color(_shade, 0.42 * _strength()))
 	match faction:
-		"Iron Sovereignty":
-			_glow(at, 150.0, Color(glow, 0.10 + 0.55 * hot * hot * (0.6 + 0.4 * beat)))
-			if runs:
-				var flick := randf_range(0.8, 1.15)
-				_glow(front, 66.0 * flick, Color(1.0, 0.45, 0.12, 0.9))
-				_glow(front, 24.0 * flick, Color(1.0, 0.95, 0.75, 1.0))
-			for p in _sparks:
-				_glow(p.at, 9.0, Color(1.0, 0.65, 0.25, p.life / p.full))
+		"Iron Sovereignty":  # the furnace behind the plate
+			_glow(at, 112.0, Color(glow, 0.10 + 0.60 * hot * hot * (0.6 + 0.4 * beat)))
 		"Eldritch Pact":
 			_glow(at, 150.0, Color(glow, 0.12 + 0.25 * hot * beat))
-			for i in 9:
-				var far := fposmod(_clock * 16.0 + i * all / 9.0, all)
-				_glow(_along(far), 16.0, Color(glow, 0.35 * sin(PI * far / all)))
-			if runs:
-				_glow(front, 44.0 + 8.0 * beat, Color(glow, 0.55))
 		"Dragon Soul":
 			for i in 8:  # flames licking around the pearl
 				var a := TAU * i / 8.0 + _clock * 0.7
 				var lick := 0.5 + 0.5 * sin(_clock * 6.0 + i * 2.3)
 				_glow(at + Vector2(cos(a), sin(a)) * 40.0 + Vector2(0, -8.0 * lick), 36.0 + 20.0 * lick, Color(1.0, 0.42, 0.10, 0.22 + 0.55 * hot))
 			_glow(at, 90.0, Color(1.0, 0.85, 0.55, 0.12 + 0.2 * beat))
-			if runs:
-				for i in 7:  # embers where it has passed
-					var far := all * hot - 60.0 - i * 26.0
-					if far > 0.0:
-						_glow(_along(far) + Vector2(0, sin(_clock * 4.0 + i) * 3.0), 20.0, Color(1.0, 0.45, 0.12, 0.55 * (1.0 - i / 7.0)))
-				if _hurried():
-					for i in 6:
-						_glow(front.lerp(at, (i + randf()) / 6.0), 34.0, Color(1.0, 0.5, 0.12, 0.7))
 		"Aether-Mech":
-			for i in 11:
-				var share := (i + 0.5) / 11.0
-				var on := 1.0 if share > hot + 0.045 else (randf_range(0.0, 1.0) if share > hot else 0.0)
-				_glow(_bulb(share), 40.0, Color(glow, 0.50 * on))
-			for i in 5:
-				var far := fposmod(_clock * 120.0 + i * all / 5.0, all)
-				if far > all * hot:
-					_glow(_along(far), 18.0, Color(glow, 0.7))
-			if runs and randf() < 0.75:
-				_bolt(front, _along(all * hot + randf_range(22, 52)), glow)
 			_glow(at, 120.0, Color(glow, (0.28 + 0.10 * beat) * (randf_range(0.4, 1.0) if _hurried() else 1.0)))
 
-## Its tip keeps its shape; the arm behind it is as long as it has to be.
-func _draw_tentacle(tip: float) -> void:
-	const TIP := 150.0
-	const PART := 48.0
-	var picture := Dress.picture(faction, "rider")
-	var tint := Color(1.35, 1.25, 1.35)
-	var flip := true
-	# Close to its egg only the front of it is out.
-	var back := maxf(0.0, tip - TIP)
-	_ribbon(_top, picture, back, tip, 40.0, tint, 0.0, 0.06 if tip > TIP else 1.0 - 0.94 * tip / TIP, 1.0)
-	while back > 0.0:
-		var from := maxf(0.0, back - PART)
-		var share := (back - from) / PART
-		var near := 0.06 if flip else 0.34
-		_ribbon(_top, picture, from, back, 40.0, tint, 0.0, lerpf(near, 0.34 if flip else 0.06, share), near)
-		back = from
-		flip = not flip
-	_stamp(_top, Dress.picture(faction, "mana"), _along(0.0), 58.0)
-
-## The dragon comes out of a cloud.
-func _draw_cloud(at: Vector2, dense: float) -> void:
-	for i in 9:
-		var way := Vector2.from_angle(i * 2.4) * Vector2(17, 9) * (0.4 + 0.6 * float(i % 3) / 2.0)
-		var wide := 46.0 + 9.0 * sin(_clock * 0.9 + i * 1.7)
-		_top.draw_texture_rect(Dress.halo(), Rect2(at + way - Vector2(wide, wide) / 2.0, Vector2(wide, wide)), false, Color(1.0, 0.90, 0.80, 0.55 * dense))
-
-func _bulb(share: float) -> Vector2:
-	return _along(_way[-1] * share) + Vector2(0, 14)
-
-func _bolt(from: Vector2, to: Vector2, color: Color) -> void:
-	var pts := PackedVector2Array([from])
-	for i in range(1, 6):
-		pts.append(from.lerp(to, i / 6.0) + Vector2(randf_range(-3, 3), randf_range(-8, 8)))
-	pts.append(to)
-	_light.draw_polyline(pts, Color(color, 0.9), 2.0, true)
-	_light.draw_polyline(pts, Color(1, 1, 1, 0.8), 1.0, true)
-	_glow(from, 34.0, color)
-
 func _draw_top() -> void:
-	var at := place_of(COUNT)
-	var all := _way[-1]
-	var hot := _spent()
-	match faction:
-		"Eldritch Pact":
-			_draw_tentacle(maxf(30.0, all * hot))
-		"Dragon Soul":
-			const LONG := 222.0
-			var head := maxf(74.0, all * hot)
-			_ribbon(_top, Dress.picture(faction, "rider"), maxf(0.0, head - LONG), head, 57.0, Color(1.12, 1.08, 1.05), 8.0, maxf(0.0, 1.0 - head / LONG), 1.0)
-			_draw_cloud(_along(0.0), clampf(1.6 - head / LONG, 0.0, 1.0))
-		"Aether-Mech":
-			for i in 11:
-				var share := (i + 0.5) / 11.0
-				_stamp(_top, Dress.picture(faction, "mana" if share > hot else "empty"), _bulb(share), 23.0, Color.WHITE, PI)
-	_draw_number(at)
+	_draw_number(place_of(COUNT))
 
 func _draw_number(at: Vector2) -> void:
 	var font := Look.title_font()
@@ -487,4 +380,4 @@ func _draw_number(at: Vector2) -> void:
 	box = plain.get_string_size(below, HORIZONTAL_ALIGNMENT_LEFT, -1, high)
 	from = Vector2(at.x - box.x / 2.0, at.y + BIG + 27.0)
 	_top.draw_string_outline(plain, from, below, HORIZONTAL_ALIGNMENT_LEFT, -1, high, 7, Color(0.03, 0.03, 0.06, 0.9))
-	_top.draw_string(plain, from, below, HORIZONTAL_ALIGNMENT_LEFT, -1, high, Look.BAD if hurry else Dress.accent(faction))
+	_top.draw_string(plain, from, below, HORIZONTAL_ALIGNMENT_LEFT, -1, high, _shade.lightened(0.25) if time >= 0.0 and not thinking else Dress.accent(faction))

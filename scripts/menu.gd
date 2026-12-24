@@ -46,7 +46,7 @@ func _show_page(p: Control) -> void:
 	_root.add_child(p)
 
 func open_title() -> void:
-	_cover.take_turns()
+	_cover.change()
 	var page := Control.new()
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -106,20 +106,39 @@ func _quit() -> void:
 # --- Match setup ---------------------------------------------------------
 
 func open_setup() -> void:
-	for side in 2:
-		if not _style[side] in GameData.styles(_faction[side]):
-			_style[side] = GameData.styles(_faction[side])[0]
+	_check_choices()
 	_draw_setup()
 
 func choose_opponent(computer: bool) -> void:
 	_against_computer = computer
+	_check_choices()
 	_draw_setup()
 
+## The player takes faction and deck along to the other side.
 func set_human_side(side: int) -> void:
-	_human = side
+	if side != _human:
+		_human = side
+		_faction.reverse()
+		_style.reverse()
 	_draw_setup()
+
+## People play what they have unlocked. The computer plays everything.
+func may_play(side: int, faction: String) -> bool:
+	return Session.is_unlocked(faction) or (_against_computer and side != _human)
+
+func _check_choices() -> void:
+	for side in 2:
+		if not may_play(side, _faction[side]):
+			_faction[side] = Session.unlocked[0]
+		if not _style[side] in GameData.styles(_faction[side]):
+			_style[side] = GameData.styles(_faction[side])[0]
+
+func lock_text(faction: String) -> String:
+	return "%s is locked.\nFinish a match as %s to unlock it." % [faction, Session.key_to(faction)]
 
 func choose(side: int, faction: String, style: String) -> void:
+	if not may_play(side, faction):
+		return
 	_faction[side] = faction
 	_style[side] = style if style in GameData.styles(faction) else GameData.styles(faction)[0]
 	_draw_setup()
@@ -132,6 +151,9 @@ func choose_level(level: int) -> void:
 func choose_time(seconds: int) -> void:
 	_time = seconds
 	_draw_setup()
+
+func faction_of(side: int) -> String:
+	return _faction[side]
 
 func style_of(side: int) -> String:
 	return _style[side]
@@ -150,7 +172,6 @@ func _start() -> void:
 	get_tree().change_scene_to_file("res://scenes/world.tscn")
 
 func _draw_setup() -> void:
-	_cover.hold(Cover.OF[_faction[_human if _against_computer else 0]])
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", Dress.frame(Dress.NONE, 0.40, 36.0))
 	var col := VBoxContainer.new()
@@ -248,7 +269,26 @@ func _faction_button(side: int, faction: String) -> Button:
 	art.offset_top = 6
 	art.offset_bottom = -6
 	b.add_child(art)
+	if not may_play(side, faction):
+		b.disabled = true
+		b.tooltip_text = lock_text(faction)
+		b.add_theme_stylebox_override("disabled", Look.box(Color(info.color.darkened(0.86), 0.95), Look.LINE, 1, 10, 6))
+		art.modulate = Color(0.10, 0.10, 0.14)
+		b.add_child(_lock_sign(faction))
 	return b
+
+## A padlock, and below it the sign of the faction whose match opens it.
+func _lock_sign(faction: String) -> Control:
+	var col := VBoxContainer.new()
+	col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 2)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for part in [[Dress.path(Dress.NONE, "lock"), 74], [Dress.path(Session.key_to(faction), "emblem"), 52]]:
+		var p := Look.picture(part[0], part[1])
+		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		col.add_child(p)
+	return col
 
 func _deck_button(side: int, style: String) -> Button:
 	var on: bool = _style[side] == style

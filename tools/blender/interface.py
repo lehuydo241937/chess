@@ -23,7 +23,6 @@ import iron  # noqa: E402
 import items  # noqa: E402
 import kit  # noqa: E402
 import paint  # noqa: E402
-import props  # noqa: E402
 
 SETS = ("normal", "iron", "eldritch", "dragon", "aether")
 CARD = (2.40, 3.44)
@@ -506,15 +505,23 @@ def point(k, s):
 
 def now(k, s):
     """The point of the turn that is being played, 2 wide. Its number is written on it."""
-    if s == "iron":  # a bomb; the fuse enters on the left
+    if s == "iron":  # an armoured porthole with a furnace behind it
         with k.kind("body", join=True):
-            k.ball(.78, (0, .10, 0), "IronDeep", s=(1, .85, 1))
-        k.torus(.795, .060, (0, .10, 0), "IronAccent", (90, 0, 0), seg=72)
-        for i in range(12):
-            a = math.tau * i / 12 + math.tau / 24
-            k.ball(.042, (math.cos(a) * .80, .035, math.sin(a) * .80), "Steel")
-        with k.at((-.80, .06, 0), ry=-90):
-            k.lathe([(.22, -.06), (.24, 0), (.22, .10), (.15, .12), (.15, .20), (.10, .20)], "IronAccent", seg=36)
+            k.cyl(1.00, .93, .26, (0, .16, 0), "Steel", (90, 0, 0), 6, .06)
+            with k.cut():
+                k.cyl(.62, .62, .5, (0, .20, 0), "Steel", (90, 0, 0), 72)
+        k.plate(round_(.66, 64), .10, "IronDeep", (0, .12, 0), bevel=.01)
+        k.torus(.66, .068, (0, -.13, 0), "IronAccent", (90, 0, 0), seg=72)
+        k.torus(.565, .020, (0, .05, 0), "IronGlow", (90, 0, 0), seg=72)
+        for i in range(6):
+            a = math.tau * i / 6
+            hexbolt(k, math.cos(a) * .845, math.sin(a) * .845, .060, -.10, "Gold", "IronDeep", 30)
+        for sx in (1, -1):  # laurels of brass around the skull
+            for q in range(4):
+                a = math.pi / 2 + sx * (.24 + .15 * q)
+                with k.at((math.cos(a) * .80, -.13, math.sin(a) * .80), ry=-math.degrees(a) + sx * 26):
+                    k.plate([(0, -.085), (.036, -.02), (.026, .05), (0, .10), (-.026, .05), (-.036, -.02)], .05, "IronAccent", bevel=.012)
+        iron.skull(k, (0, -.22, .80), .36, "Bone")
     elif s == "dragon":  # a pearl in a cloud of gold
         k.ball(.62, (0, 0, 0), "Ivory")
         for i in range(7):
@@ -577,32 +584,6 @@ def socket(k, s):
             k.ball(.070, (math.cos(a) * .83, -.10, math.sin(a) * .83), "EldGlow")
         else:
             eldritch.spike(k, (math.cos(a) * .84, -.04, math.sin(a) * .84), (math.cos(a + .7), -.3, math.sin(a + .7)), .20, .050, "Bone")
-
-
-def track(k, s):
-    """What the points of the timeline hang on, 8.6 long."""
-    ln = 8.4
-    n = 260
-    if s == "iron":  # a fuse
-        for q in range(3):
-            k.line([((i / n - .5) * ln, .034 * math.sin(math.tau * (i / n * 34 + q / 3)), .034 * math.cos(math.tau * (i / n * 34 + q / 3))) for i in range(n + 1)], .036, ("Paper", "Leather", "Paper")[q], seg=10)
-    elif s == "eldritch":
-        for q, (mat, r) in enumerate((("EldFlesh", .050), ("EldMain", .036), ("EldAccent", .024))):
-            k.line([((i / n - .5) * ln, .03 * math.cos(i * .11 + q * 2), .045 * math.sin(i * .085 + q * 2.1) + .012 * math.sin(i * .4 + q)) for i in range(n + 1)], r, mat, seg=12)
-        dice = random.Random(2)
-        for i in range(26):
-            k.ball(dice.uniform(.018, .034), ((i + dice.random()) / 26 * ln - ln / 2, -.05, dice.uniform(-.05, .05)), "EldGlow" if i % 2 else "EldFlesh")
-    elif s == "dragon":  # a silk cord with a thread of gold
-        for q in range(3):
-            k.line([((i / n - .5) * ln, .030 * math.sin(math.tau * (i / n * 26 + q / 3)), .030 * math.cos(math.tau * (i / n * 26 + q / 3))) for i in range(n + 1)], .034 if q else .022, ("DragonAccent", "Red", "Red")[q], seg=10)
-    elif s == "aether":  # a cable with rings
-        k.line([(-ln / 2, 0, 0), (0, 0, 0), (ln / 2, 0, 0)], .034, "AetherAccent", seg=16)
-        for i in range(84):
-            k.torus(.038, .013, ((i / 83 - .5) * (ln - .1), 0, 0), "AetherMain", (0, 90, 0), seg=20)
-        for i in range(12):
-            k.lathe([(.040, -.09), (.075, -.07), (.055, -.035), (.075, 0), (.055, .035), (.075, .07), (.040, .09)], "Ivory", ((i / 11 - .5) * (ln - .5), 0, 0), (0, 90, 0), 24)
-    else:
-        k.line([(-ln / 2, 0, 0), (0, 0, 0), (ln / 2, 0, 0)], .030, "Gold", seg=16)
 
 
 def point_of_action(k, s, full=True):
@@ -696,12 +677,21 @@ def pause(k, s):
             k.box((.21, .18, .78), (x, -.12, 0), "Gold", bevel=.04)
 
 
-def serpent(k, s):
-    props.serpent(k)
-
-
-def tentacle(k, s):
-    props.tentacle(k)
+def lock(k, s, lift=0.0):
+    """What a faction that is not unlocked yet wears. With `lift` it stands open."""
+    with k.kind("body", join=True):
+        k.plate([(-.56, -.70), (.56, -.70), (.62, -.60), (.62, .08), (.54, .18), (-.54, .18), (-.62, .08), (-.62, -.60)], .34, "Gold", (0, 0, 0), bevel=.05)
+    k.plate([(-.46, -.58), (.46, -.58), (.50, -.52), (.50, .02), (.44, .08), (-.44, .08), (-.50, .02), (-.50, -.52)], .06, "IronDeep", (0, -.17, 0), bevel=.015)
+    bow = [(-.36, .10), (-.36, .42), (-.27, .66), (0, .78), (.27, .66), (.36, .42), (.36, .10 + lift)]
+    with k.at((-.36, 0, .10), ry=-lift * 60):
+        k.tube([(x + .36, 0, z - .10) for x, z in bow], [.092] * 7, "Steel", 24)
+    k.torus(.17, .036, (0, -.21, -.18), "Gold", (90, 0, 0), seg=40)
+    with k.kind("body", join=True):
+        k.cyl(.105, .105, .06, (0, -.19, -.18), "Dark", (90, 0, 0), 32, .01)
+        k.plate([(-.050, -.24), (.050, -.24), (.034, 0), (-.034, 0)], .07, "Dark", (0, -.21, -.20), bevel=.008)
+    for x in (-.40, .40):
+        for z in (-.02, -.48):
+            k.ball(.040, (x, -.20, z), "Gold", s=(1, .6, 1))
 
 
 # part: (width, height, pixels per unit, builder, brightness)
@@ -709,7 +699,7 @@ PARTS = {
     "frame": (2.56, 2.56, 200, frame), "button": (2.20, .88, 200, button),
     "back": (*CARD, 200, back), "card": (*CARD, 200, front), "emblem": (1.92, 1.92, 134, emblem),
     "mana": (1.72, 1.72, 94, mana), "empty": (1.72, 1.72, 94, lambda k, s: mana(k, s, False)),
-    "point": (1.92, 1.92, 84, point), "now": (2.16, 2.16, 120, now), "track": (8.60, .40, 200, track),
+    "point": (1.92, 1.92, 84, point), "now": (2.16, 2.16, 120, now),
     "pause": (1.92, 1.92, 84, pause),
 }
 ONLY = {
@@ -718,7 +708,7 @@ ONLY = {
     "normal_ap": (1.72, 1.72, 94, point_of_action), "normal_ap_empty": (1.72, 1.72, 94, lambda k, s: point_of_action(k, s, False)),
     **{"iron_" + w: (1.92, 1.92, 84, sign(w)) for w in ("heart", "spark", "sword")},
     **{"aether_" + w: (1.92, 1.92, 84, sign(w)) for w in ("cross", "arrow", "sword", "shield")},
-    "dragon_rider": (9.4, 2.4, 120, serpent), "eldritch_rider": (3.2, .80, 340, tentacle),
+    "normal_lock": (1.72, 1.92, 94, lock), "normal_unlock": (1.90, 2.20, 94, lambda k, s: lock(k, s, .22)),
 }
 JOBS = {"%s_%s" % (s, p): v for s in SETS for p, v in PARTS.items()} | ONLY
 
@@ -773,12 +763,6 @@ for key in keys:
     build(k, theme)
     high, low, info = k.build(key, theme)
     bpy.data.objects.remove(low)
-    if part == "rider":  # lay it down, its front to the right
-        turn = Matrix.Rotation(math.radians(90), 4, "Z") if theme == "dragon" else Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Rotation(math.radians(-38), 4, "Z")
-        high.data.transform(turn)
-        lo, hi = ([f(v.co[i] for v in high.data.vertices) for i in range(3)] for f in (min, max))
-        high.data.transform(Matrix.Translation((-(lo[0] + hi[0]) / 2, 0, -(lo[2] + hi[2]) / 2)))
-        print("SIZE", key, hi[0] - lo[0], hi[2] - lo[2])
     # The light in the corners is measured above a floor, which is far away here.
     high.data.transform(Matrix.Translation((0, 0, 20)))
     paint.occlusion(high)

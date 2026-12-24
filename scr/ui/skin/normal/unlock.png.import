@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://by6bi7tsmddw7"
-path="res://.godot/imported/track.png-0166198e7de49ead5fb5b27beb897a2b.ctex"
+uid="uid://b3kevr3hf4rld"
+path="res://.godot/imported/unlock.png-82ef91a11306af7053f0ef00db6b6373.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://scr/ui/skin/aether/track.png"
-dest_files=["res://.godot/imported/track.png-0166198e7de49ead5fb5b27beb897a2b.ctex"]
+source_file="res://scr/ui/skin/normal/unlock.png"
+dest_files=["res://.godot/imported/unlock.png-82ef91a11306af7053f0ef00db6b6373.ctex"]
 
 [params]
 

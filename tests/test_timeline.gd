@@ -186,3 +186,55 @@ func test_the_line_wears_the_look_of_whoever_plays() -> void:
 	w.ui.close_curtain()
 	eq(w.ui.timeline.faction, AET, "Black")
 	close(w)
+
+# --- The beam ------------------------------------------------------------
+
+func test_the_light_turns_from_yellow_to_orange_to_red() -> void:
+	eq(Timeline.stage(1.0), "calm", "at the start")
+	eq(Timeline.stage(0.51), "calm", "more than half")
+	eq(Timeline.stage(0.5), "warning", "half")
+	eq(Timeline.stage(0.1), "warning", "a tenth")
+	eq(Timeline.stage(0.099), "danger", "less than a tenth")
+	eq(Timeline.stage(0.0), "danger", "nothing")
+	var c: Color = Timeline.LIGHT.calm
+	yes(c.h > 0.11 and c.h < 0.17, "yellow: %.3f" % c.h)
+	c = Timeline.LIGHT.warning
+	yes(c.h > 0.05 and c.h < 0.10, "orange: %.3f" % c.h)
+	c = Timeline.LIGHT.danger
+	yes(c.h < 0.03 or c.h > 0.97, "red: %.3f" % c.h)
+
+func test_the_beam_is_as_long_as_the_time_and_thins_outward() -> void:
+	for f in GameData.FACTIONS:
+		var w := open([f, DRG])
+		Session.turn_time = 60
+		w.load_state(w.state)
+		var line: Timeline = w.ui.timeline
+		var whole := line.beam_length()
+		yes(whole > 500.0, "%s: it reaches past all ten points: %.0f" % [f, whole])
+		w.tick(30.0)
+		near(line.beam_length() / whole, 0.5, "%s: half the time, half the beam" % f)
+		eq(line.stage_now(), "warning", f)
+		w.tick(25.0)
+		eq(line.stage_now(), "danger", f)
+		var last := 99.0
+		for i in 11:
+			var wide := line.beam_width(i / 10.0)
+			yes(wide < last, "%s: thinner at %d tenths" % [f, i])
+			last = wide
+		near(last, 0.0, "%s: it ends in a point" % f)
+		close(w)
+
+func test_the_moves_stand_clear_of_the_beam() -> void:
+	var w := open([IRON, DRG])
+	var line: Timeline = w.ui.timeline
+	for i in 10:
+		var p := line.place_of(i)
+		yes(p.y + line.radius_of(i) < Timeline.MID - line.beam_width(0.0), "point %d is above it" % i)
+		yes(p.y - line.radius_of(i) * 1.2 >= 0.0, "and on the screen")
+	close(w)
+
+func test_the_beam_rests_while_no_clock_runs() -> void:
+	var w := timed(0)
+	eq(w.ui.timeline.stage_now(), "calm", "no limit")
+	near(w.ui.timeline.beam_length() / w.ui.timeline.whole_length(), 1.0, "whole")
+	close(w)

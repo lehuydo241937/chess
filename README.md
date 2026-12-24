@@ -20,8 +20,9 @@ computer. Made with Godot 4.6.
 | Menus and HUD | `scripts/menu.gd`, `scripts/ui.gd`, `scripts/ui/` |
 | Look of each faction on the screen | `scripts/ui/dress.gd` (colours, frames, buttons), pictures in `scr/ui/skin/` |
 | Tag of a player and their deck | `scripts/view/standing.gd` (what the signs say), `scripts/ui/side_plate.gd`, `scripts/ui/deck_view.gd` |
+| Which factions are unlocked | `scripts/session.gd` (rule and save), locks in `scripts/menu.gd`, `scripts/ui/unlock_view.gd` |
 | Covers behind the menu | `scripts/ui/cover.gd`, pictures in `scr/ui/cover/`; large versions in `art/cover/` |
-| Timeline and time left | `scripts/ui/timeline.gd`; what is in it: `scripts/view/chronicle.gd` |
+| Timeline and time left | `scripts/ui/timeline.gd`, `scr/shader/beam.gdshader`; what is in it: `scripts/view/chronicle.gd` |
 | Piece panel and its maps | `scripts/view/dossier.gd` (the text), `scripts/core/reach.gd` (the squares), `scripts/ui/piece_panel.gd`, `scripts/ui/area_map.gd` |
 | Stories and tips in the compendium | `scripts/ui/compendium.gd` |
 | Models, their pictures and animations (made by script) | `tools/blender/*.py`, output in `scr/model/` |

@@ -36,6 +36,8 @@ var _lunged := 0
 var _volley := {}
 var _warned := false
 var _seconds := 0.0  ## left on the clock of this turn
+var opened: Array = []  ## factions that this match has unlocked
+var _counted := false
 var _salt := randi() % 100000
 
 @onready var board: Board = $Board
@@ -70,6 +72,8 @@ func load_state(s: GameState) -> void:
 	pieces.clear()
 	board.clear()
 	history = []
+	opened = []
+	_counted = false
 	_seconds = Session.turn_time
 	viewer = s.turn
 	if Session.computer[viewer] and not Session.computer[1 - viewer]:
@@ -244,7 +248,7 @@ func tick(delta: float) -> void:
 		ui.toast("Time is up.")
 		Sound.play("warn")
 		do({"t": "end"})
-	elif ceili(_seconds) < before and _seconds < Timeline.HURRY:
+	elif ceili(_seconds) < before and Timeline.stage(time_left()) == "danger":
 		Sound.play("tick", 1.0 if before % 2 == 0 else 1.12)
 	ui.timeline.show_time(time_left(), maxf(0.0, _seconds))
 
@@ -279,6 +283,9 @@ func do(a: Dictionary) -> bool:
 
 func _next_step() -> void:
 	if state.winner != -1 or state.is_draw:
+		if not _counted:
+			_counted = true
+			opened = Session.finish_match([0, 1].filter(func(side): return not is_computer(side)).map(func(side): return state.players[side].faction))
 		ui.show_result()
 	elif is_computer(state.turn):
 		_computer_step.call_deferred()

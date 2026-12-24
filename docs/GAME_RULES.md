@@ -107,9 +107,9 @@ of this changes the rules.
 - **Timeline**: the last ten moves of both players, smaller the older they are, and the turn
   being played on the right. Pointing at a move tells what it was and marks its squares. Traps of
   the opponent stay secret there.
-- **Time left**, drawn along the timeline: Iron burns a fuse down to a bomb. For Eldritch a tentacle
-  crawls towards an eye that slowly opens. A dragon chases its flaming pearl. For Aether the
-  bulbs on a wire go out one after the other. The last ten seconds tick.
+- **Time left**: a ray of light that leaves the sign of the current turn and thins outward. It
+  gets shorter, and turns from yellow to orange at one half and to red below one tenth, which
+  also ticks. It is the same for every faction; only the sign it comes from differs.
 - **Piece panel**: moves, ability, perks, gear and state of any piece. Whatever is about squares has
   a small map (`scripts/core/reach.gd` works out the squares from the same data as the rules),
   and pointing at it lights the squares up on the board.
@@ -131,6 +131,16 @@ of this changes the rules.
 - **Aether-Mech**: a fallen piece leaves 1 Scrap and a fallen hero 2; 3 Scrap evolves a hero. With 3
   different hero roles in play the King assembles the 2x2 MegaMech. Each part
   has its own HP, ability and trap slot; when all are gone the King pops out.
+
+## Unlocking
+A player starts with Iron Sovereignty. Playing Iron unlocks Eldritch Pact, playing Eldritch unlocks
+Dragon Soul, and playing Dragon unlocks Aether-Mech, each with both decks and its cover.
+- **[mine]** Playing means a match that reached its end: won, lost or drawn. Leaving early does
+  not count, and neither does what the computer plays.
+- **[mine]** The computer may play any faction. Two people at one screen both choose from what is
+  unlocked.
+- **[mine]** The cover with all four factions comes with the last one.
+- One cover is shown each time the title opens, drawn by chance from the unlocked ones.
 
 ## Dimension cards
 First one turns your half into your land. Later ones add an 8x8 board to the

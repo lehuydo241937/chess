@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxejsea0mhptd"
-path="res://.godot/imported/rider.png-6a82b87fb55f1107ea4c666e17c0876b.ctex"
+uid="uid://cwqapq0chjw76"
+path="res://.godot/imported/lock.png-793b6c41e7abd6fb475ea78615f04e7d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://scr/ui/skin/eldritch/rider.png"
-dest_files=["res://.godot/imported/rider.png-6a82b87fb55f1107ea4c666e17c0876b.ctex"]
+source_file="res://scr/ui/skin/normal/lock.png"
+dest_files=["res://.godot/imported/lock.png-793b6c41e7abd6fb475ea78615f04e7d.ctex"]
 
 [params]
 

@@ -432,7 +432,7 @@ func show_result() -> void:
 	Sound.play("lose" if lost else "win")
 	var text := "%d turns were not enough." % GameState.DRAW_TURN if s.is_draw else "The %s King fell on turn %d." % [Look.SIDE_NAME[1 - s.winner], s.turn_number]
 	_open_dialog(_result, Look.GOLD if s.is_draw else Look.SIDE[s.winner], text, [
-		["Play again", _restart], ["Look at the board", close_dialog], ["Main menu", _to_menu]])
+		["Play again", _restart], ["Look at the board", close_dialog], ["Main menu", _to_menu]], _world.opened.map(func(f): return UnlockView.new(f)))
 
 func open_pause() -> void:
 	if _dialog != null or curtain_is_up():
@@ -449,7 +449,8 @@ func _open_page(page: String) -> void:
 		open_pause())
 	_dialog = _dimmed(panel)
 
-func _open_dialog(title: String, color: Color, text: String, choices: Array) -> void:
+## `news` are shown between the text and the choices.
+func _open_dialog(title: String, color: Color, text: String, choices: Array, news := []) -> void:
 	close_dialog()
 	var panel := PanelContainer.new()
 	var col := VBoxContainer.new()
@@ -463,6 +464,8 @@ func _open_dialog(title: String, color: Color, text: String, choices: Array) -> 
 		var line := Look.paragraph(text, 24, Look.MUTED)
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(line)
+	for n: Control in news:
+		col.add_child(n)
 	for c in choices:
 		col.add_child(Look.button(c[0], c[1], 26))
 	_dialog = _dimmed(panel)

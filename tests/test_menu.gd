@@ -1,7 +1,9 @@
 extends ViewCase
 
+## With everything unlocked; test_unlocks looks at the rest.
 func open_menu() -> MainMenu:
 	Session.instant = true
+	Session.unlocked = GameData.FACTIONS.duplicate()
 	var m: MainMenu = load("res://scenes/menu.tscn").instantiate()
 	tree().root.add_child(m)
 	return m
@@ -80,33 +82,12 @@ func test_every_picture_and_model_the_game_asks_for_exists() -> void:
 
 func test_the_title_stands_before_a_drawn_cover() -> void:
 	var m := open_menu()
-	eq(m.cover().shown(), "war", "all four factions first")
+	yes(m.cover().shown() != "", "a cover")
 	eq(m.find_children("*", "Node3D", true, false).size(), 0, "nothing three-dimensional is loaded for it")
-	var seen := [m.cover().shown()]
-	for i in Cover.TITLE.size() - 1:
-		m.cover().pass_time(Cover.HOLD + 0.1)
-		seen.append(m.cover().shown())
-	eq(seen, Cover.TITLE, "one after the other")
-	m.cover().pass_time(Cover.HOLD + 0.1)
-	eq(m.cover().shown(), "war", "and again from the start")
-	close(m)
-
-func test_the_setup_shows_the_cover_of_the_chosen_faction() -> void:
-	Session.computer = [false, true]
-	var m := open_menu()
-	m.open_setup()
-	for f in GameData.FACTIONS:
-		m.choose(0, f, "")
-		eq(m.cover().shown(), Cover.OF[f], f)
-		m.cover().pass_time(Cover.HOLD * 3)
-		eq(m.cover().shown(), Cover.OF[f], "and it stays")
-	m.open_title()
-	m.cover().pass_time(Cover.HOLD + 0.1)
-	yes(m.cover().shown() in Cover.TITLE, "the title goes on")
 	close(m)
 
 func test_every_cover_fills_a_large_screen() -> void:
-	for n in Cover.TITLE + Cover.OF.values():
+	for n in Cover.choices(GameData.FACTIONS):
 		var t: Texture2D = load(Cover.path(n))
 		yes(t != null and t.get_width() >= 2560 and absf(t.get_size().aspect() - 16.0 / 9.0) < 0.01, "%s: %s" % [n, t.get_size() if t != null else "missing"])
 

@@ -1,50 +1,35 @@
-## The drawn cover pictures behind the menu. On the title they take turns; elsewhere one stays.
-## They are made by tools/cover.
+## The drawn picture behind the menu. Every time the title opens it draws one of those the
+## player has unlocked, by chance, and that one stays until the title opens again.
+## The pictures are made by tools/cover.
 class_name Cover
 extends Control
 
-const TITLE := ["war", "iron", "eldritch", "dragon", "aether"]
 const OF := {"Iron Sovereignty": "iron", "Eldritch Pact": "eldritch", "Dragon Soul": "dragon", "Aether-Mech": "aether"}
-const HOLD := 14.0  ## seconds before the next one
-const FADE := 1.6
+const ALL_FOUR := "war"  ## comes with the last faction
+const FADE := 0.6
 
 var _name := ""
-var _time := 0.0
-var _turning := false
 var _above: TextureRect
 
 static func path(which: String) -> String:
 	return "res://scr/ui/cover/%s.webp" % which
 
+## What can turn up for somebody who has these factions.
+static func choices(factions: Array) -> Array:
+	var out := factions.map(func(f): return OF[f])
+	if factions.size() == OF.size():
+		out.append(ALL_FOUR)
+	return out
+
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
-## Lets the pictures of the title follow each other.
-func take_turns() -> void:
-	_turning = true
-	_time = 0.0
-	if _name == "":
-		_show(TITLE[0])
-
-## Shows one picture and keeps it.
-func hold(which: String) -> void:
-	_turning = false
-	_show(which)
+func change() -> void:
+	_show(choices(Session.unlocked).pick_random())
 
 func shown() -> String:
 	return _name
-
-func pass_time(seconds: float) -> void:
-	if not _turning:
-		return
-	_time += seconds
-	if _time >= HOLD:
-		_time = 0.0
-		_show(TITLE[(TITLE.find(_name) + 1) % TITLE.size()])
-
-func _process(delta: float) -> void:
-	pass_time(delta)
 
 func _show(which: String) -> void:
 	if which == _name:

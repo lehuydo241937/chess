@@ -23,19 +23,53 @@ var fullscreen := false
 ## Show the full scene the first time a hero appears in a match.
 var scenes := true
 
+## The factions a person may play. They are earned in the order of GameData.FACTIONS: a match
+## that is played to its end opens the one after it.
+var unlocked: Array = [GameData.FACTIONS[0]]
+var file := FILE  ## where all this is saved; "" in tests, which must not touch the save of the player
+
 func _ready() -> void:
-	var f := ConfigFile.new()
-	if f.load(FILE) == OK:
-		speed = f.get_value("settings", "speed", speed)
-		music = f.get_value("settings", "music", music)
-		effects = f.get_value("settings", "effects", effects)
-		fullscreen = f.get_value("settings", "fullscreen", fullscreen)
-		scenes = f.get_value("settings", "scenes", scenes)
-		turn_time = f.get_value("settings", "turn_time", turn_time)
+	read(FILE)
 	if fullscreen and DisplayServer.get_name() != "headless":
 		show_fullscreen(true)
 
+func is_unlocked(faction: String) -> bool:
+	return faction in unlocked
+
+## The faction that has to be played to open this one, "" if it is there from the start.
+func key_to(faction: String) -> String:
+	var i := GameData.FACTIONS.find(faction)
+	return GameData.FACTIONS[i - 1] if i > 0 else ""
+
+## People have played a match to its end with these factions. Gives what that has opened.
+func finish_match(played: Array) -> Array:
+	var opened := []
+	for f in GameData.FACTIONS:
+		if not is_unlocked(f) and key_to(f) in played:
+			opened.append(f)
+	if not opened.is_empty():
+		unlocked = unlocked + opened
+		save()
+	return opened
+
 func save() -> void:
+	if file != "":
+		write(file)
+
+func read(from: String) -> void:
+	var f := ConfigFile.new()
+	if f.load(from) != OK:
+		return
+	speed = f.get_value("settings", "speed", speed)
+	music = f.get_value("settings", "music", music)
+	effects = f.get_value("settings", "effects", effects)
+	fullscreen = f.get_value("settings", "fullscreen", fullscreen)
+	scenes = f.get_value("settings", "scenes", scenes)
+	turn_time = f.get_value("settings", "turn_time", turn_time)
+	var saved: Array = f.get_value("progress", "unlocked", [])
+	unlocked = GameData.FACTIONS.filter(func(n): return n in saved or key_to(n) == "")
+
+func write(to: String) -> void:
 	var f := ConfigFile.new()
 	f.set_value("settings", "speed", speed)
 	f.set_value("settings", "music", music)
@@ -43,7 +77,8 @@ func save() -> void:
 	f.set_value("settings", "fullscreen", fullscreen)
 	f.set_value("settings", "scenes", scenes)
 	f.set_value("settings", "turn_time", turn_time)
-	f.save(FILE)
+	f.set_value("progress", "unlocked", unlocked)
+	f.save(to)
 
 func show_fullscreen(on: bool) -> void:
 	fullscreen = on
