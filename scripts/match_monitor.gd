@@ -230,6 +230,11 @@ func _show_choices() -> void:
 		for list in [walks, strikes]:
 			for c in list:
 				_choices[c] = {"t": "move", "id": u.id, "to": list[c]}
+		# An enemy that covers several squares can be clicked on any of them.
+		for c in strikes:
+			for part in state.cells_of(state.unit_at(c)) if state.unit_at(c) != null else []:
+				if not _choices.has(part):
+					_choices[part] = _choices[c]
 		board.mark("move", walks.keys())
 		board.mark("attack", strikes.keys())
 	var danger: Array = []
@@ -312,7 +317,9 @@ func do(a: Dictionary) -> bool:
 func _tell_land(events: Array) -> void:
 	var ill := {}
 	for e in events:
-		if e.e == "infect" and (not state.units.has(e.id) or state.units[e.id].side == viewer or state.units[e.id].form == "thrall"):
+		if e.e == "convert":
+			return  # that has been told, and matters more
+		if e.e == "infect" and state.units.has(e.id) and state.units[e.id].side == viewer:
 			ill[e.id] = true
 	if state.turn != viewer and not ill.is_empty():
 		ui.toast("Eldritch land infects %d of your pieces." % ill.size())
@@ -467,6 +474,7 @@ func _show_event(e: Dictionary) -> void:
 			_rebuild(e.id)
 			p.swell()
 			ui.overlay.float_text(p.head(), "Changes sides", Color("d9a8ff"), 28)
+			ui.toast(ui.turned_text(p.info))
 			await _wait(0.35)
 		"stun":
 			p.info.stunned = 2

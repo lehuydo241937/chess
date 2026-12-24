@@ -175,7 +175,7 @@ func test_the_top_line_tells_when_a_trap_goes_off_and_a_piece_changes_sides() ->
 	set_up(w, s)
 	w.click_cell(sq("d1"))
 	w.click_cell(sq("d6"))
-	eq(last(w).more, ["Trap: Spore Sac", "Rook changes sides"], "both")
+	eq(last(w).more, ["Trap: Spore Sac", "Rook changes sides, now 1 HP"], "both")
 	close(w)
 
 func test_the_top_line_tells_what_a_card_did() -> void:
@@ -356,11 +356,11 @@ func test_mana_is_one_number_and_tells_the_next_turn() -> void:
 	s.players[0].max_mana = 6
 	s.players[0].momentum = 2
 	set_up(w, s)
-	eq(w.ui.plate(0).mana_tip(), "Mana: 9\nPays for cards. Next turn: 9.\nWhat you do not use is lost.", "6 + 1 + 2")
+	eq(w.ui.plate(0).mana_tip(), "Mana: 9\nPays for cards. Next turn: 9. That is 7 and 2 for lost pieces.\nWhat you do not use is lost.", "6 + 1 + 2")
 	s.players[0].max_mana = 10
 	s.players[0].momentum = 5
 	w.ui.refresh()
-	yes("Next turn: 12" in w.ui.plate(0).mana_tip(), "never more than 12: " + w.ui.plate(0).mana_tip())
+	yes("Next turn: 12. You cannot hold more.\n" in w.ui.plate(0).mana_tip(), "never more than 12: " + w.ui.plate(0).mana_tip())
 	close(w)
 
 func test_every_sign_on_a_tag_has_its_own_words() -> void:

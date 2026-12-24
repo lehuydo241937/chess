@@ -425,7 +425,7 @@ func test_a_rite_without_room_says_why() -> void:
 	w.pick_card("rite_fighter")
 	no("d4" in marks(w, "card"), "the rook does not glow")
 	w.click_cell(sq("d4"))
-	eq(w.ui._toast.text, "No room: a Rook hero covers 4 squares", "the reason")
+	eq(w.ui._toast.text, "No room: a Rook Fighter covers 4 squares", "the reason")
 	eq(w.tool.get("card", ""), "rite_fighter", "the card stays picked")
 	close(w)
 

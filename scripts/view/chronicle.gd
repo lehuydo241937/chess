@@ -90,12 +90,15 @@ static func results(events: Array, before: Dictionary, s: GameState) -> Array:
 			"blocked":
 				lines["block%d" % id] = "%s: shield takes %d" % [who, x.n]
 			"infect":
-				if not lines.has(id):
-					lines[id] = "%s infected %d of %d" % [who, x.n, s.infection_limit(s.units[id]) if s.units.has(id) else x.n]
+				lines["ill%d" % id] = "%s infected %d of %d" % [who, x.n, s.infection_limit(s.units[id]) if s.units.has(id) else x.n]
 			"death":
+				lines.erase("ill%d" % id)
 				lines[id] = "%s dies" % who
 			"convert":
-				lines[id] = "%s changes sides" % who
+				lines.erase("ill%d" % id)
+				lines[id] = "%s changes sides, now 1 HP" % who
+			"aside":
+				lines["aside%d" % id] = "%s steps aside" % who
 			"stun":
 				lines["stun%d" % id] = "%s is stunned" % who
 			"guard":
@@ -153,11 +156,14 @@ static func preview(s: GameState, a: Dictionary) -> Array:
 					var told: Array = [hit[0].id] + events.filter(func(e): return e.e == "guard").map(func(e): return e.id)
 					events = events.filter(func(e): return not e.get("id", 0) in told and e.e != "move")
 		"skill":
-			out.append(GameData.skills[a.skill].name)
+			var ap := int(GameData.skills[a.skill].ap)
+			out.append("%s, %d action%s" % [GameData.skills[a.skill].name, ap, "" if ap == 1 else "s"])
 		"card":
 			out.append("%d mana" % CardRules.cost(a.card, s.unit_at(a.to)))
+			if CardRules.ap_cost(a.card, s.unit_at(a.to)) > 1:
+				out[0] += ", %d actions" % CardRules.ap_cost(a.card, s.unit_at(a.to))
 			if GameData.cards[a.card].target == "ally_rite":
-				events = []
+				events = events.filter(func(e): return e.e == "aside")
 	out.append_array(results(events, names(s, side), t))
 	if t.winner == -1:
 		var foes := t.king_danger(side)
@@ -179,7 +185,7 @@ static func _fate(u: UnitState, t: GameState) -> String:
 		return "dies"
 	var now: UnitState = t.units[u.id]
 	if now.side != u.side:
-		return "changes sides"
+		return "changes sides, now 1 HP"
 	for i in u.parts.size():
 		var after: Array = now.parts.filter(func(p): return p.role == u.parts[i].role)
 		if after.is_empty():

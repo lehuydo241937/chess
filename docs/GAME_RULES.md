@@ -34,6 +34,7 @@ tuned without touching code.
   from it, the attack does not happen.
 - **[mine]** Shield soaks damage first, adds up to 4 and is gone at the start of its owner's next
   turn. Damage beyond the last scale, or beyond a MegaMech part, does not reach the King.
+- **[mine]** Parasite Crown infects whoever takes the hit, also a Bodyguard.
 - **[mine]** Stim Pack costs a hero 1 HP. A King hero has only one, so he pays none.
 - **[mine]** Abilities in a line go in all 8 directions and past own pieces. Railgun hits the first two
   enemies, Flame Arrow and Fire Breath every enemy in the line, a big piece only once. Rocket
@@ -128,14 +129,16 @@ of this changes the rules.
 - **At the pointer** stands what a click there would do: the damage and what becomes of the piece, who
   takes the hit instead, what an ability or a spell does to whom, and whether the own King is in
   danger or safe afterwards. The action is tried out on a copy that only holds what the player may
-  know (`Chronicle.preview`), so it never gives a hidden trap away. Resting on land explains the land.
+  know (`Chronicle.preview`), so it never gives a hidden trap away. A Hero rite over a piece shows the finished hero in the
+  piece panel and names the friends that have to step aside. Resting on land explains the land.
 - **Hints**: the first match explains itself in three turns, a new faction its plan once
   (`scripts/ui/coach.gd`). *Got it* closes them.
 - **Words** with a fixed meaning (attack, shield, stunned, infection and so on) are explained in
   one place, `scripts/ui/glossary.gd`, and shown wherever a text uses them; for a card in the hand,
   beside it.
 - **Compendium** in the main menu: plan, words, land, decks and story of each faction, every
-  model to turn around and set in motion, and every card. *How to play* only has the rules that
+  model to turn around and set in motion, and every card (the rites and Dimension Shift also with
+  each faction, in the words they have there). *How to play* only has the rules that
   hold for everyone.
 
 ## Factions

@@ -50,7 +50,7 @@ static func why_not_on(s: GameState, card: String, u: UnitState) -> String:
 		if u.form != "normal":
 			return "This piece cannot become a hero"
 		if not fits:
-			return "No room: a %s hero covers %s" % [u.base, GameData.squares_text(GameData.shape(u.faction, u.base, GameData.cards[card].role, side))]
+			return "No room: a %s %s covers %s" % [u.base, GameData.cards[card].role, GameData.squares_text(GameData.shape(u.faction, u.base, GameData.cards[card].role, side))]
 		if p.mana < cost(card, u):
 			return "A %s needs %d mana, you have %d" % [u.base, cost(card, u), p.mana]
 		return "The King needs 2 actions"

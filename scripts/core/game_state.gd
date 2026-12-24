@@ -643,7 +643,8 @@ func _strike(u: UnitState, t: UnitState, damage: int, cell: Vector2i) -> bool:
 	if guard != null:
 		guard.guard_ready = false
 		ev({"e": "guard", "id": guard.id, "for": t.id})
-		hit(guard, damage, "attack", u, guard.pos)
+		if not hit(guard, damage, "attack", u, guard.pos) and "parasite_crown" in u.items:
+			infect(guard, 1, u.side)
 		return false
 	var thorns: bool = "thorn_mail" in t.items
 	var dead := hit(t, damage, "attack", u, cell)

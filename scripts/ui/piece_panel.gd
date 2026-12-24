@@ -165,6 +165,9 @@ func _row(e: Dictionary, moves: bool) -> Control:
 	var picked: bool = not skill.is_empty() and skill.id == _chosen
 	var row := PanelContainer.new()
 	row.tooltip_text = Glossary.tip(e.title + ". " + e.text)
+	var ap := int(skill.get("ap", 0))
+	if ap > 0:
+		row.tooltip_text = ("Costs %d action%s.%s\n" % [ap, "" if ap == 1 else "s", " Click to use it." if _act and skill.get("why_not", "") == "" else ""] + row.tooltip_text).strip_edges()
 	var rest := Look.box(Color(1, 1, 1, 0.045), Color.TRANSPARENT, 0, 6, 7)
 	if usable:
 		rest = Look.box(Color(Dress.accent(_skin), 0.13), Color(Dress.accent(_skin), 0.65), 1, 6, 7)

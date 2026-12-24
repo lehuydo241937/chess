@@ -70,7 +70,7 @@ func test_an_ability_tells_who_it_will_hit() -> void:
 	w.click_cell(sq("d1"))
 	w.pick_skill("railgun")
 	w.point_at_square(sq("d4"))
-	eq(w.ui.hint_text(), "Railgun\nBlack Pawn Fighter -2 HP\nBlack Queen dies", "both")
+	eq(w.ui.hint_text(), "Railgun, 2 actions\nBlack Pawn Fighter -2 HP\nBlack Queen dies", "both")
 	close(w)
 
 func test_a_spell_tells_what_it_will_do() -> void:
@@ -186,4 +186,133 @@ func test_land_explains_itself() -> void:
 	yes("On Eldritch land" in Dossier.of(s, p, 0).sections[0].entries.map(func(e): return e.title), "and in the panel of the piece")
 	await w.do({"t": "end"})
 	eq(w.ui._toast.text, "Eldritch land infects 1 of your pieces.", "and when it happens")
+	close(w)
+
+func test_a_rite_shows_the_hero_before_it_is_made() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	s.players[0].hand = ["rite_archer", "rite_tanker"]
+	s.add_piece(0, "Pawn", sq("d2"))
+	set_up(w, s)
+	w.pick_card("rite_archer")
+	w.point_at_square(sq("d2"))
+	var text: String = w.ui.unit_text()
+	yes("Pawn Archer" in text and "3/3" in text and "Railgun" in text, "the hero, not the pawn: " + text)
+	eq(w.state.unit_at(sq("d2")).form, "normal", "it is still a pawn")
+	w.point_at_square(sq("d3"))
+	no("Pawn Archer" in w.ui.unit_text(), "gone with the pointer")
+	w.pick_card("rite_tanker")
+	w.point_at_square(sq("a1"))
+	yes("1/1" in w.ui.unit_text(), "a King stays at 1 HP: " + w.ui.unit_text())
+	yes("8 mana, 2 actions" in w.ui.hint_text(), "and costs more: " + w.ui.hint_text())
+	close(w)
+
+func test_a_rite_says_who_has_to_step_aside() -> void:
+	var w := open([IRON, DRG])
+	var s := GameState.new_match([IRON, DRG], [GameData.styles(IRON)[0], GameData.styles(DRG)[0]], 3)
+	s.players[0].hand = ["rite_archer"]
+	s.players[0].mana = 10
+	set_up(w, s)
+	w.pick_card("rite_archer")
+	w.point_at_square(sq("a1"))
+	yes("steps aside" in w.ui.hint_text(), w.ui.hint_text())
+	close(w)
+
+func test_an_ability_names_its_price_at_the_pointer() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	s.add_hero(0, "Pawn", "Archer", sq("d2"))
+	s.add_piece(1, "Pawn", sq("d5"))
+	set_up(w, s)
+	w.click_cell(sq("d2"))
+	w.pick_skill("railgun")
+	w.point_at_square(sq("d5"))
+	yes(w.ui.hint_text().begins_with("Railgun, 2 actions\n"), w.ui.hint_text())
+	close(w)
+
+func test_the_history_tells_all_of_an_infection() -> void:
+	var s := duel(ELD, IRON)
+	var t := s.add_hero(1, "Queen", "Archer", sq("d5"))
+	var before := Chronicle.names(s, 0)
+	var ill := func(n): return {"e": "infect", "id": t.id, "n": n}
+	eq(Chronicle.results([ill.call(2), ill.call(4)], before, s), ["{other} Queen Archer infected 4 of 5"], "the last count")
+	eq(Chronicle.results([{"e": "damage", "id": t.id, "n": 1, "at": t.pos}, ill.call(1)], before, s),
+		["{other} Queen Archer -1 HP", "{other} Queen Archer infected 1 of 5"], "hurt and infected")
+	eq(Chronicle.results([ill.call(5), {"e": "convert", "id": t.id, "side": 0}], before, s),
+		["{other} Queen Archer changes sides, now 1 HP"], "a change of sides says it all")
+	eq(Chronicle.results([ill.call(2), {"e": "death", "id": t.id}], before, s), ["{other} Queen Archer dies"], "and so does death")
+
+func test_a_piece_that_changes_sides_is_announced() -> void:
+	var w := open([ELD, IRON], [false, true])
+	var s := duel(ELD, IRON)
+	s.turn = 1
+	for c in s.section_cells(0, "home"):
+		s.tiles[c] = {"env": ELD, "owner": 0, "level": 1}
+	s.players[0].sections = {"home": 1}
+	var q := s.add_piece(1, "Queen", sq("d2"))
+	q.infection = 2
+	set_up(w, s)
+	w.do({"t": "end"})
+	eq(w.state.units[q.id].side, 0, "the land has turned her")
+	eq(w.ui.toast_text(), "The enemy Queen is on your side now, as a Thrall with 1 HP.", "and you are told")
+	close(w)
+
+func test_every_square_of_a_big_enemy_can_be_clicked() -> void:
+	var w := open([IRON, IRON])
+	var s := duel(IRON, IRON)
+	var big := s.add_hero(1, "Knight", "Fighter", sq("d5"))
+	yes(big.offsets.size() > 1, "it is big")
+	var r := s.add_piece(0, "Rook", sq("d1"))
+	set_up(w, s)
+	var far: Array = s.cells_of(big).filter(func(c): return not c in MoveFunctions.options(s, r).attacks)
+	yes(not far.is_empty(), "one square cannot be reached")
+	w.click_cell(sq("d1"))
+	w.click_cell(far[0])
+	yes(w.state.units[big.id].hp < big.max_hp, "it is attacked all the same")
+	close(w)
+
+func test_a_match_is_not_thrown_away_by_one_click() -> void:
+	var w := open([IRON, DRG])
+	set_up(w, duel(IRON, DRG))
+	w.ui.open_pause()
+	var done := [0]
+	w.ui.ask_twice("Main menu", func(): done[0] += 1)
+	eq(done[0], 0, "asked first")
+	yes(w.ui.find_children("*", "Button", true, false).any(func(b): return b.text == "Click again to end this match"), "the button asks")
+	w.ui.ask_twice("Restart match", func(): done[0] += 1)
+	eq(done[0], 0, "another button asks for itself")
+	yes(w.ui.find_children("*", "Button", true, false).any(func(b): return b.text == "Main menu"), "and the first has its name back")
+	w.ui.ask_twice("Restart match", func(): done[0] += 1)
+	eq(done[0], 1, "meant")
+	close(w)
+
+func test_a_new_piece_does_not_claim_to_have_moved() -> void:
+	var s := duel(ELD, IRON)
+	var h := s.spawn_helling(0, sq("d4"))
+	s.spawn_helling(0, sq("d5"))
+	h = s.unit_at(sq("d4"))
+	yes(h.fresh and h.acted, "it has just arrived")
+	eq(SkillRules.why_not(s, h, "join"), "Can act next turn", "why it cannot join")
+
+func test_the_parasite_crown_infects_whoever_takes_the_hit() -> void:
+	var s := duel(ELD, IRON)
+	var r := s.add_piece(0, "Rook", sq("d1"))
+	r.items = ["parasite_crown"]
+	s.add_piece(1, "Pawn", sq("d5"))
+	var guard := s.add_hero(1, "Pawn", "Tanker", sq("e6"))
+	s.apply({"t": "move", "id": r.id, "to": sq("d5")})
+	eq([guard.hp, guard.infection], [4, 1], "the guard")
+
+func test_the_mana_tag_says_where_the_next_mana_comes_from() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	s.players[0].mana = 4
+	s.players[0].max_mana = 4
+	set_up(w, s)
+	yes("Next turn: 5." in w.ui.plate(0).mana_tip(), w.ui.plate(0).mana_tip())
+	s = w.state
+	s.players[0].momentum = 2
+	s.add_hero(0, "Pawn", "Supporter", sq("d2"))
+	w.ui.refresh()
+	yes("Next turn: 8. That is 5, 2 for lost pieces and 1 from a Supporter." in w.ui.plate(0).mana_tip(), w.ui.plate(0).mana_tip())
 	close(w)

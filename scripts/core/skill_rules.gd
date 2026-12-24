@@ -59,7 +59,7 @@ static func why_not(s: GameState, u: UnitState, id: String) -> String:
 	if s.players[u.side].ap < int(GameData.skills[id].ap):
 		return "No actions left" if s.players[u.side].ap < 1 else "Needs %d actions" % int(GameData.skills[id].ap)
 	if id in USES_MOVE and u.acted:
-		return "Its move is used"
+		return "Can act next turn" if u.fresh else "Its move is used"
 	if id == "stim" and u.hp < 2 and u.base != "King":
 		return "Needs 2 HP"
 	if id == "salvage" and s.players[u.side].mana >= GameState.MANA_CAP:

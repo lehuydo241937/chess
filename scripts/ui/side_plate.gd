@@ -21,6 +21,8 @@ var _ap := 0
 var _ap_of := 0
 var _mana := 0
 var _next := 0
+var _plain := 0  ## what comes next turn without anything special
+var _extra: Array[String] = []  ## and what is added to it
 var _computer := false
 var _time := 0.0
 var _view := StandingView.new()
@@ -63,6 +65,12 @@ func refresh(s: GameState, computer: bool, mine := true) -> void:
 	_rim.show_mana(p.faction, p.mana, p.max_mana)
 	_mana = p.mana
 	_next = s.next_mana(side)
+	_extra = []
+	if p.momentum > 0:
+		_extra.append("%d for lost pieces" % p.momentum)
+	if s.units.values().any(func(u): return u.side == side and u.form == "hero" and u.role == "Supporter"):
+		_extra.append("1 from a Supporter")
+	_plain = mini(GameState.MANA_GROWTH_CAP, p.max_mana + 1)
 	_rim.tooltip_text = mana_tip()
 	_view.show_standing(Standing.of(s, side, mine), _skin)
 	queue_redraw()
@@ -123,7 +131,10 @@ func _get_tooltip(at: Vector2) -> String:
 	return _view.tip_at(at - _view.position)
 
 func mana_tip() -> String:
-	return "Mana: %d\nPays for cards. Next turn: %d.\nWhat you do not use is lost." % [_mana, _next]
+	var why := " That is %s." % " and ".join([", ".join(["%d" % _plain] + _extra.slice(0, -1)), _extra[-1]]) if not _extra.is_empty() else ""
+	if _next == GameState.MANA_CAP:
+		why = " You cannot hold more."
+	return "Mana: %d\nPays for cards. Next turn: %d.%s\nWhat you do not use is lost." % [_mana, _next, why]
 
 func emblem_tip() -> String:
 	return "%s, %s%s." % [_skin, Look.SIDE_NAME[side], ", played by the computer" if _computer else ""]

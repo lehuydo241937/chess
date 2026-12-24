@@ -124,7 +124,7 @@ static func _perks(s: GameState, u: UnitState) -> Array:
 		elif u.base == "Queen":
 			out.append(_entry("Queen", "Her ability has +1 power."))
 		if s.is_host(u):
-			out.append(_entry("Virus host", "Infects whoever kills it by 2%s." % (". It returns once, 2 turns later" if u.lives > 0 else ""), {}, Look.SPORE))
+			out.append(_entry("Virus host", "Infects whoever kills it by 2, and whoever hurt it before by 1%s." % (". It returns once, 2 turns later" if u.lives > 0 else ""), {}, Look.SPORE))
 		if u.faction == "Aether-Mech" and u.base != "King":
 			if u.evolved:
 				out.append(_entry("Evolved", "+1 HP, +1 damage and +1 ability power. Scrap now heals it by 1.", {}, Color("53f0ff")))
@@ -159,7 +159,7 @@ static func _state(s: GameState, u: UnitState, viewer: int) -> Array:
 		out.append(_entry("%d shield" % u.shield, "Takes damage first.", {}, Color("d8f6ff")))
 	if u.infection > 0:
 		var limit := s.infection_limit(u)
-		out.append(_entry("Infected %d of %d" % [u.infection, limit], "At %d it changes sides. This never heals." % limit, {}, Look.SPORE))
+		out.append(_entry("Infected %d of %d" % [u.infection, limit], "At %d it changes sides and has only 1 HP. This never heals." % limit, {}, Look.SPORE))
 	if u.stunned > 0:
 		out.append(_entry("Stunned", "Cannot act on its next turn.", {}, Color("9fe8ff")))
 	if u.next_bonus > 0:

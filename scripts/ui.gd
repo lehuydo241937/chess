@@ -35,6 +35,11 @@ var _toast_box := PanelContainer.new()
 var _toast_tween: Tween
 var _announce := Look.label("", 74, Look.IVORY, true)
 var _hint := Look.label("", 22, Look.IVORY)
+## What a click on the square under the pointer would do.
+var _aimed := {}
+const ASK_AGAIN := "Click again to end this match"
+## The button of the open window that has asked whether it is meant.
+var _asked := ""
 ## The pointer has to rest this long on land before it explains itself.
 const LAND_REST := 0.5
 ## Seconds the pointer has rested on one square; below 0 when that has been dealt with.
@@ -315,8 +320,14 @@ func section_choices() -> Array:
 
 func hover(u: UnitState, action: Dictionary) -> void:
 	_hovered = u
+	_aimed = action
 	_refresh_unit()
 	_show_hint(u, action)
+
+## A piece has just changed sides. `u` is what has become of it.
+func turned_text(u: UnitState) -> String:
+	var where: String = {"You": "The enemy %s is on your side now", "Enemy": "Your %s is on the enemy side now"}.get(who(u.side), "The %%s fights for %s now" % who(u.side))
+	return where % u.base + ", as a Thrall with 1 HP."
 
 ## Small text at the pointer: what a click here would do.
 func _show_hint(u: UnitState, action: Dictionary) -> void:
@@ -371,10 +382,19 @@ func _refresh_unit() -> void:
 	var u: UnitState = s.units.get(_world.selected)
 	if u == null and _hovered != null:
 		u = s.units.get(_hovered.id)
+	# A rite over a piece shows the hero it would become.
+	if _hovered != null and _aimed.get("t", "") == "card" and GameData.cards[_aimed.card].target == "ally_rite":
+		var then := s.clone_seen_by(s.turn, 1)
+		if then.apply(_aimed) and then.units.has(_hovered.id):
+			s = then
+			u = then.units[_hovered.id]
 	var act: bool = u != null and _world.may_act() and u.side == s.turn and u.id == _world.selected
 	panel.show_piece(Dossier.of(s, u, _world.viewer) if u != null else {}, _skin, _world.viewer, act, _world.tool.get("skill", ""))
 
 # --- Messages ------------------------------------------------------------
+
+func toast_text() -> String:
+	return _toast.text
 
 func toast(text: String) -> void:
 	_toast.text = text
@@ -504,7 +524,21 @@ func open_pause() -> void:
 		return
 	_open_dialog("Paused", Look.IVORY, "", [
 		["Continue", close_dialog], ["How to play", _open_page.bind("help")], ["Compendium", _open_page.bind("compendium")], ["Settings", _open_page.bind("settings")],
-		["Restart match", _restart], ["Main menu", _to_menu]])
+		["Restart match", ask_twice.bind("Restart match", _restart)], ["Main menu", ask_twice.bind("Main menu", _to_menu)]])
+
+## For what cannot be taken back: the first click only turns the button into a question.
+func ask_twice(what: String, then: Callable) -> void:
+	if _asked == what or _world.state.winner != -1 or _world.state.is_draw:
+		then.call()
+		return
+	for b: Button in _dialog.find_children("*", "Button", true, false):
+		if b.text == ASK_AGAIN:
+			b.text = _asked
+			b.remove_theme_color_override("font_color")
+		elif b.text == what:
+			b.text = ASK_AGAIN
+			b.add_theme_color_override("font_color", Look.BAD)
+	_asked = what
 
 func _open_page(page: String) -> void:
 	close_dialog()
@@ -559,6 +593,7 @@ func close_dialog() -> void:
 		_dialog.queue_free()
 		_dialog = null
 	_choices = {}
+	_asked = ""
 	_deck_view = null
 
 func _restart() -> void:

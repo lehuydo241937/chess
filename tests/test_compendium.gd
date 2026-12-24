@@ -46,8 +46,10 @@ func test_every_card_of_a_faction_can_be_read() -> void:
 		for card in c.cards_shown():
 			seen[card] = true
 			if f != "":
-				eq(GameData.cards[card].faction, f, "%s belongs here" % card)
+				yes(GameData.cards[card].faction == f or GameData.cards[card].get("texts", {}).has(f), "%s belongs here" % card)
 	eq(seen.size(), GameData.cards.size(), "all cards are somewhere")
+	c.open(ELD, "Cards")
+	yes("rite_archer" in c.cards_shown(), "a rite that differs for a faction stands with it")
 	c.free()
 
 func test_a_card_about_squares_shows_a_map() -> void:

@@ -422,9 +422,10 @@ func cards_shown() -> Array:
 	return _keys if _tab == "Cards" else []
 
 func _cards() -> void:
-	_keys = GameData.cards.keys().filter(func(c): return GameData.cards[c].faction == _faction)
+	# With the cards of a faction stand those of everyone that do something else for it.
+	_keys = GameData.cards.keys().filter(func(c): return GameData.cards[c].faction == _faction or GameData.cards[c].get("texts", {}).has(_faction))
 	_keys.sort_custom(func(a, b): return Look.TYPE_NAME.keys().find(GameData.cards[a].type) < Look.TYPE_NAME.keys().find(GameData.cards[b].type))
-	var small := 0.70 if _keys.size() > 10 else 0.98
+	var small := 0.70  # so that all cards of a faction fit without scrolling
 	var grid := HFlowContainer.new()
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 18)
@@ -462,8 +463,8 @@ func _show_card(card: String) -> void:
 	facts.add_theme_constant_override("separation", 6)
 	var map := Reach.of_card(card)
 	facts.add_child(_fact(Look.TYPE_NAME[d.type], {
-		"Spell": "Works once.", "Item": "Stays on a piece. A plain piece carries one item or rune, a hero 2 items.",
-		"Rune": "Stays on a piece. A hero has 2 places for runes and traps.", "Trap": "Goes on one of your heroes and works once, when that hero is attacked. Your opponent learns that you have set one, not where or what.",
+		"Spell": "Works once.", "Item": "Stays on a piece. A plain piece has room for one item or rune. A hero has 2 places for items, and 2 for runes and traps.",
+		"Rune": "Stays on a piece. A plain piece has room for one item or rune. A hero has 2 places for items, and 2 for runes and traps.", "Trap": "Goes on one of your heroes and works once, when that hero is attacked (Royal Switch: when your King is). Your opponent learns that you have set one, not where or what.",
 		"Transformation": "Turns one of your plain pieces into a hero. The cost depends on the piece.",
 		"Dimension": "Changes the board itself."}[d.type]))
 	facts.add_child(_fact("Cost", "2 to 8 mana and 1 action. For the King 2 actions." if d.cost < 0 else "%d mana and 1 action" % d.cost))
