@@ -177,6 +177,7 @@ func _row(e: Dictionary, moves: bool) -> Control:
 		pointed.emit({}))
 	row.gui_input.connect(func(event):
 		if usable and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			row.accept_event()  # choosing rebuilds the panel, and the board must not get the click instead
 			skill_picked.emit(skill.id))
 	_rows[e.title] = [row, e]
 	var line := HBoxContainer.new()
@@ -252,6 +253,10 @@ func _heroes() -> Control:
 
 func point_at(title: String) -> void:
 	pointed.emit(_rows[title][1] if _rows.has(title) else {})
+
+## The middle of a row, on screen.
+func row_spot(title: String) -> Vector2:
+	return _rows[title][0].get_global_rect().get_center()
 
 func press(title: String) -> void:
 	var skill: Dictionary = _rows[title][1].skill

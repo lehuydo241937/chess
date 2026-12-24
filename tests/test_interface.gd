@@ -234,3 +234,31 @@ func test_the_curtain_wears_the_colours_of_who_comes_next() -> void:
 	var go: Button = w.ui.find_children("*", "Button", true, false).filter(func(b): return b.text == "Show my hand")[0]
 	yes(go.get_theme_stylebox("normal") == Dress.theme(DRG).get_stylebox("normal", "Button"), "a Dragon button for the Dragon player")
 	close(w)
+
+# --- The mouse on the piece panel ----------------------------------------
+
+func mouse(at: Vector2, down := false, button := MOUSE_BUTTON_NONE) -> void:
+	var e: InputEventMouse = InputEventMouseMotion.new() if button == MOUSE_BUTTON_NONE else InputEventMouseButton.new()
+	if e is InputEventMouseButton:
+		e.button_index = button
+		e.pressed = down
+	e.position = at
+	e.global_position = at
+	tree().root.push_input(e, true)
+
+func test_an_ability_can_be_clicked_with_the_mouse() -> void:
+	var w := open([ELD, DRG])
+	var s := duel(ELD, DRG)
+	var pod := s.add_hero(0, "Pawn", "Supporter", sq("d4"))
+	set_up(w, s)
+	w.select(w.state.units[pod.id])
+	await tree().process_frame
+	await tree().process_frame
+	var at := w.ui.panel.row_spot("Spawn Helling")
+	mouse(at)
+	mouse(at, true, MOUSE_BUTTON_LEFT)
+	eq(w.tool.get("skill", ""), "spawn_helling", "the press picks it")
+	mouse(at, false, MOUSE_BUTTON_LEFT)
+	eq(w.tool.get("skill", ""), "spawn_helling", "and it stays picked")
+	eq(w.selected, pod.id, "the board behind the panel has not heard the click")
+	close(w)
