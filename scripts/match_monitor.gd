@@ -32,6 +32,7 @@ var history: Array = []
 var _choices: Dictionary = {}  ## square -> action
 var _thread: Thread
 var _hover_cell := Vector2i(999, 999)
+var _mouse := Vector2(-1, -1)
 var _lunged := 0
 var _volley := {}
 var _warned := false
@@ -460,7 +461,10 @@ func _show_event(e: Dictionary) -> void:
 		"transform":
 			await _show_entrance(e.id, "transform", Look.FACTIONS[p.info.faction].color)
 		"promote":
-			await _show_entrance(e.id, "transform", Look.GOLD)
+			if state.winner == -1:
+				await _show_entrance(e.id, "transform", Look.GOLD)
+			else:
+				_rebuild(e.id)  # the match is over: nothing may come before the result
 		"evolve":
 			await _show_change(e.id, "mech", Color("53f0ff"))
 		"egg":
@@ -495,7 +499,9 @@ func _show_event(e: Dictionary) -> void:
 			await _wait(0.1)
 		"spawn":
 			if state.units.has(e.id):
-				p = _new_piece(state.units[e.id])
+				# At the start of a turn the scene is already up to date and has it.
+				if p == null:
+					p = _new_piece(state.units[e.id])
 				Sound.play("spawn")
 				effects.burst(p.foot(), Look.FACTIONS[p.info.faction].color, 12, 2.5)
 				await p.grow_in()
@@ -677,6 +683,10 @@ func _show_card(p: ChessPiece, e: Dictionary) -> void:
 
 # --- Mouse and keys ------------------------------------------------------
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse:
+		_mouse = event.position
+
 func _unhandled_input(event: InputEvent) -> void:
 	if ui.is_blocking():
 		return
@@ -694,7 +704,7 @@ func _process(delta: float) -> void:
 		tick(delta)
 	var c := Vector2i(999, 999)
 	if get_viewport().gui_get_hovered_control() == null and not ui.is_blocking():
-		c = cell_under(get_viewport().get_mouse_position())
+		c = cell_under(_mouse)
 	if c != _hover_cell:
 		point_at_square(c)
 
@@ -720,7 +730,9 @@ func show_area(entry: Dictionary) -> void:
 	elif u != null and not entry.is_empty():
 		var kinds := {"friend": "friend", "king": "friend", "block": "friend", "foe": "foe", "aim": "foe", "both": "step", "move": "step", "new": "new", "scrap": "scrap"}
 		for c in entry.map.get("cells", {}):
-			found[kinds[entry.map.cells[c]]].append(u.pos + c)
+			var kind: String = kinds[entry.map.cells[c]]
+			if kind != "new" or state.is_free(u.pos + c):
+				found[kind].append(u.pos + c)
 		for c in entry.map.get("also", []):
 			found.foe.append(u.pos + c)
 	for kind in found:

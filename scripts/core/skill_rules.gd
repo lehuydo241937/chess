@@ -160,6 +160,16 @@ static func _line_through(s: GameState, u: UnitState, reach: int, to: Vector2i) 
 			return line
 	return []
 
+## The enemies along a line, nearest first, as [unit, the square where the line meets it].
+## A piece covering several squares of the line is in it once.
+static func _in_line(s: GameState, u: UnitState, reach: int, to: Vector2i) -> Array:
+	var out: Array = []
+	for c in _line_through(s, u, reach, to):
+		var t := s.unit_at(c)
+		if t != null and t.side != u.side and not out.any(func(h): return h[0] == t):
+			out.append([t, c])
+	return out
+
 static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 	var u: UnitState = s.units.get(unit_id)
 	if u == null or not id in ids(u) or why_not(s, u, id) != "" or not to in targets(s, u, id):
@@ -180,12 +190,8 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 		"triage":
 			s.mend(t, n)
 		"railgun":
-			var left := 2
-			for c in _line_through(s, u, reach, to):
-				var x := s.unit_at(c)
-				if x != null and x.side == foe and not x.is_bare_king() and left > 0:
-					left -= 1
-					s.hit(x, n, "skill", u, c)
+			for hit in _in_line(s, u, reach, to).filter(func(h): return not h[0].is_bare_king()).slice(0, 2):
+				s.hit(hit[0], n, "skill", u, hit[1])
 		"stim":
 			u.hp -= 1
 			s.ev({"e": "damage", "id": u.id, "n": 1, "at": u.pos})
@@ -231,10 +237,8 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 				s.add_shield(t, 1)
 				t.next_bonus += n
 		"flame_line", "fire_breath":
-			for c in _line_through(s, u, reach, to):
-				var x := s.unit_at(c)
-				if x != null and x.side == foe:
-					s.hit(x, n, "skill", u, c)
+			for hit in _in_line(s, u, reach, to):
+				s.hit(hit[0], n, "skill", u, hit[1])
 		"claw_sweep":
 			for x in s.near(u, foe, 1):
 				s.hit(x, n, "skill", u, _closest_cell(s, u, x))

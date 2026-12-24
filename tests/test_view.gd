@@ -446,3 +446,49 @@ func test_pointing_with_a_rite_shows_the_hero_and_its_squares() -> void:
 	w.point_at_square(sq("h1"))
 	eq(marks(w, "hover"), "", "gone when pointing elsewhere")
 	close(w)
+
+# --- What the test players found -----------------------------------------
+
+func figures(w: MatchMonitor) -> int:
+	return w._pieces_node.get_children().reduce(func(n, side): return n + side.get_children().filter(func(p): return not p.is_queued_for_deletion()).size(), 0)
+
+func test_a_piece_that_hatches_at_the_start_of_a_turn_is_drawn_once() -> void:
+	var w := open([ELD, DRG])
+	var s := duel(ELD, DRG)
+	s.shape_land(0, "home")
+	s.shape_land(0, "home")
+	set_up(w, s)
+	w.do({"t": "end"})
+	w.do({"t": "end"})
+	eq(w.state.units.size(), 3, "two Kings and a Helling")
+	eq(figures(w), 3, "and as many figures")
+	close(w)
+
+func test_a_spawning_piece_only_lights_up_free_squares() -> void:
+	var w := open([ELD, DRG])
+	var s := duel(ELD, DRG)
+	s.add_hero(0, "Pawn", "Supporter", sq("d4"))
+	s.add_piece(0, "Knight", sq("e3"))
+	set_up(w, s)
+	w.click_cell(sq("d4"))
+	w.ui.panel.point_at("Spawn Helling")
+	no("e3" in marks(w, "new"), "a square that is taken")
+	yes("e4" in marks(w, "new"), "a free one")
+	close(w)
+
+func test_pointing_at_the_board_with_the_mouse_tells_what_would_happen() -> void:
+	var w := open([IRON, DRG])
+	var s := duel()
+	s.add_piece(0, "Rook", sq("d4"))
+	s.add_piece(1, "Pawn", sq("d6"))
+	set_up(w, s)
+	w.click_cell(sq("d4"))
+	await tree().process_frame
+	var e := InputEventMouseMotion.new()
+	e.position = w.camera.camera.unproject_position(Board.world(sq("d6")) + Vector3(0, 0.1, 0))
+	e.global_position = e.position
+	tree().root.push_input(e, true)
+	await tree().process_frame
+	await tree().process_frame
+	eq(Look.square_name(w._hover_cell), "d6", "the square under the mouse")
+	close(w)

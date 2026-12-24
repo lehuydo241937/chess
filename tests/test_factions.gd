@@ -33,6 +33,16 @@ func test_railgun_pierces_two_but_not_kings() -> void:
 	var a2 := s2.add_hero(0, "Rook", "Archer", sq("h5"))
 	no(use(s2, a2, "railgun", sq("h8")), "a king is not a target")
 
+func test_a_line_of_fire_hits_a_big_piece_once() -> void:
+	var s := duel(IRON, DRG)
+	var gun := s.add_hero(0, "Pawn", "Archer", sq("d2"))
+	var tower := s.add_hero(1, "Rook", "Tanker", sq("d4"))
+	var behind := s.add_hero(1, "Pawn", "Tanker", sq("d7"))
+	eq(tower.offsets.size(), 4, "covers d4 and d5")
+	yes(use(s, gun, "railgun", sq("d4")), "fire")
+	eq(tower.hp, tower.max_hp - 2, "one hit for 2")
+	eq(behind.hp, behind.max_hp - 2, "the second enemy is the one behind it")
+
 func test_stim_lets_a_fighter_hit_harder_and_again() -> void:
 	var s := duel()
 	var f := s.add_hero(0, "Rook", "Fighter", sq("d4"))
