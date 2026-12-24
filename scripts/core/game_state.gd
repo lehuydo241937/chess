@@ -367,7 +367,8 @@ func king_threatened(side: int) -> bool:
 
 ## The enemies whose attacks could kill the King of `side` in one turn, or none if his shield,
 ## scales, parts, guards and traps are enough. Abilities are not counted.
-func king_danger(side: int) -> Array:
+## `attacks` is how many of them they make.
+func king_danger(side: int, attacks := AP_PER_TURN) -> Array:
 	var k := king_of(side)
 	if k == null:
 		return []
@@ -380,7 +381,7 @@ func king_danger(side: int) -> Array:
 	stopped += k.slots.filter(func(c): return c in ["counter_sigil", "emp"]).size() + k.parts.filter(func(p): return p.trap in ["counter_sigil", "emp"]).size()
 	if k.is_bare_king() and k.offsets.size() == 1:
 		stopped += near(k, side, 2).filter(func(h): return "royal_switch" in h.slots and h.offsets.size() == 1).size()
-	blows = blows.slice(0, maxi(0, mini(AP_PER_TURN, blows.size()) - stopped))
+	blows = blows.slice(0, maxi(0, mini(attacks, blows.size()) - stopped))
 	var shield := k.shield
 	var armor := k.armor
 	var parts: Array = k.parts.map(func(p): return p.hp)
@@ -757,7 +758,7 @@ func _hit_part(t: UnitState, amount: int, cell: Vector2i) -> void:
 	var part: Dictionary = t.parts[index]
 	amount = mini(amount, part.hp)
 	part.hp -= amount
-	ev({"e": "damage", "id": t.id, "n": amount, "at": cell})
+	ev({"e": "damage", "id": t.id, "n": amount, "at": cell, "part": part.role})
 	if part.hp > 0:
 		return
 	t.parts.remove_at(index)

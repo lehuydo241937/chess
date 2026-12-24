@@ -123,7 +123,11 @@ of this changes the rules.
 - **Piece panel**: moves, ability, perks, gear and state of any piece. Whatever is about squares has
   a small map (`scripts/core/reach.gd` works out the squares from the same data as the rules),
   and pointing at it lights the squares up on the board.
-- **King warning**: names the enemies whose attacks could kill the King in the next turn. It counts
+- **An enemy that is clicked** shows the squares it can go to and the pieces it can attack, in red.
+- **An ability without a target** is shown first (its square glows, the pointer tells the result) and
+  used with a second click, like a card.
+- **King warning**: names the enemies whose attacks could kill the King in the next turn, and says
+  "together" when one of them is not enough. It counts
   his shield, scales or parts, the Tankers that would take a hit and the own traps that stop an
   attack (`GameState.king_danger`). Abilities cannot kill a King, so they are not in it.
 - **At the pointer** stands what a click there would do: the damage and what becomes of the piece, who
@@ -151,7 +155,7 @@ of this changes the rules.
   becomes a weakened Thrall. No cure. 3x the dimension cards, which can also upgrade land.
 - **Dragon Soul**: the King becomes an egg. It hatches into a Dragon (Wings and
   Claws, 6 turns; 4 scales, damage 2) or a Dragon-Eyed human who turns every hero into a
-  dragon (3 turns; 2 scales, damage 2). The numbers are **[mine]**.
+  dragon (4 turns; 2 scales, damage 2). The numbers are **[mine]**.
 - **Aether-Mech**: a fallen piece leaves 1 Scrap and a fallen hero 2; 3 Scrap evolves a hero. With 3
   different hero roles in play the King assembles the 2x2 MegaMech, if only he and those heroes
   stand in the way. Each part

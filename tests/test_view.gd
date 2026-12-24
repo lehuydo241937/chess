@@ -66,16 +66,6 @@ func test_an_ability_waits_for_a_target() -> void:
 	yes(gun.cooldowns.has("railgun"), "recharging")
 	close(w)
 
-func test_an_ability_on_itself_goes_off_at_once() -> void:
-	var w := open([IRON, DRG])
-	var s := duel()
-	var u := s.add_hero(0, "Pawn", "Tanker", sq("d2"))
-	set_up(w, s)
-	w.click_cell(sq("d2"))
-	w.pick_skill("fortify")
-	eq(u.shield, 2, "shield up")
-	close(w)
-
 func test_a_card_marks_who_it_can_be_played_on() -> void:
 	var w := open([IRON, DRG])
 	var s := duel()

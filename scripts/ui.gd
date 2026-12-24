@@ -35,8 +35,10 @@ var _toast_box := PanelContainer.new()
 var _toast_tween: Tween
 var _announce := Look.label("", 74, Look.IVORY, true)
 var _hint := Look.label("", 22, Look.IVORY)
-## What a click on the square under the pointer would do.
-var _aimed := {}
+## The match after a click on the square under the pointer, or null.
+var _then: GameState
+## The same, only while a Hero rite points at a piece.
+var _after: GameState
 const ASK_AGAIN := "Click again to end this match"
 ## The button of the open window that has asked whether it is meant.
 var _asked := ""
@@ -235,7 +237,7 @@ func refresh() -> void:
 	timeline.reader = _world.viewer
 	timeline.names = [who(0), who(1)]
 	timeline.show_moves(_world.history.map(func(e): return Chronicle.seen_by(e, _world.viewer)), not Session.instant)
-	_warning.text = threat_text(_world.threats())
+	_warning.text = danger_text(s, side) if not _world.threats().is_empty() else ""
 	coach.refresh(faction(), s.turn_number, Session.known, not _world.is_computer(_world.viewer) and not over and not curtain_is_up())
 	_warning_box.visible = _warning.text != ""
 	_refresh_hand()
@@ -247,10 +249,13 @@ func refresh() -> void:
 	_end.add_theme_stylebox_override("normal", Dress.button(_skin, Color(1.5, 1.35, 1.05) if idle else Color.WHITE, 0.45))
 	_end.add_theme_color_override("font_color", Look.GOLD if idle else Look.IVORY)
 
-static func threat_text(threats: Array) -> String:
-	if threats.is_empty():
+static func danger_text(s: GameState, side: int) -> String:
+	var foes := s.king_danger(side)
+	if foes.is_empty():
 		return ""
-	return "The %s can kill your King!" % threats[0].plain_name() if threats.size() == 1 else "%d pieces can kill your King!" % threats.size()
+	if foes.size() == 1:
+		return "The %s can kill your King!" % foes[0].plain_name().trim_prefix("The ")
+	return "%d pieces%s can kill your King!" % [foes.size(), " together" if s.king_danger(side, 1).is_empty() else ""]
 
 ## The interface wears the faction of the player on screen.
 func _dress() -> void:
@@ -318,10 +323,12 @@ func section_choices() -> Array:
 	var open := CardRules.options(_world.state, card).map(func(a): return a.section)
 	return SECTIONS.filter(func(k): return k in open) if open.size() > 1 else []
 
-func hover(u: UnitState, action: Dictionary) -> void:
+## `u` is the piece under the pointer, `action` what a click there does, `then` the match after it.
+func hover(u: UnitState, action: Dictionary, then: GameState) -> void:
 	_hovered = u
-	_aimed = action
+	_after = then if action.get("t", "") == "card" and GameData.cards[action.card].target == "ally_rite" else null
 	_refresh_unit()
+	_then = then
 	_show_hint(u, action)
 
 ## A piece has just changed sides. `u` is what has become of it.
@@ -333,12 +340,10 @@ func turned_text(u: UnitState) -> String:
 func _show_hint(u: UnitState, action: Dictionary) -> void:
 	_hint.text = ""
 	_rest = 0.0
-	if action.is_empty():
+	if _then == null:
 		return
 	var s := _world.state
-	var lines := Chronicle.preview(s, action)
-	if lines.is_empty():
-		return
+	var lines := Chronicle.preview(s, action, _then)
 	if action.t == "card" and u != null and GameData.cards[action.card].target == "ally_rite":
 		var role: String = GameData.cards[action.card].role
 		var size := GameData.squares_text(GameData.shape(u.faction, u.base, role, u.side))
@@ -383,11 +388,9 @@ func _refresh_unit() -> void:
 	if u == null and _hovered != null:
 		u = s.units.get(_hovered.id)
 	# A rite over a piece shows the hero it would become.
-	if _hovered != null and _aimed.get("t", "") == "card" and GameData.cards[_aimed.card].target == "ally_rite":
-		var then := s.clone_seen_by(s.turn, 1)
-		if then.apply(_aimed) and then.units.has(_hovered.id):
-			s = then
-			u = then.units[_hovered.id]
+	if _hovered != null and _after != null and _after.units.has(_hovered.id):
+		s = _after
+		u = s.units[_hovered.id]
 	var act: bool = u != null and _world.may_act() and u.side == s.turn and u.id == _world.selected
 	panel.show_piece(Dossier.of(s, u, _world.viewer) if u != null else {}, _skin, _world.viewer, act, _world.tool.get("skill", ""))
 

@@ -6,7 +6,7 @@ const DIR := "res://scr/model/environment/"
 const LANDMARKS := {"Iron Sovereignty": "mark_iron", "Eldritch Pact": "mark_eldritch", "Dragon Soul": "mark_dragon", "Aether-Mech": "mark_aether"}
 const KEEP := ["last"]
 ## Marks that answer the mouse in the interface. They lie on top of all others.
-const ASKED := ["past", "step", "scrap", "new", "friend", "foe"]
+const ASKED := ["past", "reach", "step", "scrap", "new", "friend", "foe"]
 
 var squares: Dictionary = {}  ## cell -> Square
 var _marks: Dictionary = {}   ## kind -> cells

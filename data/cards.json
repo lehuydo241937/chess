@@ -41,7 +41,7 @@
 		"spore_sac": {"name": "Spore Sac", "type": "Trap", "cost": 1, "target": "ally_trap", "faction": "Eldritch Pact", "text": "When attacked: the attacker is infected by 2."},
 
 		"egg_wings": {"name": "Egg of Wings", "type": "Spell", "cost": 3, "target": "king_egg", "faction": "Dragon Soul", "text": "Your King becomes an egg and cannot move. After 6 turns the Elder Dragon hatches."},
-		"egg_eye": {"name": "Egg of the Eye", "type": "Spell", "cost": 3, "target": "king_egg", "faction": "Dragon Soul", "text": "Your King becomes an egg and cannot move. After 3 turns he hatches: all your heroes get +1 HP, damage and ability power."},
+		"egg_eye": {"name": "Egg of the Eye", "type": "Spell", "cost": 3, "target": "king_egg", "faction": "Dragon Soul", "text": "Your King becomes an egg and cannot move. After 4 turns he hatches: all your heroes get +1 HP, damage and ability power."},
 		"incubate": {"name": "Incubate", "type": "Spell", "cost": 1, "target": "none", "faction": "Dragon Soul", "text": "Draw a card. Your egg hatches 1 turn sooner."},
 		"wyrmfire": {"name": "Wyrmfire", "type": "Spell", "cost": 3, "target": "enemy_body", "faction": "Dragon Soul", "text": "Deal 2 damage to any enemy piece. Not the King."},
 		"dragonscale": {"name": "Dragonscale", "type": "Item", "cost": 2, "target": "ally_item_body", "faction": "Dragon Soul", "text": "At the start of each of your turns: 1 new shield. Not for the King."},
@@ -81,7 +81,7 @@
 				"cards": {"rite_supporter": 4, "rite_archer": 1, "rite_fighter": 2, "rite_tanker": 3, "egg_wings": 2, "incubate": 2, "wyrmfire": 2, "aegis": 1, "backdraft": 1, "royal_switch": 1, "counter_sigil": 1, "dragonscale": 1, "dimension": 1, "insight": 2, "mend": 1}
 			},
 			"The Eye and the Dragon Fist": {
-				"text": "An egg of only 3 turns. When it hatches, all your heroes become dragons.",
+				"text": "An egg of only 4 turns. When it hatches, all your heroes become dragons.",
 				"cards": {"rite_supporter": 2, "rite_archer": 3, "rite_fighter": 3, "rite_tanker": 2, "egg_eye": 2, "incubate": 2, "wyrmfire": 2, "dragonscale": 1, "backdraft": 1, "royal_switch": 1, "iron_sword": 1, "dimension": 1, "insight": 2, "war_cry": 1, "haste": 1}
 			}
 		},

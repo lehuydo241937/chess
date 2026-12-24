@@ -82,7 +82,7 @@ static func list(s: GameState, u: UnitState) -> Array:
 			text = d.get("text_mech", text)
 		elif u.base == "King":
 			text = d.get("text_king", text)
-		out.append({"id": id, "name": d.name, "ap": int(d.ap), "every": every(u, id), "text": text.format({"p": n}), "why_not": why})
+		out.append({"id": id, "name": d.name, "ap": int(d.ap), "every": every(u, id), "wait": int(u.cooldowns.get(id, 0)), "text": text.format({"p": n}), "why_not": why})
 	return out
 
 ## The squares of those an ability without a target will really touch: [enemies, own pieces].

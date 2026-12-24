@@ -48,6 +48,7 @@ func test_abilities_and_cards_are_moves_too() -> void:
 	set_up(w, s)
 	w.click_cell(sq("d4"))
 	w.pick_skill("fortify")
+	w.pick_skill("fortify")
 	eq(w.history[-1].kind, "skill", "ability")
 	eq(w.history[-1].text, "%s uses Fortify" % u.plain_name(), "its text")
 	w.pick_card("insight")

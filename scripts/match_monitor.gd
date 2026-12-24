@@ -127,6 +127,9 @@ func pick_skill(id: String) -> void:
 	if u == null or not may_act() or u.side != state.turn:
 		return
 	if tool.get("skill", "") == id:
+		if _choices.size() > 0 and GameData.skills[id].target.begins_with("self"):
+			do(_choices.values()[0])
+			return
 		tool = {}
 		_show_choices()
 		return
@@ -134,9 +137,6 @@ func pick_skill(id: String) -> void:
 		return
 	var cells := SkillRules.targets(state, u, id)
 	if cells.is_empty():
-		return
-	if GameData.skills[id].target.begins_with("self"):
-		do({"t": "skill", "id": u.id, "skill": id, "to": cells[0]})
 		return
 	tool = {"skill": id}
 	_show_choices()
@@ -242,6 +242,7 @@ func _show_choices() -> void:
 		danger += state.cells_of(t)
 	board.mark("threat", danger)
 	ui.refresh()
+	show_area({})
 	if board.squares.has(_hover_cell):
 		point_at_square(_hover_cell)  # what a click there does has changed
 
@@ -250,7 +251,7 @@ func end_turn() -> void:
 		return
 	if not threats().is_empty() and not _warned and not Session.instant:
 		_warned = true
-		ui.toast(GameUI.threat_text(threats()) + " End turn again if you mean it.")
+		ui.toast(GameUI.danger_text(state, state.turn) + " End turn again if you mean it.")
 		Sound.play("warn")
 		return
 	_warned = false
@@ -767,22 +768,29 @@ func _process(delta: float) -> void:
 
 func point_at_square(c: Vector2i) -> void:
 	_hover_cell = c
-	_show_landing(c)
+	var then := Chronicle.foresee(state, _choices.get(c, {}))
+	_show_landing(c, then)
 	var on: bool = board.squares.has(c)
 	_hover.visible = on
 	_hover.is_glow = on and _choices.has(c)
 	if on:
 		_hover.position = Board.world(c)
-	ui.hover(state.unit_at(c) if on else null, _choices.get(c, {}))
+	ui.hover(state.unit_at(c) if on else null, _choices.get(c, {}), then)
 
-## Marks on the board what a line of the piece panel is about. An empty line clears them.
+## Marks on the board what a line of the piece panel is about. An empty line clears them,
+## except that an enemy that has been clicked keeps showing where it can go.
 func show_area(entry: Dictionary) -> void:
-	var found := {"step": [], "friend": [], "foe": [], "new": [], "scrap": []}
+	var found := {"reach": [], "step": [], "friend": [], "foe": [], "new": [], "scrap": []}
 	var u: UnitState = state.units.get(ui.panel.data.get("id", 0))
+	var chosen: UnitState = state.units.get(selected)
+	if entry.is_empty() and chosen != null and chosen.side != viewer:
+		u = chosen
+		entry = {"title": "Moves"}
 	if u != null and entry.get("title", "") == "Moves":
 		# These are not an example: they are the squares it can really reach now.
+		# Those of an enemy are red: nobody can click there.
 		var o := MoveFunctions.options(state, u)
-		found.step = MoveFunctions.by_square(state, u, o.moves).keys()
+		found["step" if u.side == viewer else "reach"] = MoveFunctions.by_square(state, u, o.moves).keys()
 		found.foe = MoveFunctions.by_square(state, u, o.attacks, true).keys()
 	elif u != null and not entry.is_empty() and (tool.get("skill", "") == "" or entry.skill.get("id", "") != tool.skill):
 		# While the ability waits for a target, only the real targets are lit.
@@ -802,19 +810,18 @@ func show_area(entry: Dictionary) -> void:
 	for kind in found:
 		board.mark(kind, found[kind].filter(func(c): return board.squares.has(c)))
 
-## Outlines where a big piece would stand after a move to the square pointed at.
-func _show_landing(c: Vector2i) -> void:
+## Outlines where a big piece would stand after a move to the square pointed at, and where an
+## ability or a card would put the pieces it moves. `then` is the match after it.
+func _show_landing(c: Vector2i, then: GameState) -> void:
 	var u: UnitState = state.units.get(selected)
 	var a: Dictionary = _choices.get(c, {})
 	var cells: Array = []
 	if u != null and a.get("t", "") == "move" and MoveFunctions.strikes_with_body(u):
 		cells = u.offsets.map(func(o): return a.to + o)
-	elif a.get("t", "") == "card" and GameData.cards[a.card].target == "ally_rite":
-		var t := state.unit_at(c)
-		var shape := GameData.shape(t.faction, t.base, GameData.cards[a.card].role, t.side)
-		if shape.size() > 1:
-			var at: Vector2i = state.room_for(t, shape).at
-			cells = shape.map(func(o): return at + o)
+	elif then != null and a.t != "move":
+		for id in then.units:
+			if state.units.has(id) and then.cells_of(then.units[id]) != state.cells_of(state.units[id]):
+				cells.append_array(then.cells_of(then.units[id]))
 	if cells != board.marked("hover"):
 		board.mark("hover", cells)
 

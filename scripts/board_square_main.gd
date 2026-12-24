@@ -15,10 +15,10 @@ const TINTS := {
 	"move": Color("6fd3ff"), "attack": Color("ff4a3d"), "skill": Color("c58bff"), "card": Color("ffd257"),
 	"select": Color("ffffff"), "last": Color("ffe9a8"), "hover": Color("ffe9a8"), "threat": Color("ff2a1a"),
 	# What the mouse asks about: a move on the timeline, or a line in the piece panel.
-	"past": Color("ffe08a"), "step": Color("6fd3ff"), "friend": Color("7dff9a"), "foe": Color("ff5a3d"), "new": Color("c58bff"), "scrap": Color("53f0ff"),
+	"past": Color("ffe08a"), "reach": Color("ff8a5c"), "step": Color("6fd3ff"), "friend": Color("7dff9a"), "foe": Color("ff5a3d"), "new": Color("c58bff"), "scrap": Color("53f0ff"),
 }
 const SHAPES := {"move": 0.0, "attack": 1.0, "skill": 2.0, "card": 2.0, "select": 3.0, "last": 4.0, "hover": 5.0, "threat": 3.0,
-	"past": 3.0, "step": 0.0, "friend": 2.0, "foe": 1.0, "new": 2.0, "scrap": 2.0}
+	"past": 3.0, "reach": 0.0, "step": 0.0, "friend": 2.0, "foe": 1.0, "new": 2.0, "scrap": 2.0}
 
 static var _mark_material: ShaderMaterial
 static var _mark_mesh: PlaneMesh

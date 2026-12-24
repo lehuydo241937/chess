@@ -53,7 +53,7 @@ func show_deck(of: String, left: int, in_hand: int) -> void:
 		faction = of
 		count = left
 		hand = in_hand
-		tooltip_text = ("Cards left in your deck: %d.\nClick to see them." % left) if near else ("Cards in the deck: %d, in the hand: %d." % [left, in_hand])
+		tooltip_text = ("Cards left in your deck: %d. Click to see them.\nAn empty deck is filled again with your used cards." % left) if near else ("Cards in the deck: %d, in the hand: %d." % [left, in_hand])
 		queue_redraw()
 
 ## How many cards the pile is drawn with.

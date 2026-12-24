@@ -23,10 +23,10 @@ const WORDS := [
 	{"name": "Helling", "of": "Eldritch Pact", "find": "Hellings?", "text": "A small monster: 1 HP, 1 damage, one square in any direction. It can act the turn after it appears. Killing it gives no mana."},
 	{"name": "Flock", "of": "Eldritch Pact", "find": "flocks?", "text": "Hellings that have merged. 1 HP for each, and 2 damage from 2 Hellings on, 3 from 4 on, 4 with 6."},
 	{"name": "Husk", "of": "Eldritch Pact", "find": "Husks?", "text": "A walking body: 1 damage, one square in any direction. It can act the turn after it appears. Killing it gives no mana."},
-	{"name": "Egg", "of": "Dragon Soul", "find": "egg", "text": "The King in a shell of 2 scales. He cannot move until he hatches."},
-	{"name": "Scrap", "of": "Aether-Mech", "find": "Scrap", "text": "A dead piece leaves 1, a dead hero 2. Aether heroes collect it by stepping on it. With 3 they evolve."},
+	{"name": "Egg", "of": "Dragon Soul", "find": "egg", "text": "The King in a shell of 2 scales. He cannot move until he hatches. If he was a hero, he is one no longer."},
+	{"name": "Scrap", "of": "Aether-Mech", "find": "Scrap", "text": "A dead piece leaves 1, a dead hero 2. Aether heroes collect it by ending a move on it. With 3 they evolve."},
 	{"name": "Evolve", "of": "Aether-Mech", "find": "evolves?", "text": "+1 HP, +1 damage and +1 ability power, for good."},
-	{"name": "MegaMech", "of": "Aether-Mech", "find": "MegaMech", "text": "The King inside 3 or 4 heroes, on 2x2 squares. Each hero is a part with 3 HP and its ability."},
+	{"name": "MegaMech", "of": "Aether-Mech", "find": "MegaMech", "text": "The King inside 3 or 4 heroes, on 2x2 squares. Each hero is a part with its own HP and ability, and stands on one of the squares. A hit hurts the part on that square."},
 ]
 
 static var _finders := {}

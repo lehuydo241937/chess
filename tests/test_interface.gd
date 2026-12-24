@@ -99,7 +99,7 @@ func test_pointing_at_the_moves_of_an_enemy_shows_where_it_can_go() -> void:
 	set_up(w, s)
 	w.click_cell(sq("a5"))
 	w.ui.panel.point_at("Moves")
-	eq(marks(w, "step"), "b7 c4 c6", "free squares")
+	eq(marks(w, "reach"), "b7 c4 c6", "free squares")
 	eq(marks(w, "foe"), "b3", "what it threatens")
 	close(w)
 
@@ -109,6 +109,8 @@ func test_an_ability_is_used_from_the_panel() -> void:
 	var u := s.add_hero(0, "Pawn", "Tanker", sq("d4"))
 	set_up(w, s)
 	w.click_cell(sq("d4"))
+	w.ui.panel.press("Fortify")
+	eq(u.shield, 0, "the first click shows it")
 	w.ui.panel.press("Fortify")
 	eq(u.shield, 2, "shield up")
 	close(w)

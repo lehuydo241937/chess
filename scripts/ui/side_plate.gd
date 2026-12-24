@@ -21,6 +21,7 @@ var _ap := 0
 var _ap_of := 0
 var _mana := 0
 var _next := 0
+var _traps := 0  ## hidden ones of an enemy: that they exist is known, not where
 var _plain := 0  ## what comes next turn without anything special
 var _extra: Array[String] = []  ## and what is added to it
 var _computer := false
@@ -65,6 +66,10 @@ func refresh(s: GameState, computer: bool, mine := true) -> void:
 	_rim.show_mana(p.faction, p.mana, p.max_mana)
 	_mana = p.mana
 	_next = s.next_mana(side)
+	_traps = 0
+	if not mine:
+		for u: UnitState in s.units.values().filter(func(u): return u.side == side):
+			_traps += u.slots.filter(func(c): return GameData.cards[c].type == "Trap").size() + u.parts.filter(func(p): return p.trap != "").size()
 	_extra = []
 	if p.momentum > 0:
 		_extra.append("%d for lost pieces" % p.momentum)
@@ -137,7 +142,7 @@ func mana_tip() -> String:
 	return "Mana: %d\nPays for cards. Next turn: %d.%s\nWhat you do not use is lost." % [_mana, _next, why]
 
 func emblem_tip() -> String:
-	return "%s, %s%s." % [_skin, Look.SIDE_NAME[side], ", played by the computer" if _computer else ""]
+	return "%s, %s%s.%s" % [_skin, Look.SIDE_NAME[side], ", played by the computer" if _computer else "", "\nHidden traps: %d." % _traps if _traps > 0 else ""]
 
 # --- For the tests -------------------------------------------------------
 

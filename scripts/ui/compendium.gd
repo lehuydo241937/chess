@@ -41,7 +41,7 @@ const TEXT := {
 		"plan": [
 			["Guard the egg", "An egg card puts your King into a shell. He cannot move until he hatches, so put Tankers next to him. The Blessing of a Supporter makes him hatch 1 turn sooner.", "Pawn", "Tanker"],
 			["Egg of Wings", "6 turns. The Elder Dragon hatches: 4 squares, 4 scales, 2 damage, and fire that hits every enemy in a line.", "Rook", "Tanker"],
-			["Egg of the Eye", "Only 3 turns. The King hatches with 2 scales and a strong fist, and all your heroes get +1 HP, +1 damage and +1 ability power, later ones too.", "King", "Fighter"],
+			["Egg of the Eye", "Only 4 turns. The King hatches with 2 scales and a strong fist, and all your heroes get +1 HP, +1 damage and +1 ability power, later ones too.", "King", "Fighter"],
 		],
 		"land": "Dragon land heals each of your pieces on it by 1 HP each turn.",
 		"tip": "The egg is your plan and your weak spot. Build the wall first, then play the egg.",

@@ -70,7 +70,7 @@ func test_an_ability_tells_who_it_will_hit() -> void:
 	w.click_cell(sq("d1"))
 	w.pick_skill("railgun")
 	w.point_at_square(sq("d4"))
-	eq(w.ui.hint_text(), "Railgun, 2 actions\nBlack Pawn Fighter -2 HP\nBlack Queen dies", "both")
+	eq(w.ui.hint_text(), "Railgun, 2 actions\nBlack Pawn Fighter -2 HP, 2 left\nBlack Queen dies", "both")
 	close(w)
 
 func test_a_spell_tells_what_it_will_do() -> void:
@@ -315,4 +315,109 @@ func test_the_mana_tag_says_where_the_next_mana_comes_from() -> void:
 	s.add_hero(0, "Pawn", "Supporter", sq("d2"))
 	w.ui.refresh()
 	yes("Next turn: 8. That is 5, 2 for lost pieces and 1 from a Supporter." in w.ui.plate(0).mana_tip(), w.ui.plate(0).mana_tip())
+	close(w)
+
+func test_a_big_attacker_tells_about_everyone_it_hits() -> void:
+	var w := open([IRON, DRG], [false, true])
+	var s := duel(IRON, DRG)
+	var big := s.add_hero(0, "Knight", "Fighter", sq("c5"))
+	yes(big.offsets.size() == 2, "it fills two squares")
+	var cells: Array = big.offsets.map(func(o): return sq("d7") + o)
+	var tanker := s.add_hero(1, "Pawn", "Tanker", cells[0])
+	s.add_piece(1, "Pawn", cells[1])
+	set_up(w, s)
+	eq(aim(w, "c5", "d7"), "2 damage\nEnemy Pawn Tanker -4 HP, 1 left\nEnemy Pawn Tanker takes the hit", "the Tanker is hit twice")
+	w.click_cell(sq("d7"))
+	eq(w.state.units[tanker.id].hp, 1, "as promised")
+	close(w)
+
+func test_an_ability_without_target_is_shown_before_it_is_used() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	var t := s.add_hero(0, "Pawn", "Tanker", sq("d2"))
+	set_up(w, s)
+	w.click_cell(sq("d2"))
+	w.pick_skill("fortify")
+	eq([w.state.players[0].ap, w.state.units[t.id].shield], [s.players[0].ap, 0], "nothing is spent yet")
+	eq(marks(w, "skill"), "d2", "its own square glows")
+	yes("Click again to use it." in w.ui.unit_text(), "and the panel says how to go on")
+	w.click_cell(sq("d2"))
+	yes(w.state.units[t.id].shield > 0, "a click on it uses it")
+	close(w)
+
+func test_the_second_click_on_the_ability_uses_it() -> void:
+	var w := open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	var t := s.add_hero(0, "Pawn", "Tanker", sq("d2"))
+	set_up(w, s)
+	w.click_cell(sq("d2"))
+	w.pick_skill("fortify")
+	w.pick_skill("fortify")
+	yes(w.state.units[t.id].shield > 0, "used")
+	close(w)
+
+func test_a_clicked_enemy_shows_where_it_can_go() -> void:
+	var w := open([IRON, DRG], [false, true])
+	var s := duel(IRON, DRG)
+	s.add_piece(1, "Rook", sq("d5"))
+	s.add_piece(0, "Pawn", sq("d3"))
+	set_up(w, s)
+	w.click_cell(sq("d5"))
+	eq(marks(w, "foe"), "d3", "whom it can attack")
+	yes("d4" in marks(w, "reach") and "a5" in marks(w, "reach"), "where it can go: " + marks(w, "reach"))
+	eq(marks(w, "step"), "", "not in the blue of your own moves")
+	eq(marks(w, "move"), "", "but nothing there can be clicked")
+	w.click_cell(sq("d3"))
+	eq(marks(w, "foe"), "", "gone with the next piece")
+	close(w)
+
+func test_a_used_ability_says_when_it_is_back() -> void:
+	var w := open([IRON, DRG], [false, true])
+	var s := duel(IRON, DRG)
+	var u := s.add_hero(1, "Pawn", "Tanker", sq("d5"))
+	set_up(w, s)
+	w.point_at_square(sq("d5"))
+	yes("every 2 turns" in w.ui.unit_text(), "ready")
+	w.state.units[u.id].cooldowns = {SkillRules.ids(u)[0]: 1}
+	w.point_at_square(sq("d5"))
+	yes("ready in 1 turn" in w.ui.unit_text(), "not ready: " + w.ui.unit_text())
+	close(w)
+
+func test_pushed_pieces_are_outlined_before() -> void:
+	var w := open([DRG, IRON])
+	var s := duel(DRG, IRON)
+	var k := s.king_of(0)
+	k.form = "dragoneye"
+	k.armor = 2
+	s.add_hero(1, "Pawn", "Tanker", sq("b2"))
+	set_up(w, s)
+	w.click_cell(sq("a1"))
+	w.pick_skill("dragon_fist")
+	w.point_at_square(sq("b2"))
+	eq(marks(w, "hover"), "c3", "where it will land")
+	close(w)
+
+func test_two_that_are_needed_together_are_called_that() -> void:
+	var s := duel(IRON, DRG)
+	s.king_of(0).pos = sq("a1")
+	s.add_hero(0, "Pawn", "Tanker", sq("b1"))
+	s.add_piece(1, "Rook", sq("a6"))
+	s.add_piece(1, "Bishop", sq("e5"))
+	eq(GameUI.danger_text(s, 0), "2 pieces together can kill your King!", "one is stopped by the Tanker")
+	s.units.erase(s.unit_at(sq("b1")).id)
+	s.rebuild_grid()
+	eq(GameUI.danger_text(s, 0), "2 pieces can kill your King!", "each of them")
+
+func test_names_read_well_after_your_and_enemy() -> void:
+	var s := duel(DRG, IRON)
+	s.king_of(0).form = "dragoneye"
+	eq(Chronicle.names(s, 1)[s.king_of(0).id], "{other} Dragon-Eyed", "not: your The Dragon-Eyed")
+
+func test_the_enemy_tag_counts_hidden_traps() -> void:
+	var w := open([IRON, DRG], [false, true])
+	var s := duel(IRON, DRG)
+	s.add_hero(1, "Pawn", "Tanker", sq("d5")).slots = ["spike_trap"]
+	set_up(w, s)
+	yes("Hidden traps: 1" in w.ui.plate(1).emblem_tip(), w.ui.plate(1).emblem_tip())
+	no("traps" in w.ui.plate(0).emblem_tip(), "your own you know")
 	close(w)

@@ -56,7 +56,7 @@ static func entry(s: GameState, a: Dictionary) -> Dictionary:
 	return e
 
 static func _called(u: UnitState, side: int) -> String:
-	return u.plain_name() if u.side == side else OTHER + " " + u.plain_name()
+	return u.plain_name() if u.side == side else OTHER + " " + u.plain_name().trim_prefix("The ")
 
 ## What every piece is called right now by `side`: id -> name.
 static func names(s: GameState, side: int) -> Dictionary:
@@ -66,8 +66,8 @@ static func names(s: GameState, side: int) -> Dictionary:
 	return out
 
 ## What the events of an action did, one line for each piece and thing. `before` are the names
-## from before the action, `s` is the match after it.
-static func results(events: Array, before: Dictionary, s: GameState) -> Array:
+## from before the action, `s` is the match after it. With `left` a hurt piece also tells what it has left.
+static func results(events: Array, before: Dictionary, s: GameState, left := false) -> Array:
 	var lines := {}  # what a line is about -> the line, in the order it happened
 	var hurt := {}
 	var spawned := {}
@@ -78,12 +78,19 @@ static func results(events: Array, before: Dictionary, s: GameState) -> Array:
 		match x.e:
 			"damage":
 				var what: String = "scales" if x.get("scales", false) else "HP"
-				var key := "%d%s" % [id, what]
+				var part: String = x.get("part", "")
+				var key := "%d%s%s" % [id, what, part]
 				hurt[key] = hurt.get(key, 0) + x.n
-				if not lines.has(id):
-					lines[id] = ""
-				if lines[id] == "" or lines[id].begins_with(who + " -"):
-					lines[id] = "%s -%d %s" % [who, hurt[key], "scale" if what == "scales" and hurt[key] == 1 else what]
+				var about: Variant = "part%d%s" % [id, part] if part != "" else id  # every part of a MegaMech has its own line
+				var name := who if part == "" else "%s, %s part" % [who, part]
+				if not lines.has(about):
+					lines[about] = ""
+				if lines[about] == "" or lines[about].begins_with(name + " -"):
+					lines[about] = "%s -%d %s" % [name, hurt[key], "scale" if what == "scales" and hurt[key] == 1 else what]
+					if left and s.units.has(id):
+						var u: UnitState = s.units[id]
+						var rest: Array = u.parts.filter(func(p): return p.role == part).map(func(p): return p.hp)
+						lines[about] += ", %d left" % (u.armor if what == "scales" else rest[0] if not rest.is_empty() else u.hp if part == "" else 0)
 			"heal":
 				if not lines.has(id):
 					lines[id] = "%s +%d HP" % [who, x.n]
@@ -106,11 +113,11 @@ static func results(events: Array, before: Dictionary, s: GameState) -> Array:
 			"trap":
 				lines["trap%d%s" % [id, x.card]] = "Trap: %s" % GameData.cards[x.card].name
 			"transform", "promote", "egg", "hatch", "assemble":
-				lines["new%d" % id] = "%s becomes %s" % [who, now]
+				lines["new%d" % id] = "%s becomes %s" % [who, now] if who != now else "%s gets a part back" % who
 			"evolve":
 				lines["new%d" % id] = "%s evolves" % who
 			"part_lost":
-				lines["part%s" % x.role] = "%s loses its %s part" % [who, x.role]
+				lines["part%d%s" % [id, x.role]] = "%s loses its %s part" % [who, x.role]
 			"disassemble":
 				lines["new%d" % id] = "The King climbs out"
 			"scrap_taken":
@@ -133,14 +140,18 @@ static func read(lines: Array, other_side: String) -> Array:
 	var other: String = {"You": "your", "Enemy": "enemy"}.get(other_side, other_side)
 	return lines.map(func(l): return (other[0].to_upper() + other.substr(1) + l.substr(OTHER.length()) if l.begins_with(OTHER) else l).replace(OTHER, other))
 
-## What an action will do, tried out on a copy that holds only what its player may know.
-## The first line is the action itself.
-static func preview(s: GameState, a: Dictionary) -> Array:
-	var side := s.turn
-	var t := s.clone_seen_by(side, 1)
+## The match after an action, tried out on a copy that holds only what its player may know.
+## Null if it cannot be done.
+static func foresee(s: GameState, a: Dictionary) -> GameState:
+	if a.is_empty():
+		return null
+	var t := s.clone_seen_by(s.turn, 1)
 	t.recording = true
-	if not t.apply(a):
-		return []
+	return t if t.apply(a) else null
+
+## What an action will do. `t` is the match after it, from `foresee`. The first line is the action itself.
+static func preview(s: GameState, a: Dictionary, t: GameState) -> Array:
+	var side := s.turn
 	var out: Array = []
 	var events := t.events
 	match a.t:
@@ -151,8 +162,10 @@ static func preview(s: GameState, a: Dictionary) -> Array:
 				events = []
 			else:
 				out.append("%d damage" % s.damage_of(by))
+				if t.winner == side:
+					return ["Kills the King"]
 				if hit.size() == 1:
-					out[0] = "Kills the King" if t.winner == side else "%s, %s" % [out[0], _fate(hit[0], t)]
+					out[0] = "%s, %s" % [out[0], _fate(hit[0], t)]
 					var told: Array = [hit[0].id] + events.filter(func(e): return e.e == "guard").map(func(e): return e.id)
 					events = events.filter(func(e): return not e.get("id", 0) in told and e.e != "move")
 		"skill":
@@ -164,14 +177,14 @@ static func preview(s: GameState, a: Dictionary) -> Array:
 				out[0] += ", %d actions" % CardRules.ap_cost(a.card, s.unit_at(a.to))
 			if GameData.cards[a.card].target == "ally_rite":
 				events = events.filter(func(e): return e.e == "aside")
-	out.append_array(results(events, names(s, side), t))
+	out.append_array(results(events, names(s, side), t, true))
 	if t.winner == -1:
 		var foes := t.king_danger(side)
 		var before := s.king_danger(side)
 		if before.is_empty() and foes.size() == 1:
 			out.append("The %s can kill your King then!" % foes[0].plain_name())
 		elif before.is_empty() and not foes.is_empty():
-			out.append("%d pieces can kill your King then!" % foes.size())
+			out.append("%d pieces%s can kill your King then!" % [foes.size(), " together" if t.king_danger(side, 1).is_empty() else ""])
 		elif not before.is_empty() and foes.is_empty():
 			out.append("Your King is safe then.")
 	return out
