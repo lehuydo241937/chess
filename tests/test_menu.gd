@@ -8,7 +8,8 @@ func open_menu() -> MainMenu:
 
 func test_the_choices_reach_the_match() -> void:
 	var m := open_menu()
-	m.open_setup(true)
+	m.open_setup()
+	m.choose_opponent(true)
 	m.set_human_side(1)
 	m.choose(1, ELD, "The Virus")
 	m.choose(0, AET, "Scrap Evolution")
@@ -20,16 +21,41 @@ func test_the_choices_reach_the_match() -> void:
 	eq(Session.level, 2, "level")
 	close(m)
 
+func test_one_button_leads_to_both_kinds_of_match() -> void:
+	var m := open_menu()
+	var names := m.find_children("*", "Button", true, false).map(func(b): return b.text)
+	eq(names, ["Play", "Compendium", "How to play", "Settings", "Quit"], "the title")
+	m.open_setup()
+	names = m.find_children("*", "Button", true, false).filter(func(b): return not b.is_queued_for_deletion()).map(func(b): return b.text)
+	yes("Computer" in names and "Second player" in names, "who to play against: %s" % [names])
+	close(m)
+
+func test_the_last_opponent_is_offered_again() -> void:
+	Session.computer = [false, false]
+	var m := open_menu()
+	m.open_setup()
+	m.store_choices()
+	eq(Session.computer, [false, false], "a second player again")
+	close(m)
+	Session.computer = [true, false]
+	m = open_menu()
+	m.open_setup()
+	m.store_choices()
+	eq(Session.computer, [true, false], "the computer again, and as White")
+	close(m)
+
 func test_two_players_means_no_computer() -> void:
 	var m := open_menu()
-	m.open_setup(false)
+	m.open_setup()
+	m.choose_opponent(false)
 	m.store_choices()
 	eq(Session.computer, [false, false], "nobody is a computer")
 	close(m)
 
 func test_changing_faction_offers_that_factions_decks() -> void:
 	var m := open_menu()
-	m.open_setup(false)
+	m.open_setup()
+	m.choose_opponent(false)
 	m.choose(0, DRG, "")
 	yes(m.style_of(0) in GameData.styles(DRG), "a dragon deck: " + m.style_of(0))
 	close(m)

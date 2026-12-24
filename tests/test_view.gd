@@ -169,7 +169,8 @@ func test_an_enemy_trap_stays_secret() -> void:
 	w.pick_card("spike_trap")
 	w.click_cell(sq("d2"))
 	yes("spike_trap" in u.slots, "set")
-	no("Spike" in w.ui.log_text(), "log keeps quiet: " + w.ui.log_text())
+	var told: String = Chronicle.seen_by(w.history[-1], 1).text
+	no("Spike" in told, "the timeline keeps quiet: " + told)
 	w.click_cell(sq("d2"))
 	yes("Spike Trap" in w.ui.unit_text(), "the owner sees it")
 	w.end_turn()
@@ -316,22 +317,6 @@ func test_enlarged_boards_fill_the_screen_without_leaving_it() -> void:
 			var share := (right - left) / screen.size.x
 			yes(share >= shape[2], "%s, side %d takes %.2f of the width, wanted %.2f" % [shape[0], side, share, shape[2]])
 	tree().root.size = before
-	close(w)
-
-func test_the_log_is_only_as_tall_as_its_text() -> void:
-	var w := open([IRON, DRG])
-	w.ui.toggle_log()
-	await tree().process_frame
-	w.ui.say("Knight to c3.", 0)
-	await tree().process_frame
-	var one := w.ui.log_box()
-	yes(one.size.y < 60, "one line: %d px" % one.size.y)
-	for i in 40:
-		w.ui.say("Pawn to d6.", 1)
-	await tree().process_frame
-	var many := w.ui.log_box()
-	yes(many.size.y > 300 and many.size.y <= 401, "many lines: %d px" % many.size.y)
-	yes(absf(many.end.y - one.end.y) < 1.0, "it grows upwards")
 	close(w)
 
 func test_a_big_hero_is_sent_to_any_square_it_would_cover() -> void:

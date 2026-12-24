@@ -21,6 +21,8 @@ var _time := 120
 func _ready() -> void:
 	_level = Session.level
 	_time = Session.turn_time
+	_against_computer = Session.computer.has(true)
+	_human = 1 if Session.computer[0] and not Session.computer[1] else 0
 	_build_scene()
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -100,7 +102,7 @@ func open_title() -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 26)
 	col.add_child(gap)
-	for item in [["Play against the computer", open_setup.bind(true)], ["Two players", open_setup.bind(false)], ["How to play", _open_panel.bind("help")], ["Compendium", open_compendium], ["Settings", _open_panel.bind("settings")], ["Quit", _quit]]:
+	for item in [["Play", open_setup], ["Compendium", open_compendium], ["How to play", _open_panel.bind("help")], ["Settings", _open_panel.bind("settings")], ["Quit", _quit]]:
 		var b := Look.button(item[0], item[1], 30, 420)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		col.add_child(b)
@@ -127,11 +129,14 @@ func _quit() -> void:
 
 # --- Match setup ---------------------------------------------------------
 
-func open_setup(against_computer: bool) -> void:
-	_against_computer = against_computer
+func open_setup() -> void:
 	for side in 2:
 		if not _style[side] in GameData.styles(_faction[side]):
 			_style[side] = GameData.styles(_faction[side])[0]
+	_draw_setup()
+
+func choose_opponent(computer: bool) -> void:
+	_against_computer = computer
 	_draw_setup()
 
 func set_human_side(side: int) -> void:
@@ -181,6 +186,13 @@ func _draw_setup() -> void:
 	var order := [_human, 1 - _human] if _against_computer else [0, 1]
 	for side in order:
 		sides.add_child(_side_column(side))
+	var against := HBoxContainer.new()
+	against.add_theme_constant_override("separation", 12)
+	against.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(against)
+	against.add_child(Look.label("Play against", 23, Look.MUTED))
+	against.add_child(_toggle("Computer", _against_computer, choose_opponent.bind(true)))
+	against.add_child(_toggle("Second player", not _against_computer, choose_opponent.bind(false)))
 	if _against_computer:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
@@ -192,7 +204,7 @@ func _draw_setup() -> void:
 		var gap := Control.new()
 		gap.custom_minimum_size = Vector2(40, 0)
 		row.add_child(gap)
-		row.add_child(Look.label("Computer", 23, Look.MUTED))
+		row.add_child(Look.label("Strength", 23, Look.MUTED))
 		for i in ComputerPlayer.LEVELS.size():
 			row.add_child(_toggle(ComputerPlayer.LEVELS[i], i == _level, choose_level.bind(i)))
 		var note := Look.label(LEVEL_TEXT[_level], 20, Look.MUTED)

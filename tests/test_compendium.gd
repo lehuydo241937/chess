@@ -115,7 +115,7 @@ func test_how_to_play_is_about_everyone() -> void:
 func test_the_time_for_a_turn_is_chosen_before_the_match() -> void:
 	var m := open_menu()
 	var before: int = Session.turn_time
-	m.open_setup(false)
+	m.open_setup()
 	m.choose_time(60)
 	m.store_choices()
 	eq(Session.turn_time, 60, "one minute")

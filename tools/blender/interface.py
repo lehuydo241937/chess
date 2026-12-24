@@ -189,8 +189,8 @@ def button(k, s, lit=False):
         k.plate(octagon(x, z, .07), .10, "Lacquer", bevel=.028)
         rope(k, x - .040, z - .040, .020, "DragonAccent", -.05, .07)
         for sx in (1, -1):
-            with k.at((sx * (x - .15), -.062, 0), s=(sx, 1, 1)):
-                cloud(k, .40, r=.055)
+            with k.at((sx * (x - .125), -.062, 0), s=(sx, 1, 1)):
+                cloud(k, .25, r=.075)
     elif s == "aether":
         k.plate(octagon(x, z, .09), .10, "AetherDeep", bevel=.018)
         beams(k, x - .050, z - .050, .070, .05, "AetherMain", -.045, .014)
@@ -615,6 +615,87 @@ def point_of_action(k, s, full=True):
             k.cyl(.66, .30, .22, (0, 0, 0), "DragonGlow", (0, 0, 45), 4)
 
 
+SHIELD = [(0, -.62), (.24, -.44), (.40, -.18), (.45, .14), (.44, .42), (0, .50), (-.44, .42), (-.45, .14), (-.40, -.18), (-.24, -.44)]
+
+
+def medal(k, s):
+    """The disc behind a sign or the pause bars, .86 in radius."""
+    if s == "iron":
+        k.cyl(.86, .80, .22, (0, .10, 0), "Steel", (90, 0, 0), 6, .05)
+        k.cyl(.68, .66, .10, (0, -.02, 0), "IronDeep", (90, 0, 0), 6, .02)
+    elif s == "eldritch":
+        k.plate(round_(.74), .12, "EldDeep", (0, .10, 0), bevel=.04)
+        k.torus(.74, .095, (0, .04, 0), "EldFlesh", (90, 0, 0), seg=64)
+        for i in range(8):
+            a = math.tau * (i + .5) / 8
+            eldritch.spike(k, (math.cos(a) * .76, -.02, math.sin(a) * .76), (math.cos(a + .6), -.2, math.sin(a + .6)), .18, .046, "Bone")
+    elif s == "dragon":
+        k.plate(round_(.80), .14, "Lacquer", (0, .08, 0), bevel=.04)
+        k.torus(.80, .050, (0, .02, 0), "DragonAccent", (90, 0, 0), seg=64)
+        k.torus(.68, .022, (0, .00, 0), "DragonAccent", (90, 0, 0), seg=64)
+    elif s == "aether":
+        k.gear(.88, .16, (0, .08, 0), "AetherMain", teeth=12)
+        k.plate(round_(.66), .08, "AetherDeep", (0, -.01, 0), bevel=.012)
+        k.torus(.66, .035, (0, -.05, 0), "Gold", (90, 0, 0), seg=64)
+    else:
+        k.plate(round_(.78), .14, "Wood", (0, .08, 0), bevel=.04)
+        k.torus(.78, .050, (0, .02, 0), "Gold", (90, 0, 0), seg=64)
+
+
+def sign(what):
+    """A symbol that is still understood when it is as small as a fingernail."""
+    def build(k, s):
+        medal(k, s)
+        mat = "Gold" if s == "iron" else "Ivory"
+        y = -.13
+        if what == "heart":
+            pts = [(.034 * 16 * math.sin(a) ** 3, .034 * (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) + .04) for a in (math.tau * i / 48 for i in range(48))]
+            k.plate(pts, .16, "Red", (0, y, 0), bevel=.05)
+        elif what == "spark":
+            k.plate([(math.cos(math.tau * i / 8 + math.pi / 2) * (.60 if i % 4 == 0 else .46 if i % 2 == 0 else .15), math.sin(math.tau * i / 8 + math.pi / 2) * (.60 if i % 4 == 0 else .46 if i % 2 == 0 else .15)) for i in range(8)], .16, "IronGlow", (0, y, 0), bevel=.03)
+        elif what == "sword":
+            with k.at((0, y, 0), ry=45), k.kind("weapon", join=True):
+                k.plate([(-.105, -.16), (.105, -.16), (.105, .48), (0, .66), (-.105, .48)], .13, "Steel" if s == "aether" else "Ivory", bevel=.030)
+                k.box((.52, .16, .11), (0, 0, -.20), mat, bevel=.03)
+                k.box((.12, .14, .30), (0, 0, -.38), "Leather", bevel=.02)
+                k.ball(.095, (0, 0, -.56), mat)
+        elif what == "shield":
+            k.plate([(x * 1.02, z * 1.02 + .05) for x, z in SHIELD], .12, mat, (0, y, 0), bevel=.03)
+            k.plate([(x * .78, z * .78 + .05) for x, z in SHIELD], .14, "AetherAccent", (0, y - .04, 0), bevel=.03)
+        elif what == "arrow":
+            with k.at((0, y, 0), ry=45), k.kind("weapon", join=True):
+                k.box((.10, .12, .92), (0, 0, -.06), mat, bevel=.02)
+                k.plate([(-.25, .24), (0, .66), (.25, .24), (0, .34)], .15, "Gold", bevel=.03)
+                for z in (-.52, -.36):
+                    k.plate([(-.22, z - .12), (0, z), (.22, z - .12), (.22, z + .02), (0, z + .14), (-.22, z + .02)], .10, "Red", bevel=.015)
+        elif what == "cross":
+            k.plate([(x * .165, z * .165) for x, z in ((-1, -3), (1, -3), (1, -1), (3, -1), (3, 1), (1, 1), (1, 3), (-1, 3), (-1, 1), (-3, 1), (-3, -1), (-1, -1))], .16, mat, (0, y, 0), bevel=.04)
+    return build
+
+
+def pause(k, s):
+    medal(k, s)
+    for sx in (1, -1):
+        x = sx * .22
+        if s == "iron":
+            k.box((.22, .18, .78), (x, -.12, 0), "IronAccent", bevel=.035)
+            for z in (.27, -.27):
+                k.ball(.045, (x, -.22, z), "Steel", s=(1, .6, 1))
+        elif s == "eldritch":
+            k.tube([(x, -.08, -.44), (x + sx * .03, -.16, -.15), (x + sx * .02, -.16, .15), (x - sx * .04, -.08, .46)], [.085, .125, .110, .012], "Bone", 18)
+            k.torus(.115, .035, (x, -.10, -.33), "EldFlesh", seg=24)
+        elif s == "dragon":
+            k.box((.20, .18, .62), (x, -.12, 0), "Jade", bevel=.05)
+            for z in (.36, -.36):
+                k.box((.26, .20, .12), (x, -.12, z), "DragonAccent", bevel=.03)
+        elif s == "aether":
+            k.cyl(.105, .105, .58, (x, -.12, -.29), "AetherGlow", seg=32, bevel=.02)
+            for z in (.35, -.35):
+                k.cyl(.135, .135, .13, (x, -.12, z - .065), "Gold", seg=32, bevel=.02)
+        else:
+            k.box((.21, .18, .78), (x, -.12, 0), "Gold", bevel=.04)
+
+
 def serpent(k, s):
     props.serpent(k)
 
@@ -629,11 +710,14 @@ PARTS = {
     "back": (*CARD, 200, back), "card": (*CARD, 200, front), "emblem": (1.92, 1.92, 134, emblem),
     "mana": (1.72, 1.72, 94, mana), "empty": (1.72, 1.72, 94, lambda k, s: mana(k, s, False)),
     "point": (1.92, 1.92, 84, point), "now": (2.16, 2.16, 120, now), "track": (8.60, .40, 200, track),
+    "pause": (1.92, 1.92, 84, pause),
 }
 ONLY = {
     "aether_gear": (2.16, 2.16, 120, gear), "eldritch_ball": (2.16, 2.16, 120, ball), "eldritch_iris": (2.16, 2.16, 120, iris),
     "eldritch_lid": (2.16, 2.16, 120, lid), "eldritch_now": (2.16, 2.16, 120, socket),
     "normal_ap": (1.72, 1.72, 94, point_of_action), "normal_ap_empty": (1.72, 1.72, 94, lambda k, s: point_of_action(k, s, False)),
+    **{"iron_" + w: (1.92, 1.92, 84, sign(w)) for w in ("heart", "spark", "sword")},
+    **{"aether_" + w: (1.92, 1.92, 84, sign(w)) for w in ("cross", "arrow", "sword", "shield")},
     "dragon_rider": (9.4, 2.4, 120, serpent), "eldritch_rider": (3.2, .80, 340, tentacle),
 }
 JOBS = {"%s_%s" % (s, p): v for s in SETS for p, v in PARTS.items()} | ONLY

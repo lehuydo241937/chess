@@ -198,15 +198,6 @@ func test_there_is_no_phrase_at_the_top() -> void:
 			no("to move" in l.text or "thinking" in l.text, l.text)
 	close(w)
 
-func test_the_log_opens_on_request() -> void:
-	var w := open([IRON, DRG])
-	w.ui.say("Knight to c3.", 0)
-	no(w.ui.log_is_open(), "closed at first")
-	w.ui.toggle_log()
-	yes(w.ui.log_is_open(), "open")
-	yes("Knight to c3." in w.ui.log_text(), "and nothing was lost")
-	close(w)
-
 func test_parts_of_the_interface_do_not_cover_each_other() -> void:
 	var w := open([IRON, DRG])
 	var root := tree().root
@@ -223,6 +214,8 @@ func test_parts_of_the_interface_do_not_cover_each_other() -> void:
 			for k in range(i + 1, parts.size()):
 				no(a.intersects(parts[k].get_global_rect()), "%s: parts %d and %d: %s %s" % [shape, i, k, a, parts[k].get_global_rect()])
 	root.size = before
+	await tree().process_frame
+	await tree().process_frame
 	close(w)
 
 # --- Frames --------------------------------------------------------------

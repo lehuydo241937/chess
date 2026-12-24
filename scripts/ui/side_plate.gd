@@ -1,24 +1,11 @@
-## Who plays what: emblem, faction, action points and progress of one side, with its mana set
-## into the rim.
+## The tag of one player, without a word on it: the emblem of the faction, action points, what
+## the faction is working towards, and mana set into the rim. Pointing at a part explains it.
 class_name SidePlate
-extends PanelContainer
+extends Control
 
-const RIM := 40.0
-
-## Action points as cut stones.
-class Stones extends Control:
-	var filled := 0
-	var total := 0
-
-	func show_count(n: int, of: int) -> void:
-		filled = n
-		total = maxi(n, of)
-		custom_minimum_size = Vector2(total * 25 + 4, 32)
-		queue_redraw()
-
-	func _draw() -> void:
-		for i in total:
-			draw_texture_rect(Dress.picture(Dress.NONE, "ap" if i < filled else "ap_empty"), Rect2(i * 25 - 3, 0, 33, 33), false)
+const SIZE := Vector2(384, 134)
+const FAR := 0.78       ## how large the tag of the other player is
+const WAITING := Color(0.62, 0.62, 0.70)
 
 var side := 0
 ## At the bottom of the screen and large, or at the top and small.
@@ -26,101 +13,96 @@ var near := true:
 	set(value):
 		near = value
 		_shape()
+## This player is playing now.
+var current := false
 
-var _emblem := Look.picture(Dress.path(Dress.NONE, "emblem"), 92)
-var _title := Look.label("", 23, Look.IVORY, true)
-var _who := Look.label("", 18, Look.MUTED)
-var _ap := Stones.new()
-var _progress := Look.label("", 18, Look.IVORY)
-var _rim := ManaRim.new()
 var _skin := ""
+var _ap := 0
+var _ap_of := 0
+var _tips := {}
+var _computer := false
+var _time := 0.0
+var _view := StandingView.new()
+var _rim := ManaRim.new()
 
 func _init(which: int) -> void:
 	side = which
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	add_child(row)
-	row.add_child(_emblem)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", -1)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(col)
-	col.add_child(_title)
-	col.add_child(_who)
-	_ap.tooltip_text = "Action points. Moves, cards and most abilities cost 1."
-	_ap.mouse_filter = Control.MOUSE_FILTER_STOP
-	_ap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	col.add_child(_ap)
-	col.add_child(_progress)
-	# The rim lies on the frame, outside of what the container arranges.
-	var free := Control.new()
-	free.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(free)
-	free.add_child(_rim)
-	resized.connect(_shape)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_child(_view)
+	add_child(_rim)
+	_shape()
+
+func _z() -> float:
+	return 1.0 if near else FAR
 
 func _shape() -> void:
-	custom_minimum_size = Vector2(388 if near else 330, 0)
-	var e := 92.0 if near else 66.0
-	_emblem.custom_minimum_size = Vector2(e, e)
-	_title.add_theme_font_size_override("font_size", 24 if near else 20)
-	_who.add_theme_font_size_override("font_size", 18 if near else 17)
-	_rim.size = Vector2(size.x - 56.0, RIM)
-	_rim.global_position = global_position + Vector2(28.0, 7.0 - RIM / 2.0 if near else size.y - 7.0 - RIM / 2.0)
+	custom_minimum_size = SIZE * _z()
+	size = custom_minimum_size
+	# Mana lies on the edge that looks towards the board.
+	var lift := 8.0 * _z()
+	_rim.size = Vector2(size.x - 52.0 * _z(), 40.0)
+	_rim.position = Vector2(26.0 * _z(), (lift if near else size.y - lift) - 20.0)
+	var top := 74.0 if near else 62.0
+	_view.position = Vector2(126, top) * _z()
+	_view.size = Vector2(SIZE.x - 126 - 24, 40) * _z()
+	queue_redraw()
 
 func refresh(s: GameState, computer: bool) -> void:
 	var p := s.players[side]
-	var active := s.turn == side and s.winner == -1
-	if p.faction != _skin:
-		_skin = p.faction
-		_emblem.texture = Dress.picture(_skin, "emblem")
-		_title.text = _skin
-		_title.add_theme_color_override("font_color", Dress.accent(_skin))
-	_who.text = Look.SIDE_NAME[side] + (", computer" if computer else "")
-	_who.add_theme_color_override("font_color", Look.SIDE[side])
-	_ap.show_count(p.ap if active else 0, GameState.AP_PER_TURN)
+	var over := s.winner != -1 or s.is_draw
+	_skin = p.faction
+	_computer = computer
+	current = s.turn == side and not over
+	var shade := Color.WHITE if current or over else WAITING
+	modulate = Color(shade.r, shade.g, shade.b, modulate.a)
+	_ap = p.ap if current else 0
+	_ap_of = maxi(_ap, GameState.AP_PER_TURN)
 	_rim.show_mana(p.faction, p.mana, p.max_mana)
 	_rim.tooltip_text = "%s: %d of %d mana%s.\nCards cost mana. It refills each turn and grows by 1." % [Dress.SETS[_skin].mana, p.mana, p.max_mana, ", +%d next turn" % p.momentum if p.momentum > 0 else ""]
-	_progress.text = _describe(s, p)
-	_progress.visible = _progress.text != ""
-	var frame := Dress.frame(_skin, 0.34 if near else 0.28, 24.0 if near else 18.0)
-	frame.tint = Color.WHITE if active else Color(0.72, 0.72, 0.76)
-	frame.content_margin_top = 30.0 if near else 16.0
-	frame.content_margin_bottom = 18.0 if near else 26.0
-	add_theme_stylebox_override("panel", frame)
+	var d := Standing.of(s, side)
+	_view.show_standing(d, _skin)
+	_tips.standing = d.tip
+	queue_redraw()
 
-func _describe(s: GameState, p: PlayerState) -> String:
-	match p.faction:
-		"Iron Sovereignty":
-			if p.tier < 3:
-				return "Technology %d of 3, research %d/%d" % [p.tier, p.research, GameState.TIER_AT[p.tier]]
-			return "Technology complete"
-		"Eldritch Pact":
-			var broods := 0
-			for u in s.units.values():
-				broods += int(u.side == side and u.form in ["helling", "husk"])
-			var out := "%d spawn on the board" % broods
-			if not p.respawns.is_empty():
-				out += ", %d host%s returning" % [p.respawns.size(), "" if p.respawns.size() == 1 else "s"]
-			return out
-		"Dragon Soul":
-			var k := s.king_of(side)
-			if k != null and k.form == "egg":
-				return "The egg hatches in %d turn%s" % [k.timer, "" if k.timer == 1 else "s"]
-			if p.dragon_eye:
-				return "Every hero is a dragon"
-			return "The dragon has hatched" if k != null and k.form == "dragon" else "No egg yet"
-		"Aether-Mech":
-			var roles := {}
-			for u in s.units.values():
-				if u.side == side and u.form == "hero" and u.base != "King":
-					roles[u.role] = true
-			if s.king_of(side) != null and s.king_of(side).form == "megamech":
-				return "MegaMech: %d of 4 parts" % s.king_of(side).parts.size()
-			return "MegaMech crew: %d of 3 roles" % mini(3, roles.size())
-	return ""
+func _process(delta: float) -> void:
+	if current and is_visible_in_tree():
+		_time += delta
+		queue_redraw()
+
+func _emblem() -> Rect2:
+	return Rect2(Vector2(16, 24 if near else 12) * _z(), Vector2(100, 100) * _z())
+
+func _stone(i: int) -> Rect2:
+	return Rect2(Vector2(124 + i * 38, 30 if near else 18) * _z(), Vector2(44, 44) * _z())
+
+func _draw() -> void:
+	if _skin == "":
+		return
+	if current:  # a light behind the tag of whoever is playing
+		var light := StyleBoxFlat.new()
+		light.bg_color = Color.TRANSPARENT
+		light.set_corner_radius_all(6)
+		light.shadow_color = Color(Dress.glow(_skin), 0.50 + 0.20 * sin(_time * 2.4))
+		light.shadow_size = 15
+		draw_style_box(light, Rect2(Vector2.ZERO, size).grow(-3))
+	var frame := Dress.frame(_skin, 0.34 * _z())
+	if current:
+		frame.tint = Color(1.18, 1.18, 1.18)
+	draw_style_box(frame, Rect2(Vector2.ZERO, size))
+	draw_texture_rect(Dress.picture(_skin, "emblem"), _emblem(), false)
+	for i in _ap_of:
+		draw_texture_rect(Dress.picture(Dress.NONE, "ap" if i < _ap else "ap_empty"), _stone(i), false)
+
+func _get_tooltip(at: Vector2) -> String:
+	if _emblem().has_point(at):
+		return emblem_tip()
+	if _stone(0).merge(_stone(maxi(0, _ap_of - 1))).has_point(at):
+		return "Action points: %d left.\nMoves, cards and most abilities cost 1." % _ap if current else "Action points come back at the start of the turn."
+	return _tips.get("standing", "")
+
+func emblem_tip() -> String:
+	return "%s, %s%s." % [_skin, Look.SIDE_NAME[side], ", played by the computer" if _computer else ""]
 
 # --- For the tests -------------------------------------------------------
 
@@ -129,3 +111,7 @@ func mana_shown() -> Array:
 
 func mana_picture() -> String:
 	return Dress.path(_rim.faction, "mana")
+
+## The middle of the row of mana, on screen.
+func rim_middle() -> Vector2:
+	return _rim.global_position + _rim.size / 2.0

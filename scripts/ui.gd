@@ -7,6 +7,9 @@ signal curtain_closed
 const SECTIONS := ["home", "left", "right", "back"]
 
 const EDGE := 16.0
+## Lifted cards lie above most things, but a window lies above them, and the curtain above all.
+const OVER_CARDS := 60
+const OVER_ALL := 80
 
 var overlay := Overlay.new()
 var title_card := TitleCard.new()
@@ -22,9 +25,8 @@ var _warning := Look.label("", 21, Look.IVORY)
 var _warning_box := PanelContainer.new()
 var _hand := HandView.new()
 var _end: Button
-var _corner := HBoxContainer.new()  ## the small buttons at the top right
+var _pause: Button
 var _hovered: UnitState
-var _log := RichTextLabel.new()
 var _sections := PanelContainer.new()
 var _section_row := HBoxContainer.new()
 var _toast := Look.label("", 26, Look.IVORY)
@@ -37,6 +39,7 @@ var _curtain := ColorRect.new()
 var _curtain_title := Look.label("", 58, Look.IVORY, true)
 var _curtain_sign: TextureRect
 var _dialog: Control
+var _deck_view: DeckView
 var _result := ""
 
 func setup(world: MatchMonitor) -> void:
@@ -50,7 +53,6 @@ func setup(world: MatchMonitor) -> void:
 	_build_sides()
 	_build_hand()
 	_build_top()
-	_build_log()
 	_build_panel()
 	_build_sections()
 	_build_messages()
@@ -74,6 +76,7 @@ func _build_sides() -> void:
 		_plates.append(plate)
 		_root.add_child(plate)
 		var deck := DeckPile.new()
+		deck.pressed.connect(open_deck.bind(side))
 		_decks.append(deck)
 		_root.add_child(deck)
 
@@ -82,42 +85,43 @@ func _place_sides() -> void:
 		var near: bool = side == _world.viewer
 		var plate := _plates[side]
 		plate.near = near
+		var box := plate.custom_minimum_size
 		plate.set_anchors_preset(Control.PRESET_BOTTOM_LEFT if near else Control.PRESET_TOP_LEFT)
-		plate.grow_vertical = Control.GROW_DIRECTION_BEGIN if near else Control.GROW_DIRECTION_END
 		plate.offset_left = EDGE
-		plate.offset_right = EDGE + plate.custom_minimum_size.x
-		plate.offset_top = -EDGE if near else EDGE - 4.0
-		plate.offset_bottom = plate.offset_top
+		plate.offset_right = EDGE + box.x
+		plate.offset_top = -EDGE - box.y if near else EDGE - 4.0
+		plate.offset_bottom = plate.offset_top + box.y
 		var deck := _decks[side]
 		deck.near = near
 		deck.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if near else Control.PRESET_TOP_LEFT)
 		var wide := deck.custom_minimum_size
-		deck.position = Vector2(_root.size.x - EDGE - 214.0 - wide.x - 14.0, _root.size.y - EDGE - wide.y) if near else Vector2(EDGE + 330.0 + 14.0, EDGE + 6.0)
+		deck.position = Vector2(_root.size.x - EDGE - 214.0 - wide.x - 14.0, _root.size.y - EDGE - wide.y) if near else Vector2(EDGE + plate.custom_minimum_size.x + 14.0, EDGE + 6.0)
 		deck.size = wide
 
 func _build_top() -> void:
 	_put(timeline, Control.PRESET_CENTER_TOP, Rect2(-Timeline.SIZE.x / 2.0, 4, Timeline.SIZE.x, Timeline.SIZE.y))
 	timeline.pointed.connect(func(cells): _world.board.mark("past", cells))
-	_corner.add_theme_constant_override("separation", 8)
-	_corner.alignment = BoxContainer.ALIGNMENT_END
-	_put(_corner, Control.PRESET_TOP_RIGHT, Rect2(-EDGE - 230, EDGE - 2, 230, 44))
-	_corner.add_child(Look.button("Log", toggle_log, 20, 96))
-	_corner.add_child(Look.button("Menu", open_pause, 20, 104))
+	_pause = Button.new()
+	_pause.focus_mode = Control.FOCUS_NONE
+	_pause.expand_icon = true
+	_pause.tooltip_text = "Pause (Esc)"
+	_pause.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_pause.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	for look in ["normal", "hover", "pressed", "focus"]:
+		_pause.add_theme_stylebox_override(look, StyleBoxEmpty.new())
+	_pause.add_theme_color_override("icon_hover_color", Color(1.35, 1.35, 1.35))
+	_pause.add_theme_color_override("icon_pressed_color", Color(0.75, 0.75, 0.75))
+	_pause.pressed.connect(func():
+		Sound.play("click")
+		open_pause())
+	_put(_pause, Control.PRESET_TOP_RIGHT, Rect2(-EDGE - 66, EDGE - 10, 66, 66))
 
 func _shadow(l: Label) -> void:
 	l.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.09, 0.85))
 	l.add_theme_constant_override("outline_size", 8)
 
-func _build_log() -> void:
-	_log.bbcode_enabled = true
-	_log.scroll_following = true
-	_log.mouse_filter = Control.MOUSE_FILTER_PASS
-	_log.add_theme_font_size_override("normal_font_size", 18)
-	_log.visible = false
-	_put(_log, Control.PRESET_BOTTOM_LEFT, Rect2(EDGE, -480, 350, 270))
-
 func _build_panel() -> void:
-	_put(panel, Control.PRESET_TOP_RIGHT, Rect2(-EDGE - PiecePanel.WIDE, EDGE + 52, PiecePanel.WIDE, 0))
+	_put(panel, Control.PRESET_TOP_RIGHT, Rect2(-EDGE - PiecePanel.WIDE, EDGE + 62, PiecePanel.WIDE, 0))
 	panel.skill_picked.connect(func(id): _world.pick_skill(id))
 	panel.pointed.connect(func(entry): _world.show_area(entry))
 
@@ -173,6 +177,7 @@ func _build_messages() -> void:
 func _build_curtain() -> void:
 	_curtain.color = Color(0.045, 0.055, 0.10, 1.0)
 	_put(_curtain, Control.PRESET_FULL_RECT, Rect2())
+	_curtain.z_index = OVER_ALL
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 26)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -202,6 +207,9 @@ func refresh() -> void:
 		_decks[plate.side].show_deck(s.players[plate.side].faction, s.players[plate.side].deck.size(), s.players[plate.side].hand.size())
 	var side := s.turn
 	var over := s.winner != -1 or s.is_draw
+	for i in 2:
+		_decks[i].dim(i != side and not over)
+	_hand.dim(_world.viewer != side and not over)
 	timeline.show_turn(s.turn_number, side, s.players[side].faction, _world.is_computer(side), over)
 	timeline.show_time(_world.time_left(), maxf(0.0, _world.time_left()) * Session.turn_time)
 	timeline.show_moves(_world.history.map(func(e): return Chronicle.seen_by(e, _world.viewer)), not Session.instant)
@@ -222,7 +230,7 @@ func _dress() -> void:
 	if f != _skin or _plates[_world.viewer].near == false or _plates[1 - _world.viewer].near:
 		_skin = f
 		_root.theme = Dress.theme(f)
-		_log.add_theme_stylebox_override("normal", Look.box(Color(Dress.fill(f), 0.86), Color(Dress.accent(f), 0.4), 1, 8, 12))
+		_pause.icon = Dress.picture(f, "pause")
 		for look in [["hover", Color(1.4, 1.4, 1.4)], ["pressed", Color(0.75, 0.75, 0.75)], ["disabled", Color(0.55, 0.55, 0.60)]]:
 			_end.add_theme_stylebox_override(look[0], Dress.button(f, look[1], 0.45))
 	_place_sides()
@@ -313,23 +321,6 @@ func _refresh_unit() -> void:
 
 # --- Messages ------------------------------------------------------------
 
-func say(text: String, side: int) -> void:
-	_log.append_text(("" if _log.get_parsed_text().is_empty() else "\n") + "[color=#%s]%s[/color]" % [Look.SIDE[side].lightened(0.35).to_html(false), text])
-	if _log.get_paragraph_count() > 90:
-		_log.remove_paragraph(0)
-	_fit_log()
-
-## Only as tall as its text, growing upwards, so it covers little of the board.
-func _fit_log() -> void:
-	_log.offset_top = _log.offset_bottom - minf(400, _log.get_content_height() + 24)
-
-func toggle_log() -> void:
-	_log.visible = not _log.visible
-	_fit_log.call_deferred()
-
-func log_is_open() -> bool:
-	return _log.visible
-
 func toast(text: String) -> void:
 	_toast.text = text
 	_toast_box.reset_size()
@@ -355,7 +346,7 @@ func announce(text: String, side: int) -> void:
 ## Puts the title of a transformation scene up and the rest away; 0 is normal, 1 the scene.
 func show_title(amount: float) -> void:
 	title_card.show_up(amount)
-	for n: Control in [overlay, _hand, _end, panel, _log, timeline, _corner, _warning_box, _hint] + _plates + _decks:
+	for n: Control in [overlay, _hand, _end, panel, timeline, _pause, _warning_box, _hint] + _plates + _decks:
 		n.modulate.a = 1.0 - amount
 	if amount == 0.0:
 		refresh()
@@ -382,6 +373,8 @@ func show_card(card: String, faction: String, face_down: bool) -> void:
 # --- Curtain, result and pause -------------------------------------------
 
 func raise_curtain(side: int) -> void:
+	if deck_is_open():
+		close_dialog()
 	_curtain_title.text = "%s, it is your turn" % Look.SIDE_NAME[side]
 	_curtain_title.add_theme_color_override("font_color", Look.SIDE[side].lightened(0.2))
 	var f: String = _world.state.players[side].faction
@@ -402,6 +395,29 @@ func curtain_is_up() -> bool:
 ## A window is open that the board must not react behind.
 func is_blocking() -> bool:
 	return _curtain.visible or _dialog != null
+
+## The deck may be read, but not to gain time.
+func stops_the_clock() -> bool:
+	return is_blocking() and not deck_is_open()
+
+## Only the player on screen may look, and only into their own deck.
+func open_deck(side: int) -> void:
+	if side != _world.viewer or _world.is_computer(side) or is_blocking() or entrance_is_on():
+		return
+	Sound.play("card")
+	var p := _world.state.players[side]
+	_deck_view = DeckView.new(p.deck, p.faction)
+	_deck_view.closed.connect(close_dialog)
+	_dialog = _dimmed(_deck_view)
+	_dialog.gui_input.connect(func(event):
+		if event is InputEventMouseButton and event.pressed:
+			close_dialog())
+
+func deck_is_open() -> bool:
+	return _deck_view != null
+
+func entrance_is_on() -> bool:
+	return _world.entrance.is_playing()
 
 func show_result() -> void:
 	var s := _world.state
@@ -453,7 +469,8 @@ func _open_dialog(title: String, color: Color, text: String, choices: Array) -> 
 
 func _dimmed(panel: Control) -> Control:
 	var shade := ColorRect.new()
-	shade.color = Color(0.02, 0.03, 0.06, 0.62)
+	shade.color = Color(0.02, 0.03, 0.06, 0.66)
+	shade.z_index = OVER_CARDS
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -466,6 +483,7 @@ func close_dialog() -> void:
 	if _dialog != null:
 		_dialog.queue_free()
 		_dialog = null
+	_deck_view = null
 
 func _restart() -> void:
 	get_tree().change_scene_to_file("res://scenes/world.tscn")
@@ -504,14 +522,36 @@ func near_plate() -> SidePlate:
 func end_button() -> Button:
 	return _end
 
+func pause_button() -> Button:
+	return _pause
+
+func deck_shown() -> Dictionary:
+	return _deck_view.cards if deck_is_open() else {}
+
+func deck_hint() -> String:
+	return _deck_view.hint if deck_is_open() else ""
+
+func hand_light() -> float:
+	return _hand.modulate.v
+
+## Where the resting cards begin, on screen.
+func hand_top() -> float:
+	return _hand.resting_top()
+
+func hand_height() -> int:
+	return _hand.get_children().map(func(v): return v.z_index).max()
+
+func dialog_height() -> int:
+	return _dialog.z_index
+
+func curtain_height() -> int:
+	return _curtain.z_index
+
 func warning_text() -> String:
 	return _warning.text
 
 func result_text() -> String:
 	return _result
-
-func log_text() -> String:
-	return _log.get_parsed_text()
 
 func unit_text() -> String:
 	return panel.text()
@@ -532,6 +572,3 @@ func card_pointed_at() -> int:
 ## The middle of a card as it lies in the hand, on screen.
 func card_spot(i: int) -> Vector2:
 	return _hand.spot_of(i)
-
-func log_box() -> Rect2:
-	return _log.get_global_rect()

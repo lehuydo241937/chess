@@ -6,6 +6,7 @@ signal picked(card: String)
 signal dropped(at: Vector2)
 
 const SMALL := 0.70
+const HIDDEN := 74.0  ## how much of a resting card is below the edge of the screen
 
 ## The middle of the deck on screen: new cards come from there.
 var deck_at := Vector2.INF
@@ -74,7 +75,7 @@ func arrange() -> void:
 		var off := i - (n - 1) / 2.0
 		var up := v == _hover and not choosing
 		v.lifted = up
-		var to := Vector2(size.x / 2 + off * step - CardView.SIZE.x / 2, size.y - CardView.SIZE.y + 62 + absf(off) * absf(off) * 1.6)
+		var to := Vector2(size.x / 2 + off * step - CardView.SIZE.x / 2, size.y - CardView.SIZE.y + HIDDEN + absf(off) * absf(off) * 1.6)
 		if up:
 			to.y = size.y - CardView.SIZE.y - 14
 		elif v.chosen:
@@ -109,6 +110,15 @@ func _on_input(event: InputEvent, v: CardView) -> void:
 			picked.emit(v.card)
 		elif at.distance_to(_pressed_at) > 60 and at.y < get_global_rect().end.y - 175:
 			dropped.emit(at)
+
+## Darker while the player waits.
+func dim(on: bool) -> void:
+	var c := SidePlate.WAITING if on else Color.WHITE
+	modulate = Color(c.r, c.g, c.b, modulate.a)
+
+## Where resting cards begin, on screen.
+func resting_top() -> float:
+	return get_global_rect().end.y - CardView.SIZE.y * SMALL + HIDDEN - 10.0
 
 func point_at(i: int) -> void:
 	_on_hover(_views[i])

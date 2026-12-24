@@ -19,10 +19,12 @@ extends Node3D
 var home := Vector3(8, 2, 8)
 var home_zoom := 0.9
 var _home_yaw := -90.0
-## The view rests a little steeper than the scene's camera and looks at a point nearer to
-## the player, which leaves room for the hand of cards.
+## The view rests a little steeper than the scene's camera.
 const REST_PITCH := 7.0
-const REST_SHIFT := 2.4
+## Where the player's own edge of the board lies on the screen, 0 is the top and 1 the bottom.
+## Below it is room for the hand of cards.
+const FRONT := 0.822
+var _half_depth := 8.0
 
 ## Close-up: 0 is the player's own view, 1 looks at `focus_at` only.
 var focus := 0.0
@@ -98,7 +100,16 @@ func look_from(side: int, at_once := false) -> void:
 
 func _rest() -> Vector3:
 	var near := Vector3(0, 0, -1 if _home_yaw < 0 else 1)
-	return home + near * REST_SHIFT * home_zoom
+	return home + near * _shift()
+
+## How far the pivot has to move towards the player to put their edge of the board at FRONT.
+func _shift() -> float:
+	var arm := _cam_rest * home_zoom
+	var up := atan2(arm.y, absf(arm.x)) + deg_to_rad(REST_PITCH)
+	var down := asin(camera.basis.z.y) + deg_to_rad(REST_PITCH)
+	var ray := down + atan((2.0 * FRONT - 1.0) * tan(deg_to_rad(camera.fov / 2.0)))
+	var height := arm.length() * sin(up)
+	return _half_depth - (arm.length() * cos(up) - height / tan(ray))
 
 func go_home(at_once := false) -> void:
 	_goal_zoom = home_zoom
@@ -121,6 +132,7 @@ func go_home(at_once := false) -> void:
 ## Keeps the whole battlefield in view after new boards were added.
 func frame(area: Rect2) -> void:
 	home = Vector3(area.get_center().x, 2, area.get_center().y)
+	_half_depth = area.size.y / 2.0
 	# A wide screen has room to spare at the sides, so width needs less distance than depth.
 	home_zoom = clampf(maxf(area.size.x / 16.0 * 0.62, area.size.y / 16.0 * 0.66 + 0.24), 0.9, max_zoom)
 	go_home()
