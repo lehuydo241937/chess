@@ -1,7 +1,8 @@
 ## The line at the top of the screen. Its ten points are the last ten moves of both players,
 ## larger the newer they are; the big one on the right is the turn that is being played, in a
 ## medallion of the faction whose turn it is.
-## The medallion sends out a ray of light under the points: the time that is left. It shortens,
+## The medallion sends out a ray of light behind the points, which sit on it like pieces on a
+## skewer: the time that is left. It shortens,
 ## and turns from yellow to orange at one half and to red below one tenth.
 class_name Timeline
 extends Control
@@ -10,13 +11,12 @@ extends Control
 signal pointed(cells: Array)
 
 const COUNT := 10
-const SIZE := Vector2(740, 180)
-const MID := 96.0      ## height of the current turn and of the beam
+const SIZE := Vector2(740, 150)
+const MID := 62.0      ## height of the middle of all points and of the beam
 const BIG := 46.0      ## radius of the current turn
-const CLEAR := 13.0    ## between the beam's middle and the points above it
 const RIM := 57.0      ## where the beam leaves the medallion, counted from its middle
 const START := 10.0    ## how far to the left a whole beam reaches
-const BEAM := 8.0      ## half its width at the medallion
+const BEAM := 10.0     ## half its width at the medallion
 const WARNING := 0.5
 const DANGER := 0.1
 const LIGHT := {"calm": Color("ffcf3a"), "warning": Color("ff7a14"), "danger": Color("ff1f14")}
@@ -86,12 +86,8 @@ func radius_of(i: float) -> float:
 
 func place_of(i: float) -> Vector2:
 	var low := floori(clampf(i, 0.0, 10.0))
-	var at := _spot(low)
-	return at.lerp(_spot(low + 1), i - low) if i > low else at
-
-## The points stand on the light, the turn is where it comes from.
-func _spot(i: int) -> Vector2:
-	return Vector2(_x_of(i), MID if i >= COUNT else MID - CLEAR - radius_of(i))
+	var x := _x_of(low)
+	return Vector2(lerpf(x, _x_of(low + 1), i - low) if i > low else x, MID)
 
 func _x_of(i: int) -> float:
 	if i >= COUNT:
@@ -118,6 +114,22 @@ func beam_length() -> float:
 ## Half the width of the beam, from 0 at the medallion to 1 at its tip.
 func beam_width(out: float) -> float:
 	return BEAM * (1.0 - out)
+
+## Where and how large point `i` is drawn just now: it moves up when a new one comes in.
+func _spot(i: int) -> Vector2:
+	if _entry(i).is_empty():
+		return Vector2(_x_of(i), radius_of(i) * 0.42)
+	var spot := minf(10.0, i + _slide)
+	return Vector2(place_of(spot).x, radius_of(minf(spot, 9.0)) + (3.0 if i == _under else 0.0))
+
+## What the points hide of the light behind them, as (middle, radius). The older ones are
+## transparent, and it must not shine through their pictures.
+func beads() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in COUNT:
+		var spot := _spot(i)
+		out.append(spot if _entry(i).is_empty() else Vector2(spot.x, spot.y * 0.97))
+	return out
 
 func _index_at(at: Vector2) -> int:
 	for i in range(COUNT, -1, -1):
@@ -218,6 +230,7 @@ func _process(delta: float) -> void:
 	_ray.set_shader_parameter("color", _shade)
 	_ray.set_shader_parameter("len", beam_length())
 	_ray.set_shader_parameter("clock", _clock)
+	_ray.set_shader_parameter("beads", beads())
 	_ray.set_shader_parameter("strength", _strength())
 	_beam.visible = not finished
 	for layer: Control in [self, _light, _top]:
@@ -246,16 +259,14 @@ func _draw() -> void:
 
 func _draw_point(i: int) -> void:
 	var e := _entry(i)
-	var spot := minf(10.0, i + _slide)
-	var at := place_of(spot)
-	var r := radius_of(minf(spot, 9.0))
+	var at := Vector2(_spot(i).x, MID)
+	var r := _spot(i).y
 	var fade := 0.42 + 0.58 * i / 9.0
 	if e.is_empty():
-		draw_circle(place_of(i), radius_of(i) * 0.42, Color(0, 0, 0, 0.30), true, -1.0, true)
-		draw_arc(place_of(i), radius_of(i) * 0.42, 0, TAU, 32, Color(Dress.accent(faction), 0.35), 1.5, true)
+		draw_circle(at, r, Color(0, 0, 0, 0.30), true, -1.0, true)
+		draw_arc(at, r, 0, TAU, 32, Color(Dress.accent(faction), 0.35), 1.5, true)
 		return
 	if i == _under:
-		r += 3.0
 		fade = 1.0
 	var hole := r * 0.74
 	draw_circle(at, hole, Color(KIND_COLOR[e.kind], fade), true, -1.0, true)

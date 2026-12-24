@@ -224,13 +224,25 @@ func test_the_beam_is_as_long_as_the_time_and_thins_outward() -> void:
 		near(last, 0.0, "%s: it ends in a point" % f)
 		close(w)
 
-func test_the_moves_stand_clear_of_the_beam() -> void:
+func test_the_beam_runs_behind_the_middle_of_all_moves() -> void:
 	var w := open([IRON, DRG])
 	var line: Timeline = w.ui.timeline
-	for i in 10:
-		var p := line.place_of(i)
-		yes(p.y + line.radius_of(i) < Timeline.MID - line.beam_width(0.0), "point %d is above it" % i)
-		yes(p.y - line.radius_of(i) * 1.2 >= 0.0, "and on the screen")
+	for i in 11:
+		near(line.place_of(i).y, Timeline.MID, "point %d sits on the beam" % i)
+	var ray: ColorRect = line.find_children("*", "ColorRect", true, false)[0]
+	near(ray.position.y + ray.size.y / 2.0, Timeline.MID, "the middle of the light")
+	yes(ray.show_behind_parent, "it is drawn behind the points")
+	close(w)
+
+func test_the_light_does_not_shine_through_a_move() -> void:
+	var w := open([IRON, DRG])
+	var line: Timeline = w.ui.timeline
+	move(w, "b1", "c3")
+	var beads := line.beads()
+	eq(beads.size(), 10, "one for each point")
+	near(beads[9].x, line.place_of(9).x, "where the newest move is")
+	yes(beads[9].y > line.radius_of(9) * 0.8, "it hides the light: %.1f" % beads[9].y)
+	yes(beads[8].y < line.radius_of(8) * 0.5, "an empty place hides little: %.1f" % beads[8].y)
 	close(w)
 
 func test_the_beam_rests_while_no_clock_runs() -> void:

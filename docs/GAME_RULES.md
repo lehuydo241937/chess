@@ -107,8 +107,8 @@ of this changes the rules.
 - **Timeline**: the last ten moves of both players, smaller the older they are, and the turn
   being played on the right. Pointing at a move tells what it was and marks its squares. Traps of
   the opponent stay secret there.
-- **Time left**: a ray of light that leaves the sign of the current turn and thins outward. It
-  gets shorter, and turns from yellow to orange at one half and to red below one tenth, which
+- **Time left**: a ray of light that leaves the sign of the current turn and thins outward. The
+  moves sit on it like pieces on a skewer, and light up as far as it reaches. It gets shorter, and turns from yellow to orange at one half and to red below one tenth, which
   also ticks. It is the same for every faction; only the sign it comes from differs.
 - **Piece panel**: moves, ability, perks, gear and state of any piece. Whatever is about squares has
   a small map (`scripts/core/reach.gd` works out the squares from the same data as the rules),
