@@ -1,12 +1,11 @@
-"""Small low-poly modelling kit on top of bmesh.
+"""Modelling kit: shapes, what they are made of, and which bone moves them.
 
 Conventions: Z up, one board square is 2x2, a piece stands on z=0 and faces -Y.
-Each model becomes one mesh; colours come from named materials so the game can
-recolour "Team" and "Ring" for White and Black.
+`Team` and `Ring` are materials that the game colours for White and Black.
 
-Every shape is a "part". Its centre, a random number, what it is and the joint it turns
-around are stored in four UV maps (there are no textures), so the game can put armour on,
-unfold a robot or fly in a dragon. Soft shadows are baked into the vertex colours.
+Every shape is a "part". Parts that move as one in the transformation scenes are a "unit":
+its centre, a random number, what it is and the joint it turns around go along to the game.
+`sculpt` fuses the parts, `paint` gives them their surface, `rig` lets them move.
 """
 import contextlib
 import functools
@@ -14,51 +13,12 @@ import math
 import random
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Euler, Matrix, Vector
-from mathutils.bvhtree import BVHTree
-
-# name: (rgb, metallic, roughness, emission strength)
-MATS = {
-    "Team": ((.86, .82, .72), .0, .55, 0),
-    "Ring": ((.25, .6, 1.0), .0, .4, 1.2),
-    "Dark": ((.09, .09, .11), .3, .6, 0),
-    "Leather": ((.24, .13, .08), .0, .7, 0),
-    "Steel": ((.62, .67, .72), .75, .32, 0),
-    "Bone": ((.80, .74, .58), .0, .7, 0),
-    "Stone": ((.42, .43, .46), .0, .9, 0),
-    "Gold": ((.83, .58, .16), .8, .35, 0),
-    "Wood": ((.33, .19, .10), .0, .8, 0),
-    "Paper": ((.90, .84, .68), .0, .8, 0),
-    "Red": ((.75, .09, .08), .0, .5, 0),
-    "Glass": ((.35, .70, .85), .1, .15, .3),
-    "IronMain": ((.33, .40, .48), .55, .45, 0),
-    "IronDeep": ((.17, .21, .27), .5, .5, 0),
-    "IronAccent": ((.90, .42, .08), .1, .5, 0),
-    "IronGlow": ((1.0, .65, .20), .0, .4, 1.6),
-    "EldMain": ((.27, .12, .33), .0, .45, 0),
-    "EldDeep": ((.15, .06, .20), .0, .4, 0),
-    "EldFlesh": ((.70, .33, .46), .0, .4, 0),
-    "EldAccent": ((.52, .20, .42), .0, .5, 0),
-    "EldGlow": ((.45, 1.0, .20), .0, .4, 1.6),
-    "DragonMain": ((.58, .06, .07), .1, .5, 0),
-    "DragonDeep": ((.30, .03, .05), .1, .55, 0),
-    "DragonAccent": ((.87, .60, .15), .75, .35, 0),
-    "DragonGlow": ((1.0, .35, .06), .0, .4, 1.6),
-    "Fire": ((.95, .16, .03), .0, .45, 1.0),
-    "Jade": ((.10, .55, .38), .1, .3, 0),
-    "AetherMain": ((.66, .38, .20), .7, .38, 0),
-    "AetherDeep": ((.33, .19, .11), .6, .45, 0),
-    "AetherAccent": ((.08, .42, .46), .3, .45, 0),
-    "TileTop": ((.55, .55, .55), .0, .75, 0),
-    "TileSide": ((.20, .20, .24), .0, .85, 0),
-    "Rock": ((.23, .22, .27), .0, .95, 0),
-    "Slime": ((.36, .13, .40), .0, .25, 0),
-    "AetherGlow": ((.20, .90, 1.0), .0, .4, 1.6),
-    "Core": ((.12, .12, .15), .5, .5, 0),
-}
+import sculpt
 
 # What a part can be, in the order of ModelParts.KINDS in the game.
-KINDS = ("base", "body", "legs", "torso", "shoulder", "arm", "head", "gear", "weapon", "mount", "wheel", "wing", "cloth", "spike", "sac")
+KINDS = ("base", "body", "legs", "torso", "shoulder", "arm", "head", "gear", "weapon", "mount", "wheel", "wing", "cloth", "spike", "sac", "core")
 # Shapes of these kinds that touch each other move as one.
 CLUSTERS = ("weapon", "gear", "head")
 # Where a part without a joint of its own is attached: how much of the way out from the axis.
@@ -76,42 +36,37 @@ def part_of(kind, join=False, joint=None):
     return wrap
 
 
-def material(name):
-    m = bpy.data.materials.get(name)
-    if m:
-        return m
-    rgb, metal, rough, glow = MATS[name]
-    m = bpy.data.materials.new(name)
-    if not m.node_tree:
-        m.use_nodes = True
-    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    b.inputs["Base Color"].default_value = (*rgb, 1)
-    b.inputs["Metallic"].default_value = metal
-    b.inputs["Roughness"].default_value = rough
-    if glow:
-        b.inputs["Emission Color"].default_value = (*rgb, 1)
-        b.inputs["Emission Strength"].default_value = glow
-    m.diffuse_color = (*rgb, 1)
-    return m
-
-
 def rot(x=0, y=0, z=0):
     return Euler((math.radians(x), math.radians(y), math.radians(z))).to_matrix().to_4x4()
 
 
 class Kit:
     def __init__(self):
-        self.bm = bmesh.new()
+        self.bm = bmesh.new()  # the shape that is being made
+        self.made = []  # finished ones: (part, material index, points, faces, [flow of each face])
         self.mats = []
         self.stack = [Matrix.Identity(4)]
-        self.part = self.bm.faces.layers.int.new("part")
         self.parts = 0
         self.held = 0
         self.frames = []
+        self.alias = None
         self.groups = 0
         self.what = {}  # part: (kind, joint, group)
         self.tips = []  # hands, for the weapons they hold
-        self.closed = False  # every face already looks outwards
+        self.welds = False  # weld beads between big plates
+        self.voxel = .008  # finest detail of the sculpt
+        self.budget = 24000  # triangles in the game
+        self.pixels = 0  # width of the pictures, 0: by size
+        self.bones = {"root": (Vector((0, 0, 0)), None)}  # name: (joint, parent)
+        self.chains = {}  # name: its bones, one behind the other
+        self.held_by = ["root"]
+        self.skins = [None]
+        self.cutting = None
+        self.carving = False
+        self.carved = set()
+        self.relief = 0
+        self.reliefs = 0
+        self.acts = {}  # what `rig` needs to know to move it
 
     # --- transforms: with k.at((x, y, z), rx, ry, rz, scale): ...
     def at(self, loc=(0, 0, 0), rx=0, ry=0, rz=0, s=1.0):
@@ -151,36 +106,124 @@ class Kit:
         yield
         self.frames.pop()
 
+    @contextlib.contextmanager
+    def called(self, name):
+        """Everything built inside is of this kind, however it is put together."""
+        self.alias = name
+        yield
+        self.alias = None
+
+    def bone(self, name, joint, parent="root"):
+        """Adds a bone that turns around `joint`, given in the current place."""
+        self.bones[name] = (self.stack[-1] @ Vector(joint), parent)
+        return name
+
+    def chain(self, name, points, parent="root"):
+        """Bones along a line of points, for tails, necks, tentacles and cloth. What is built
+        on the chain bends smoothly with all of them."""
+        self.chains[name] = []
+        for i, p in enumerate(points):
+            self.chains[name].append(self.bone("%s.%d" % (name, i), p, parent))
+            parent = self.chains[name][-1]
+        return name
+
+    @contextlib.contextmanager
+    def cut(self, sort="hard"):
+        """What is built inside is taken away from the unit it belongs to."""
+        self.cutting = sort
+        yield
+        self.cutting = None
+
+    @contextlib.contextmanager
+    def carve(self):
+        """Hard things with flowing forms: their shapes melt into each other like flesh."""
+        self.carving = True
+        yield
+        self.carving = False
+
+    @contextlib.contextmanager
+    def fine(self):
+        """Small ornaments: sculpted for themselves, much finer than what they sit on."""
+        if self.relief:
+            yield
+            return
+        self.reliefs += 1
+        self.relief = self.reliefs
+        yield
+        self.relief = 0
+
+    @contextlib.contextmanager
+    def along(self, a, b, front=(0, -1, 0)):
+        """Builds in a frame that starts at a, has z towards b and -y towards `front`.
+        Gives the distance."""
+        a, b, front = Vector(a), Vector(b), Vector(front)
+        z = (b - a).normalized()
+        y = -(front - z * front.dot(z))
+        y = (y if y.length > 1e-4 else z.orthogonal()).normalized()
+        m = Matrix((y.cross(z), y, z)).transposed().to_4x4()
+        self.stack.append(self.stack[-1] @ Matrix.Translation(a) @ m)
+        yield (b - a).length
+        self.stack.pop()
+
+    @contextlib.contextmanager
+    def facing(self, loc, normal, up=(0, 0, 1)):
+        """Builds something flat that looks along `normal`: -y there, z upwards."""
+        y = -Vector(normal).normalized()
+        z = Vector(up)
+        z = (z - y * z.dot(y)).normalized()
+        self.stack.append(self.stack[-1] @ Matrix.Translation(loc) @ Matrix((y.cross(z), y, z)).transposed().to_4x4())
+        yield
+        self.stack.pop()
+
+    @contextlib.contextmanager
+    def on(self, name):
+        """What is built inside hangs on this bone or chain."""
+        assert name in self.bones or name in self.chains, name
+        self.held_by.append(name)
+        yield
+        self.held_by.pop()
+
+    @contextlib.contextmanager
+    def skin(self, name):
+        """Soft parts built inside grow together, whatever they are; "" keeps each unit apart."""
+        self.skins.append(name)
+        yield
+        self.skins.pop()
+
     def now(self):
         """(kind, joint, group) of what is being built."""
-        return next((f for f in self.frames if f[2]), self.frames[-1] if self.frames else (None, None, 0))
+        kind, joint, group = next((f for f in self.frames if f[2]), self.frames[-1] if self.frames else (None, None, 0))
+        return self.alias or kind, joint, group
 
     def both(self, fn):
         """Runs fn(sign) for the right and the left side."""
         for sx in (1, -1):
             fn(sx)
 
-    def _finish(self, geom_verts, mat, loc, r, bevel=0.0):
+    def _finish(self, geom_verts, mat, loc, r, bevel=0.0, flow=None):
         m = self.stack[-1] @ Matrix.Translation(loc) @ rot(*r)
         if bevel > 0:
             edges = list({e for v in geom_verts for e in v.link_edges})
-            res = bmesh.ops.bevel(self.bm, geom=edges, offset=bevel, segments=1, affect="EDGES", profile=.5)
+            res = bmesh.ops.bevel(self.bm, geom=edges, offset=bevel, segments=3, affect="EDGES", profile=.5)
             verts = set(res["verts"]) | {v for v in geom_verts if v.is_valid}
         else:
             verts = set(geom_verts)
-        bmesh.ops.transform(self.bm, matrix=m, verts=list(verts))
         if mat not in self.mats:
             self.mats.append(mat)
-        idx = self.mats.index(mat)
-        faces = {f for v in verts for f in v.link_faces}
         if self.held == 0:
             self.parts += 1
-        for f in faces:
-            f.material_index = idx
-            f[self.part] = self.parts
-        self.what.setdefault(self.parts, self.now() + (mat,))
-        if m.determinant() < 0:
-            bmesh.ops.reverse_faces(self.bm, faces=list(faces))
+        along = (m.to_3x3() @ Vector((0, 0, 1))).normalized()[:]
+        bm = self.bm
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.verts.index_update()
+        flip = m.determinant() < 0
+        faces = [[v.index for v in (reversed(f.verts) if flip else f.verts)] for f in bm.faces]
+        flows = [flow[f][:] if flow else along for f in bm.faces]
+        self.made.append((self.parts, self.mats.index(mat), [(m @ v.co)[:] for v in bm.verts], faces, flows))
+        if self.carving:
+            self.carved.add(self.parts)
+        self.what.setdefault(self.parts, self.now() + (mat, self.held_by[-1], self.skins[-1], self.cutting, self.relief))
+        bm.clear()
 
     # --- shapes
     def box(self, size, loc=(0, 0, 0), mat="Team", r=(0, 0, 0), bevel=.04, taper=1.0):
@@ -201,8 +244,7 @@ class Kit:
         self._finish(v, mat, loc, r, bevel)
 
     def ball(self, rad, loc=(0, 0, 0), mat="Team", sub=1, s=(1, 1, 1), r=(0, 0, 0)):
-        big = rad * max(s) * max(self.stack[-1].to_scale())
-        v = bmesh.ops.create_icosphere(self.bm, subdivisions=sub + 1 + (1 if sub and big > .16 else 0), radius=1)["verts"]
+        v = bmesh.ops.create_icosphere(self.bm, subdivisions=4 if sub else 2, radius=1)["verts"]
         for p in v:
             p.co = Vector((p.co.x * rad * s[0], p.co.y * rad * s[1], p.co.z * rad * s[2]))
         self._finish(v, mat, loc, r)
@@ -242,20 +284,26 @@ class Kit:
         if len(pts) > 3:
             pts, radii = curve(pts, radii)
         seg = fine(seg)
-        rings = []
+        rings, up = [], None
         for i, p in enumerate(pts):
             d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
-            side = d.cross(Vector((0, 0, 1)) if abs(d.z) < .95 else Vector((0, 1, 0))).normalized()
+            if up is None:
+                up = Vector((0, 0, 1)) if abs(d.z) < .95 else Vector((0, 1, 0))
+            elif abs(d.dot(up)) > .95:  # carried along the line, so that the skin is never twisted
+                up = d.orthogonal()
+            side = d.cross(up).normalized()
             up = side.cross(d).normalized()
             rad = max(radii[i], .004)
             rings.append([self.bm.verts.new(p + (side * math.cos(a) + up * math.sin(a)) * rad)
                           for a in (2 * math.pi * j / seg for j in range(seg))])
-        for a, b in zip(rings, rings[1:]):
+        flow = {}
+        for n, (a, b) in enumerate(zip(rings, rings[1:])):
+            way = ((self.stack[-1].to_3x3() @ (pts[n + 1] - pts[n])) or Vector((0, 0, 1))).normalized()
             for i in range(seg):
-                self.bm.faces.new((a[i], b[i], b[(i + 1) % seg], a[(i + 1) % seg]))
-        self.bm.faces.new(rings[0])
-        self.bm.faces.new(list(reversed(rings[-1])))
-        self._finish([v for ring in rings for v in ring], mat, (0, 0, 0), (0, 0, 0))
+                flow[self.bm.faces.new((a[i], b[i], b[(i + 1) % seg], a[(i + 1) % seg]))] = way
+        flow[self.bm.faces.new(rings[0])] = way
+        flow[self.bm.faces.new(list(reversed(rings[-1])))] = way
+        self._finish([v for ring in rings for v in ring], mat, (0, 0, 0), (0, 0, 0), flow=flow)
 
     def ring(self, rad, thick, loc=(0, 0, 0), mat="Team", r=(0, 0, 0), seg=12, arc=360, h=None):
         """Square-section ring or arc in the XY plane."""
@@ -275,6 +323,72 @@ class Kit:
             self.bm.faces.new(list(reversed(cols[0])) if True else cols[0])
             self.bm.faces.new(cols[-1])
         self._finish([v for c in cols for v in c], mat, loc, r)
+
+    def torus(self, rad, r2, loc=(0, 0, 0), mat="Team", r=(0, 0, 0), arc=360, start=0, seg=40, s=(1, 1, 1)):
+        """Round ring or arc in the XY plane, with round ends."""
+        n = max(6, round(seg * arc / 360))
+        pts = [(math.cos(math.radians(start + arc * i / n)) * rad * s[0], math.sin(math.radians(start + arc * i / n)) * rad * s[1], 0) for i in range(n + 1)]
+        with self.at(loc, *r):
+            self.line(pts, r2, mat, closed=arc >= 360)
+
+    def line(self, pts, rad, mat="Team", closed=False, seg=10):
+        """A rod of even thickness that follows the points exactly."""
+        pts = [Vector(p) for p in pts]
+        if closed:
+            pts = pts[:-1]
+        n = len(pts)
+        rings, up = [], None
+        for i, p in enumerate(pts):
+            d = ((pts[(i + 1) % n] if closed else pts[min(i + 1, n - 1)]) - (pts[i - 1] if closed or i else pts[0])).normalized()
+            side = d.cross(up if up and abs(d.dot(up)) < .95 else d.orthogonal()).normalized()
+            up = side.cross(d).normalized()
+            rings.append([self.bm.verts.new(p + (side * math.cos(a) + up * math.sin(a)) * rad) for a in (math.tau * j / seg for j in range(seg))])
+        flow = {}
+        for i in range(n if closed else n - 1):
+            a, b = rings[i], rings[(i + 1) % n]
+            way = (self.stack[-1].to_3x3() @ (pts[(i + 1) % n] - pts[i])).normalized()
+            best = min(range(seg), key=lambda q: (a[0].co - b[q].co).length) if closed and i == n - 1 else 0
+            for j in range(seg):
+                flow[self.bm.faces.new((a[j], b[(j + best) % seg], b[(j + 1 + best) % seg], a[(j + 1) % seg]))] = way
+        if not closed:
+            flow[self.bm.faces.new(rings[0])] = way
+            flow[self.bm.faces.new(list(reversed(rings[-1])))] = way
+        self._finish([v for r in rings for v in r], mat, (0, 0, 0), (0, 0, 0), flow=flow)
+
+    def shell(self, rad, lo=0, hi=90, a0=0, a1=360, thick=.035, mat="Team", loc=(0, 0, 0), r=(0, 0, 0), s=(1, 1, 1), wave=None):
+        """Part of a hollow ball: `lo` to `hi` degrees above its equator, `a0` to `a1` around
+        it (0 is +x, -90 the front). `wave(angle)` moves the lower rim up or down in degrees."""
+        full = a1 - a0 >= 360
+        n, m = 14, 48 if full else max(8, round((a1 - a0) / 8))
+        sides = []
+        for q in (rad, rad - thick):
+            rows = []
+            for i in range(n + 1):
+                row = []
+                for j in range(m if full else m + 1):
+                    a = a0 + (a1 - a0) * j / m
+                    low = lo + (wave(a) if wave else 0)
+                    e = math.radians(low + (min(hi, 89.5) - low) * i / n)
+                    a = math.radians(a)
+                    row.append(self.bm.verts.new((math.cos(a) * math.cos(e) * q * s[0], math.sin(a) * math.cos(e) * q * s[1], math.sin(e) * q * s[2])))
+                rows.append(row)
+            sides.append(rows)
+        o, u = sides
+        w = len(o[0])
+        for i in range(n):
+            for j in range(w if full else w - 1):
+                k = (j + 1) % w
+                self.bm.faces.new((o[i][j], o[i][k], o[i + 1][k], o[i + 1][j]))
+                self.bm.faces.new((u[i][j], u[i + 1][j], u[i + 1][k], u[i][k]))
+        for j in range(w if full else w - 1):
+            k = (j + 1) % w
+            self.bm.faces.new((o[0][j], u[0][j], u[0][k], o[0][k]))
+            self.bm.faces.new((o[n][j], o[n][k], u[n][k], u[n][j]))
+        if not full:
+            for i in range(n):
+                self.bm.faces.new((o[i][0], o[i + 1][0], u[i + 1][0], u[i][0]))
+                self.bm.faces.new((o[i][-1], u[i][-1], u[i + 1][-1], o[i + 1][-1]))
+        self._finish([v for q in sides for row in q for v in row], mat, loc, r)
 
     def gear(self, rad, thick, loc=(0, 0, 0), mat="Team", r=(0, 0, 0), teeth=8):
         pts = []
@@ -316,15 +430,18 @@ class Kit:
     def units(self):
         """Which parts move together: ({part: unit}, {unit: (centre, joint, kind)})."""
         heavy, box = {}, {}
-        for f in self.bm.faces:
-            p = f[self.part]
-            c = heavy.setdefault(p, [Vector(), 0.0])
-            c[0] += f.calc_center_median() * f.calc_area()
-            c[1] += f.calc_area()
-            lo, hi = box.setdefault(p, (Vector((9, 9, 9)), Vector((-9, -9, -9))))
-            for v in f.verts:
-                for i in range(3):
-                    lo[i], hi[i] = min(lo[i], v.co[i]), max(hi[i], v.co[i])
+        for p, _, points, faces, _ in self.made:
+            co = np.array(points)
+            a = np.array([co[f[0]] for f in faces])
+            b = np.array([co[f[len(f) // 3]] for f in faces])
+            c = np.array([co[f[2 * len(f) // 3]] for f in faces])
+            size = np.linalg.norm(np.cross(b - a, c - a), axis=1) * .5
+            h = heavy.setdefault(p, [Vector(), 0.0])
+            h[0] += Vector(((a + b + c) / 3 * size[:, None]).sum(0))
+            h[1] += float(size.sum())
+            lo, hi = box.get(p, (np.full(3, 9.0), np.full(3, -9.0)))
+            box[p] = (np.minimum(lo, co.min(0)), np.maximum(hi, co.max(0)))
+        self.extent = {p: float(sorted(hi - lo)[1]) for p, (lo, hi) in box.items()}
         kind = {p: self.what[p][0] or {"Bone": "spike", "EldGlow": "sac"}.get(self.what[p][3], "body") for p in heavy}
         unit_of = {p: ("group", self.what[p][2]) if self.what[p][2] else ("part", p) for p in heavy}
         for name in CLUSTERS:
@@ -349,44 +466,80 @@ class Kit:
             about[u] = (c, joint, kind[ps[0]])
         return unit_of, about
 
-    def build(self, name):
-        if not self.closed:
-            bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
-        self.bm.normal_update()
-        self.bm.faces.ensure_lookup_table()
+    def shapes(self, dice):
+        """What `sculpt` fuses, group by group: [(group, class, verts, faces, data)], and the
+        units: [(centre, joint, kind, luck)]."""
         unit_of, about = self.units()
-        units = [unit_of[f[self.part]] for f in self.bm.faces]
-        tree = BVHTree.FromBMesh(self.bm)
-        me = bpy.data.meshes.new(name)
-        self.bm.to_mesh(me)
-        self.bm.free()
-        for m in self.mats:
-            me.materials.append(material(m))
-        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
-        me.set_sharp_from_angle(angle=math.radians(38))
-        dice = random.Random(name)
-        luck = {u: dice.random() for u in sorted(about)}
-        rows = [[], [], [], []]
-        for poly in me.polygons:
-            u = units[poly.index]
-            c, j, kind = about[u]
-            # In the game's axes: x right, y up, z towards the viewer. V is flipped on export.
-            for row, pair in zip(rows, ((c.x, 1 - c.z), (-c.y, 1 - luck[u]), (j.x, 1 - j.z), (-j.y, 1 - KINDS.index(kind)))):
-                row += pair * poly.loop_total
-        for name_, row in zip(("Part", "Order", "Joint", "Kind"), rows):
-            me.uv_layers.new(name=name_).data.foreach_set("uv", row)
-        shade(me, tree)
-        ob = bpy.data.objects.new(name, me)
-        bpy.context.scene.collection.objects.link(ob)
-        return ob
+        order = sorted(about)
+        number = {u: i for i, u in enumerate(order)}
+        info = [(*about[u], dice.random()) for u in order]
+        names = list(self.bones) + list(self.chains)
+        groups = {}
+        for shape in self.made:
+            p, m = shape[:2]
+            kind, _, _, _, _, skin, cut, relief = self.what[p]
+            sort = cut or sculpt.kind_of(self.mats[m], kind)
+            if p in self.carved and sort == sculpt.HARD:
+                sort = sculpt.SOFT
+            stiff = " " + self.what[p][4] if sort == sculpt.HARD else ""  # must not stretch
+            if relief:
+                key = ("fine", str(relief) + stiff, sort)
+            elif skin or (skin is None and sort in (sculpt.SOFT, sculpt.BONY) and about[unit_of[p]][2] not in ("weapon", "gear", "base")):
+                key = ("skin", skin or "", sort)
+            else:
+                key = ("unit", str(number[unit_of[p]]) + stiff, sort)
+            groups.setdefault(key, []).append(shape)
+        out = []
+        for i, (key, members) in enumerate(sorted(groups.items(), key=lambda g: g[0])):
+            verts, faces, flows, data = [], [], [], {}
+            for p, m, points, corners_, flow in members:
+                kind, _, _, _, bone, _, cut, relief = self.what[p]
+                u = number[unit_of[p]]
+                faces += [[v + len(verts) for v in f] for f in corners_]
+                verts += points
+                flows += flow
+                for name, x in (("mat", m), ("part", p), ("unit", u), ("bone", names.index(bone)), ("luck", info[u][3]), ("woven", kind == "cloth"), ("cut", bool(cut)), ("big", 0.0 if kind == "base" else self.extent[p])):
+                    data.setdefault(name, []).extend([x] * len(corners_))
+            data["flow"] = flows
+            data["fine"] = key[0] == "fine"
+            data["keen"] = any(self.what[p][0] == "head" or self.what[p][4].startswith(("hand", "head", "mhead", "mjaw", "jaw")) for p, *_ in members)
+            out.append((i, key[2], verts, faces, data))
+        return out, info
+
+    def build(self, name, theme=None):
+        """The finished sculpt and the model for the game: (high, low, info)."""
+        shapes, info = self.shapes(random.Random(name))
+        self.soft = {s[0] for s in shapes if s[1] in (sculpt.SOFT, sculpt.BONY)}
+        high, low = sculpt.sculpt(shapes, self.mats, theme or THEME, self.voxel, self.budget, self.welds)
+        high.name, low.name = name + " sculpt", name
+        store_units(low, info)
+        return high, low, info
+
+
+def store_units(ob, info):
+    """What the transformation scenes need, in UV maps 3 to 6 (CUSTOM0 and CUSTOM1 in Godot):
+    centre and luck, joint and kind, in the axes of the game: x right, y up, z to the viewer."""
+    me = ob.data
+    unit = np.rint(sculpt.read(me, "unit")).astype(int)
+    rows = np.array([(c.x, c.z, -c.y, luck, j.x, j.z, -j.y, KINDS.index(kind)) for c, j, kind, luck in info], np.float32)
+    loops = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", loops)
+    values = rows[unit[loops]]
+    me.uv_layers.new(name="UVMap")  # for the pictures, see paint.unwrap
+    for i, title in enumerate(("Centre", "Luck", "Joint", "Kind")):
+        uv = values[:, i * 2:i * 2 + 2].copy()
+        uv[:, 1] = 1 - uv[:, 1]  # V is turned around on export
+        me.uv_layers.new(name=title).data.foreach_set("uv", uv.ravel())
+    me.uv_layers.active = pictures = me.uv_layers["UVMap"]
+    pictures.active_render = True
 
 
 def fine(seg):
     """Round things are drawn round; anything with up to 6 sides keeps its edges."""
-    return seg if seg < 7 else min(seg * 2, 28)
+    return seg if seg < 7 else 40
 
 
-def curve(pts, radii, steps=3):
+def curve(pts, radii, steps=6):
     """Catmull-Rom through the points, so bent tubes look grown and not folded."""
     out, rad = [], []
     for i in range(len(pts) - 1):
@@ -398,64 +551,11 @@ def curve(pts, radii, steps=3):
     return out + [pts[-1]], rad + [radii[-1]]
 
 
-RAYS = []
-for _i in range(18):
-    _u, _v = (_i + .5) / 18, _i * .618034 % 1
-    RAYS.append((math.sqrt(_u) * math.cos(math.tau * _v), math.sqrt(_u) * math.sin(math.tau * _v), math.sqrt(1 - _u)))
-
-
-def shade(me, tree, reach=.85):
-    """Bakes soft contact shadows into the vertex colours."""
-    top = max((v.co.z for v in me.vertices), default=1) or 1
-    seen, out = {}, []
-    normals = me.corner_normals
-    for i, loop in enumerate(me.loops):
-        n = normals[i].vector
-        key = (loop.vertex_index, round(n.x, 1), round(n.y, 1), round(n.z, 1))
-        light = seen.get(key)
-        if light is None:
-            p = me.vertices[loop.vertex_index].co + n * .012
-            side = n.orthogonal().normalized()
-            up = n.cross(side)
-            hidden = 0.0
-            for x, y, z in RAYS:
-                d = side * x + up * y + n * z
-                hit = tree.ray_cast(p, d, reach)[3]
-                if hit is None and d.z < -.05 and p.z / -d.z < reach:
-                    hit = p.z / -d.z
-                if hit is not None:
-                    hidden += 1 - hit / reach * .6
-            light = max(.34, 1 - .95 * hidden / len(RAYS)) * (.86 + .14 * min(1, p.z / top))
-            seen[key] = light
-        out += [light, light, light, 1]
-    layer = me.color_attributes.new("Shade", "BYTE_COLOR", "CORNER")
-    layer.data.foreach_set("color", out)
-    me.color_attributes.active_color = layer
-    me.color_attributes.render_color_index = 0
-
-
-def show_shade():
-    """Links the baked shadows into the materials for pictures made in Blender. Only
-    after exporting: the game multiplies the vertex colours itself."""
-    for m in bpy.data.materials:
-        if not m.node_tree or "Shade" in m.node_tree.nodes:
-            continue
-        b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-        if b is None:
-            continue
-        a = m.node_tree.nodes.new("ShaderNodeVertexColor")
-        a.name = "Shade"
-        a.layer_name = "Shade"
-        mix = m.node_tree.nodes.new("ShaderNodeMix")
-        mix.data_type = "RGBA"
-        mix.blend_type = "MULTIPLY"
-        mix.inputs[0].default_value = 1
-        mix.inputs[6].default_value = b.inputs["Base Color"].default_value
-        m.node_tree.links.new(a.outputs[0], mix.inputs[7])
-        m.node_tree.links.new(mix.outputs[2], b.inputs["Base Color"])
-
-
 THEME = "normal"  # set by the faction scripts; decides how plinths are trimmed
+
+
+# What the plinths are made of: (foot, ground)
+GROUND = {"normal": ("Team", "Team"), "iron": ("IronDeep", "IronDeep"), "eldritch": ("EldDeep", "EldDeep"), "dragon": ("Stone", "Rock"), "aether": ("AetherDeep", "AetherDeep")}
 
 
 def stud_places(rad, wide, long):
@@ -474,32 +574,47 @@ def stud_places(rad, wide, long):
 
 
 def trim(k, h, rad=0, wide=0, long=0):
-    """Small ornaments along the rim in the style of the faction."""
-    places = stud_places(rad, wide, long)
-    with k.whole():
-        for i, (x, y, a) in enumerate(places):
+    """Ornaments along the rim in the style of the faction."""
+    for i, (x, y, a) in enumerate(stud_places(rad, wide, long)):
+        with k.at((x, y, 0), rz=a):
             if THEME == "iron":
-                k.box((.05, .13, .11), (x, y, h * .30), "IronDeep", (0, 0, a), .015)
+                k.box((.045, .15, .115), (-.004, 0, .070), "IronMain", bevel=.012, taper=(1, .86))
+                k.box((.030, .19, .026), (0, 0, .020), "IronAccent", bevel=.007)
                 if i % 3 == 0:
-                    k.box((.06, .07, .05), (x, y, h * .30), "IronAccent", (0, 0, a), .01)
+                    k.cyl(.034, .030, .022, (.014, 0, .078), "IronAccent", (0, 90, 0), 14, .005)
+                else:
+                    for q in (-.045, .045):
+                        k.cyl(.013, .010, .014, (.016, q, .078), "Steel", (0, 90, 0), 6)
             elif THEME == "aether":
-                k.box((.09, .10, .10), (x, y, h * .28), "AetherMain", (0, 0, a), .02)
+                k.cyl(.042, .042, .035, (-.014, 0, .068), "AetherMain", (0, 90, 0), 24, .006)
+                k.cyl(.020, .020, .020, (.012, 0, .068), "AetherAccent" if i % 2 else "Gold", (0, 90, 0), 16, .004)
+                k.box((.026, .15, .022), (0, 0, .020), "AetherMain", bevel=.006)
             elif THEME == "dragon":
-                k.ball(.045, (x, y, h * .30), "DragonAccent", 0)
-            elif THEME == "eldritch" and i % 2 == 0:
-                r = math.radians(a)
-                k.tube([(x + math.cos(r) * .05, y + math.sin(r) * .05, 0), (x + math.cos(r) * .04, y + math.sin(r) * .04, h * .7), (x - math.cos(r) * .16, y - math.sin(r) * .16, h * 1.12)], [.07, .05, .01], "EldDeep")
+                k.torus(.040, .011, (.004, 0, .070), "DragonAccent", (0, 90, 0))
+                k.ball(.022, (.004, 0, .070), "Red" if i % 2 else "Jade")
+                k.tube([(0, .055, .030), (.008, .085, .075), (0, .062, .105)], .011, "DragonAccent", 8)
+                k.tube([(0, -.055, .030), (.008, -.085, .075), (0, -.062, .105)], .011, "DragonAccent", 8)
+            elif THEME == "eldritch":
+                dice = random.Random(i * 7 + round(x * 100))
+                if i % 2 == 0:
+                    k.tube([(.045, 0, 0), (.055, .02, h * .35), (.02, .0, h * .85), (-.10, -.02, h * 1.10), (-.20, -.03, h * 1.02)], [.050, .046, .036, .024, .008], "EldFlesh" if i % 4 else "EldMain", 14)
+                else:
+                    k.ball(.050, (.0, 0, .062), "EldMain", s=(.8, 1.3, 1))
+                    k.ball(dice.uniform(.02, .034), (.022, dice.uniform(-.03, .03), .075), "EldGlow")
 
 
 @part_of("base")
 def plinth(k, rad=.74, h=.24):
-    """The base every piece stands on, with the coloured side ring."""
-    with k.whole():
-        k.lathe([(rad * .97, 0), (rad, h * .08), (rad, h * .40), (rad * .96, h * .48)], "Team", seg=14)
-        k.lathe([(rad * .95, h * .44), (rad * .985, h * .50), (rad * .985, h * .62), (rad * .94, h * .68)], "Ring", seg=14)
-        k.lathe([(rad * .92, h * .62), (rad * .92, h * .78), (rad * .86, h * .92), (rad * .60, h * 1.05)], "Team", seg=14)
-    if THEME != "normal":
-        trim(k, h, rad=rad)
+    """The base every piece stands on, with the coloured side ring. Returns the height of the
+    ground."""
+    foot, ground = GROUND[THEME]
+    with k.kind("base", join=True):
+        k.lathe([(rad * .965, 0), (rad, h * .05), (rad, h * .13), (rad * .972, h * .18), (rad * .972, h * .40), (rad * .985, h * .46), (rad * .955, h * .50), (rad * .5, h * .5)], foot, seg=64)
+        k.lathe([(rad * .5, h * .46), (rad * .925, h * .47), (rad * .958, h * .54), (rad * .952, h * .60), (rad * .915, h * .64), (rad * .5, h * .66)], "Ring", seg=64)
+        k.lathe([(rad * .5, h * .60), (rad * .905, h * .62), (rad * .935, h * .70), (rad * .925, h * .84), (rad * .880, h * .93), (rad * .835, h * .95), (rad * .80, h * .90), (rad * .5, h * .9)], "Team", seg=64)
+        k.lathe([(rad * .5, h * .80), (rad * .81, h * .80), (rad * .81, h * .955), (rad * .74, h * .99), (rad * .4, h * 1.0)], ground, seg=64)
+        if THEME != "normal":
+            trim(k, h, rad=rad)
     return h
 
 
@@ -522,12 +637,15 @@ def slab(k, hx, hy, z0, z1, mat, inset=0.0, cut=.34):
 def big_plinth(k, wide, long, h=.24):
     """plinth() for a piece that covers wide x long squares of 2 m."""
     x, y = wide - .24, long - .24
-    with k.whole():
-        slab(k, x, y, 0, h * .46, "Team", .03)
-        slab(k, x - .02, y - .02, h * .42, h * .64, "Ring", .01)
-        slab(k, x - .07, y - .07, h * .6, h * .92, "Team", .06)
-        slab(k, x - .16, y - .16, h * .86, h * 1.05, "Team", .10)
-    trim(k, h, wide=wide, long=long)
+    foot, ground = GROUND[THEME]
+    with k.kind("base", join=True):
+        slab(k, x, y, 0, h * .14, foot)
+        slab(k, x - .022, y - .022, h * .08, h * .46, foot)
+        slab(k, x - .035, y - .035, h * .40, h * .62, "Ring", .012)
+        slab(k, x - .045, y - .045, h * .58, h * .80, "Team")
+        slab(k, x - .045, y - .045, h * .76, h * .94, "Team", .06)
+        slab(k, x - .125, y - .125, h * .90, h, ground, .018)
+        trim(k, h, wide=wide, long=long)
     return h
 
 
@@ -540,60 +658,3 @@ def corners(fn, x, y, signs=((1, 1), (-1, 1), (1, -1), (-1, -1))):
     """Runs fn(x, y, sx, sy) for the corners of a big plinth."""
     for sx, sy in signs:
         fn(sx * x, sy * y, sx, sy)
-
-
-def reset():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-
-
-def export(ob, path):
-    import os
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    bpy.ops.object.select_all(action="DESELECT")
-    ob.select_set(True)
-    bpy.context.view_layer.objects.active = ob
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_animations=False, export_yup=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False)
-
-
-def sheet(obs, path, cols=6, cell=2.6, px=230, top=3.6, bg=(.045, .05, .065), angle=20, az=-28):
-    """Contact sheet: lays objects out on a grid and renders them with Eevee."""
-    show_shade()
-    sc = bpy.context.scene
-    rows = math.ceil(len(obs) / cols)
-    v = top + .5
-    for i, o in enumerate(obs):
-        o.location = (0, 0, 0)
-        o.rotation_euler = (0, 0, math.radians(az))
-        piv = Vector(((i % cols - (cols - 1) / 2) * cell, 0, (rows - 1 - i // cols) * v))
-        o.location = piv
-    cam = bpy.data.cameras.new("c")
-    cam.type = "ORTHO"
-    w, hgt = cols * cell, rows * v
-    cam.ortho_scale = max(w, hgt)
-    co = bpy.data.objects.new("c", cam)
-    sc.collection.objects.link(co)
-    mid = Vector((0, 0, (rows - 1) * v / 2 + top / 2 - .2))
-    d = Vector((0, -math.cos(math.radians(angle)), math.sin(math.radians(angle))))
-    co.location = mid + d * 60
-    co.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
-    cam.clip_end = 200
-    sc.camera = co
-    for e, rx, rz in ((3.2, 50, -35), (1.0, 65, 120), (1.4, 75, 200)):
-        l = bpy.data.lights.new("l", "SUN")
-        l.energy = e
-        lo = bpy.data.objects.new("l", l)
-        lo.rotation_euler = (math.radians(rx), 0, math.radians(rz))
-        sc.collection.objects.link(lo)
-    world = bpy.data.worlds.new("w")
-    sc.world = world
-    if not world.node_tree:
-        world.use_nodes = True
-    n = next(n for n in world.node_tree.nodes if n.type == "BACKGROUND")
-    n.inputs[0].default_value = (*[c * 6 for c in bg], 1)
-    sc.render.engine = "BLENDER_EEVEE"
-    sc.eevee.taa_render_samples = 8
-    sc.view_settings.view_transform = "Standard"
-    sc.render.resolution_x = int(cols * px)
-    sc.render.resolution_y = int(cols * px * hgt / w)
-    sc.render.filepath = path
-    bpy.ops.render.render(write_still=True)

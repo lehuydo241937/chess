@@ -2,16 +2,11 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+#include "surface.gdshaderinc"
 #include "part.gdshaderinc"
 
-uniform vec4 albedo : source_color = vec4(1.0);
-uniform float metallic = 0.0;
-uniform float roughness = 0.6;
-uniform vec4 emission : source_color = vec4(0.0, 0.0, 0.0, 1.0);
-uniform float emission_power = 0.0;
 uniform vec4 glow : source_color = vec4(1.0);
 uniform int way = 0;
-uniform bool core = false; // the inside of a shard
 uniform float wake = 0.0; // 0 to 1 before it begins
 uniform float progress = 0.0;
 uniform float height = 2.0;
@@ -20,11 +15,13 @@ uniform float thin = 1.0;
 uniform vec3 targets[10]; // the plates of the robot that the panels turn into
 
 varying float heat;
+varying flat int core; // the inside of a shard
 varying vec3 spot;
 
 void vertex() {
-	vec3 centre = vec3(UV, UV2.x);
-	float luck = UV2.y;
+	vec3 centre = CENTRE;
+	float luck = LUCK;
+	core = KIND == 15 ? 1 : 0;
 	float dir = luck * 6.2832;
 	vec3 p = VERTEX;
 	spot = p;
@@ -49,7 +46,7 @@ void vertex() {
 			float left = 1.0 - smoothstep(0.30, 0.70, t);
 			p = centre + fly + tumble * (p - centre) * left;
 			p.y = max(p.y, 0.03);
-			NORMAL = tumble * NORMAL;
+			TURN(tumble)
 			heat = left;
 		}
 	} else if (way == 6) {
@@ -92,9 +89,9 @@ void vertex() {
 		vec3 turned = hinge + slide + fold * (p - hinge);
 		if (progress > start) {
 			p = place + roll * (turned - reached) * (1.0 - smoothstep(0.25, 1.0, travel));
-			NORMAL = roll * fold * lock * NORMAL;
+			TURN(roll * fold * lock)
 		} else {
-			NORMAL = lock * NORMAL;
+			TURN(lock)
 		}
 		// Light in the seams while it is closed; bare metal once the panels move.
 		heat = open * (1.0 - 0.85 * ramp(start, start + 0.10, progress));
@@ -104,9 +101,11 @@ void vertex() {
 
 void fragment() {
 	float rim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.5);
-	vec3 color = albedo.rgb * COLOR.rgb;
+	Surface s = surface(UV);
+	vec3 color = s.color;
 	vec3 light = vec3(0.0);
-	ROUGHNESS = roughness;
+	ROUGHNESS = s.rough;
+	METALLIC = s.metal;
 	if (way == 0) {
 		if (spot.y < line) discard;
 		float hot = wake * 0.30 + smoothstep(0.75, 0.0, spot.y - line) * smoothstep(0.0, 0.10, progress) * 0.9;
@@ -115,14 +114,14 @@ void fragment() {
 		float v = veins(spot, 0.01 + 0.06 * wake * smoothstep(height * 1.2 * wake + 0.3, 0.0, spot.y) + 0.03 * smoothstep(0.0, 0.3, progress)) * (1.0 - 0.8 * heat);
 		color = mix(color, vec3(0.20, 0.06, 0.22), 0.85 * smoothstep(-0.10, 0.30, progress) * smoothstep(0.35, 0.65, noise(spot * 3.0) * 0.6 + 0.6 * smoothstep(0.0, 0.35, progress)));
 		light = glow.rgb * v * (0.7 + 0.5 * sin(progress * 50.0)) * max(wake, 0.0) * 1.7;
-		ROUGHNESS = mix(roughness, 0.15, wake);
-		if (core) { color = vec3(0.42, 0.10, 0.20); light = glow.rgb * 0.35 * (1.0 - heat); ROUGHNESS = 0.1; }
+		ROUGHNESS = mix(s.rough, 0.15, wake);
+		if (core == 1) { color = vec3(0.42, 0.10, 0.20) * (0.5 + s.color.g); light = glow.rgb * 0.35 * (1.0 - heat); ROUGHNESS = 0.1; }
 	} else if (way == 2) {
 		float rise = (wake * 0.55 + smoothstep(-0.05, 0.22, progress) * 0.75) * height;
 		float edge = rise + 0.35 * (noise(vec3(spot.x * 5.0, 2.0, spot.z * 5.0)) - 0.5) - spot.y;
 		float wet = smoothstep(0.0, 0.08, edge);
 		color = mix(color, vec3(0.012, 0.018, 0.014), wet);
-		ROUGHNESS = mix(roughness, 0.05, wet);
+		ROUGHNESS = mix(s.rough, 0.05, wet);
 		light = glow.rgb * (smoothstep(0.10, 0.0, abs(edge)) * 1.4 * step(0.01, wake) + wet * rim * 0.5 + wet * veins(spot * 0.8, 0.045) * 0.8);
 	} else if (way == 3 || way == 4) {
 		// Fire winds up around it.
@@ -140,12 +139,14 @@ void fragment() {
 		float grown = smoothstep(height * 1.3 * max(wake, 0.0), height * 1.3 * max(wake, 0.0) - 0.4, spot.y);
 		color = mix(color, glow.rgb * 0.35, 0.6 * grown * smoothstep(-0.1, 0.2, progress));
 		light = glow.rgb * seam * grown * 1.8 + glow.rgb * smoothstep(0.0, 0.3, progress) * 0.35;
-		if (core) { color = vec3(0.10, 0.03, 0.02); light = vec3(1.0, 0.55, 0.15) * 2.0; }
+		if (core == 1) { color = vec3(0.10, 0.03, 0.02); light = vec3(1.0, 0.55, 0.15) * 2.0; }
 	} else {
-		if (core) { color = vec3(0.16, 0.12, 0.09); METALLIC = 0.8; ROUGHNESS = 0.35; light = glow.rgb * heat; }
+		if (core == 1) { color = vec3(0.16, 0.12, 0.09); METALLIC = 0.8; ROUGHNESS = 0.35; light = glow.rgb * heat; }
 		light += glow.rgb * rim * heat * 0.10;
 	}
 	ALBEDO = color;
-	if (!(core && way == 6)) METALLIC = metallic;
-	EMISSION = emission.rgb * emission_power + light;
+	AO = core == 1 ? 1.0 : s.shade;
+	AO_LIGHT_AFFECT = 0.55;
+	NORMAL_MAP = s.bump;
+	EMISSION = (core == 1 ? vec3(0.0) : s.light) + light;
 }

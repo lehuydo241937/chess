@@ -17,7 +17,8 @@ computer. Made with Godot 4.6.
 | Match on screen | `scenes/world.tscn`, `scripts/match_monitor.gd`, `scripts/piece.gd`, `scripts/view/` |
 | Transformation scenes | `scripts/view/entrance.gd` (who does what when), `scripts/view/stage_props.gd` (dragon, tentacles), `scr/shader/transform.gdshader` (new model), `scr/shader/old_piece.gdshader` (old piece) |
 | Menus and HUD | `scripts/menu.gd`, `scripts/ui.gd`, `scripts/ui/` |
-| Models (made by script) | `tools/blender/*.py`, output in `scr/model/` |
+| Models, their pictures and animations (made by script) | `tools/blender/*.py`, output in `scr/model/` |
+| How they look and move in the game | `scripts/view/models.gd`, `scr/shader/piece.gdshader`, `scr/shader/surface.gdshaderinc` |
 | Sounds and music (made by script) | `tools/audio/make_audio.py`, output in `scr/audio/` |
 
 Changing a number in the JSON files is enough to rebalance the game. The texts on cards
@@ -38,17 +39,40 @@ godot --headless --path . -s tools/sim/match.gd -- 0 1 60 1
 
 The last one plays computer against computer for 60 seconds and prints one line per match.
 
+After a change to `scripts/view/models.gd` run `test_models` without `--headless` as well:
+the graphics card takes part in loading models, and only then would a freeze show.
+
 ## Rebuilding a model
 
 ```
-blender --background --factory-startup --python tools/blender/build.py -- iron
-blender --background --factory-startup --python tools/blender/portraits.py -- iron
+blender --background --factory-startup --python tools/blender/build.py -- iron --only pawn_tanker
+python tools/import_settings.py
+godot --headless --path . --import
+godot --path . -s tools/portraits.gd -- iron_pawn_tanker
 ```
 
-Sets: `normal`, `iron`, `eldritch`, `dragon`, `aether`, `special`, `shards`, `props`, `tiles`,
-`items` (`items` are card pictures only, so use just the second command for them; `shards`
-and `props` have none). After a change to a `normal` piece rebuild `shards` as well: they are
-the same pieces, cut up for the transformation scenes.
+Sets: `normal` (also writes its broken pieces for the transformation scenes), `iron`,
+`eldritch`, `dragon`, `aether`, `special`, `props`, `tiles`. Without `--only` the whole set is
+built. A model takes up to five minutes, so start several with `--part 0/4`, `--part
+1/4` and so on.
+
+What happens to a model on the way:
+
+1. The set's script puts shapes together (`kit.py`).
+2. Shapes of one part are melted into one skin with soft edges, seams, welds and rivets
+   (`sculpt.py`): a sculpt much too fine for a game.
+3. It is painted like a real thing: grain, scratches, worn edges, dust in the corners
+   (`paint.py`), and all of that is baked into three pictures for a much lighter mesh: colour,
+   normals, and shadow in the crevices with roughness and metal (`_albedo`, `_normal`, `_orm`).
+4. It gets bones and three animations, `idle`, `attack` and `skill` (`rig.py`).
+
+`--moves` only gives finished models new animations, two seconds each. `--quick` builds a
+rough version to look at. The pictures of the units in the menus are taken by
+`tools/portraits.gd` in the game itself; those of the other cards come from `items.py`:
+
+```
+blender --background --factory-startup --python tools/blender/portraits.py -- --only mend
+```
 
 The scenes move a model part by part, so every part has to know what it is (`KINDS` in
 `kit.py`): build armour inside `with k.kind("torso")`, a weapon inside `k.kind("weapon")` and

@@ -1,4 +1,11 @@
-// Shared by the shaders of the transformation scenes.
+// Shared by the shaders of the transformation scenes. The Blender scripts store with every
+// vertex the centre of the part it belongs to, a random number per part, the joint the part
+// turns around and what it is (in the order of ModelParts.KINDS; 15 is the inside of a shard).
+#define CENTRE vec3(UV2, CUSTOM0.x)
+#define LUCK CUSTOM0.y
+#define JOINT vec3(CUSTOM0.zw, CUSTOM1.x)
+#define KIND int(CUSTOM1.y + 0.5)
+#define TURN(m) NORMAL = (m) * NORMAL; TANGENT = (m) * TANGENT; BINORMAL = (m) * BINORMAL;
 
 mat3 turn(vec3 axis, float a) {
 	vec3 n = normalize(axis);

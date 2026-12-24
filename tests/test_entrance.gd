@@ -43,17 +43,16 @@ func leftovers(w: MatchMonitor) -> String:
 				bad.append("%s is still faded" % p.info.title())
 			if m.extra_cull_margin != 0.0:
 				bad.append("%s keeps its cull margin" % p.info.title())
-			for i in m.mesh.get_surface_count():
-				if m.get_active_material(i) is ShaderMaterial:
-					bad.append("%s keeps the scene's material" % p.info.title())
-					break
+			var look := m.get_active_material(0) as ShaderMaterial
+			if m.material_override == null and (look == null or look.shader != Models.LOOK):
+				bad.append("%s keeps the scene's material" % p.info.title())
 	if w.entrance.is_playing():
 		bad.append("still playing")
 	if w.camera.focus != 0.0:
 		bad.append("camera is still close")
-	if not is_equal_approx((w.get_node("Surroundings/Sun") as Light3D).light_energy, 1.2):
+	if not is_equal_approx((w.get_node("Surroundings/Sun") as Light3D).light_energy, 1.45):
 		bad.append("sun is dimmed")
-	if not is_equal_approx((w.get_node("Surroundings/WorldEnvironment") as WorldEnvironment).environment.ambient_light_energy, 0.55):
+	if not is_equal_approx((w.get_node("Surroundings/WorldEnvironment") as WorldEnvironment).environment.ambient_light_energy, 0.7):
 		bad.append("sky light is dimmed")
 	if w.ui.title_card.visible or w.ui.overlay.modulate.a != 1.0:
 		bad.append("titles are still up")
@@ -70,6 +69,22 @@ func test_a_hero_gets_the_full_scene_once_per_match() -> void:
 	Session.instant = false
 	await rite(w, "rite_fighter", "b2")
 	eq(_shown[-1], "Stim Trooper full", "a new match starts over")
+	end(w)
+
+func test_loading_a_match_ends_the_scene_of_the_last_one() -> void:
+	var w := live([IRON, DRG], pawns(IRON), 1.0)
+	rite(w, "rite_fighter", "b2")
+	for i in 60:
+		if w.entrance.is_playing():
+			break
+		await tree().process_frame
+	yes(w.entrance.is_playing(), "a scene is on")
+	w.load_state(pawns(IRON))
+	no(w.entrance.is_playing(), "it stops")
+	for i in 3:
+		await tree().process_frame
+	eq(leftovers(w), "", "nothing is left of it")
+	no(w.busy, "the new match can be played")
 	end(w)
 
 func test_the_same_role_on_another_piece_is_another_hero() -> void:
@@ -234,7 +249,7 @@ func test_leaving_the_match_during_the_scene_is_safe() -> void:
 		await tree().process_frame
 	yes(w.entrance.is_playing(), "scene is running")
 	end(w)
-	yes(is_equal_approx(env.ambient_light_energy, 0.55), "light restored: %.2f" % env.ambient_light_energy)
+	yes(is_equal_approx(env.ambient_light_energy, 0.7), "light restored: %.2f" % env.ambient_light_energy)
 
 func test_two_kinds_of_hero_never_share_a_scene_name() -> void:
 	var keys := {}

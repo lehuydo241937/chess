@@ -7,9 +7,7 @@ const DIR := "res://scr/model/character/"
 const TEAM := [Color("e6dcc6"), Color("53525c")]
 const RING := [Color("38b6ff"), Color("ff5a26")]
 
-static var _materials := {}
-## Mesh -> TriangleMesh, for picking with the mouse.
-static var _shapes := {}
+static var _glows := {}
 
 var info: UnitState
 var height := 2.0
@@ -23,6 +21,7 @@ var _body := Node3D.new()
 var _spin: Array[Node3D] = []
 var _bright := true
 var _time := randf() * 6.0
+var _breath := randf()  ## where in its idle move this piece begins; everyone has their own
 
 func _init() -> void:
 	add_child(_body)
@@ -74,23 +73,57 @@ func pose(shift: Vector3, turn := Vector3.ZERO, size := Vector3.ONE) -> void:
 func stop_posing() -> void:
 	posing = false
 	_body.transform = Transform3D.IDENTITY
+	if not players().any(func(a: AnimationPlayer): return a.is_playing()):
+		Models.breathe(_body)
+
+## What moves the models this piece consists of.
+func players() -> Array:
+	return Models.players(_body).filter(func(a: AnimationPlayer): return not _is_leaving(a))
+
+## Plays the move "attack" or "skill" once.
+func act(what: String) -> void:
+	for a: AnimationPlayer in players():
+		a.play(what, 0.10, Session.speed)
+		if not a.animation_finished.is_connected(_rest):
+			a.animation_finished.connect(_rest.bind(a))
+
+func _rest(_what: String, a: AnimationPlayer) -> void:
+	if not _is_leaving(a):
+		a.play("idle", 0.25)
+
+## Plays a move and waits until the weapon lands or the spell is cast.
+func strike(what := "attack") -> void:
+	if Session.instant:
+		return
+	act(what)
+	var t := _tween()
+	t.tween_interval(Models.STRIKE if what == "attack" else Models.CAST)
+	await t.finished
+
+## Models that are being replaced stay in the tree until the end of the frame.
+func _is_leaving(n: Node) -> bool:
+	while n != null and n != _body:
+		if n.is_queued_for_deletion():
+			return true
+		n = n.get_parent()
+	return false
 
 ## Every visible part of the model.
 func meshes() -> Array:
-	return _body.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.mesh != null and not m.is_queued_for_deletion())
+	return _body.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.mesh != null and not _is_leaving(m))
 
 ## Where a ray touches the model itself, or null if it passes by.
 func touched_by(from: Vector3, way: Vector3) -> Variant:
 	var best: Variant = null
-	for mesh: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
-		if mesh.is_queued_for_deletion() or not mesh.mesh is ArrayMesh:
+	for mesh: MeshInstance3D in meshes():
+		if not mesh.mesh is ArrayMesh:
 			continue
 		var back := mesh.global_transform.affine_inverse()
 		if mesh.get_aabb().grow(0.05).intersects_ray(back * from, (back.basis * way).normalized()) == null:
 			continue
-		if not _shapes.has(mesh.mesh):
-			_shapes[mesh.mesh] = mesh.mesh.generate_triangle_mesh()
-		var hit: Dictionary = _shapes[mesh.mesh].intersect_ray(back * from, (back.basis * way).normalized())
+		if not mesh.mesh.has_meta("shape"):
+			mesh.mesh.set_meta("shape", mesh.mesh.generate_triangle_mesh())
+		var hit: Dictionary = mesh.mesh.get_meta("shape").intersect_ray(back * from, (back.basis * way).normalized())
 		if hit.is_empty():
 			continue
 		var at: Vector3 = mesh.global_transform * hit.position
@@ -148,6 +181,8 @@ func _build(wings: bool) -> void:
 		_:
 			_add("special/%s.glb" % info.form)
 	_paint()
+	if not posing:
+		Models.breathe(_body, _breath)
 
 ## Adds a model made for `squares` squares; one that had no room to grow is drawn small.
 func _add_big(file: String, squares: int) -> Node3D:
@@ -158,7 +193,7 @@ func _add_big(file: String, squares: int) -> Node3D:
 	return m
 
 func _add(file: String, at := Vector3.ZERO) -> Node3D:
-	var m: Node3D = load(DIR + file).instantiate()
+	var m := Models.make(DIR + file)
 	m.position = at
 	m.rotation.y = 0.0 if info.side == 0 else PI
 	_body.add_child(m)
@@ -182,41 +217,21 @@ func _add_halo() -> void:
 	_spin.append(ring)
 
 func _paint() -> void:
-	for mesh: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
-		if mesh.is_queued_for_deletion() or mesh.mesh == null:
-			continue
-		for i in mesh.mesh.get_surface_count():
-			var mat := mesh.mesh.surface_get_material(i)
-			if mat == null:
-				continue
-			if mat.resource_name.begins_with("Team"):
-				mesh.set_surface_override_material(i, _team(info.side))
-			elif mat.resource_name.begins_with("Ring"):
-				mesh.set_surface_override_material(i, _glow(RING[info.side], 1.7 if _bright else 0.12))
-
-static func _team(side: int) -> Material:
-	var key := "team%d" % side
-	if not _materials.has(key):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = TEAM[side]
-		m.vertex_color_use_as_albedo = true  # shadows baked by the Blender scripts
-		m.roughness = 0.5
-		m.metallic = 0.0 if side == 0 else 0.25
-		m.rim_enabled = true
-		m.rim = 0.25 if side == 0 else 0.7
-		_materials[key] = m
-	return _materials[key]
+	for mesh: MeshInstance3D in meshes():
+		mesh.set_instance_shader_parameter("side_color", TEAM[info.side])
+		mesh.set_instance_shader_parameter("ring_color", RING[info.side])
+		mesh.set_instance_shader_parameter("ring_power", 2.2 if _bright else 0.15)
 
 static func _glow(color: Color, power: float) -> Material:
 	var key := "glow%s%s" % [color.to_html(), power]
-	if not _materials.has(key):
+	if not _glows.has(key):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = color.darkened(0.3)
 		m.emission_enabled = true
 		m.emission = color
 		m.emission_energy_multiplier = power
-		_materials[key] = m
-	return _materials[key]
+		_glows[key] = m
+	return _glows[key]
 
 # --- Animations. All of them can be awaited and are skipped in instant mode. ---
 
@@ -254,17 +269,19 @@ func warp_to(c: Vector2i) -> void:
 		t.tween_property(self, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		await t.finished
 
-## Jumps at the target; the match scene plays the hit when this returns.
-func lunge(at: Vector3) -> void:
+## Swings and jumps at the target; the match scene plays the hit when this returns.
+func lunge(at: Vector3, what := "attack") -> void:
 	if Session.instant:
 		return
+	act(what)
 	var home := position
 	var way := at - (global_position + middle())
 	way.y = 0
 	var reach := maxf(way.length() - (1.1 if info.offsets.size() == 1 else 2.2), 0.35)
+	var rush := minf(0.10 + reach * 0.018, 0.24)
 	var t := _tween()
-	t.tween_property(self, "position", home - way.normalized() * 0.25, 0.09)
-	t.tween_property(self, "position", home + way.normalized() * reach + Vector3(0, 0.35, 0), 0.10 + reach * 0.018).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	t.tween_property(self, "position", home - way.normalized() * 0.25, (Models.STRIKE if what == "attack" else Models.CAST) - rush).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	t.tween_property(self, "position", home + way.normalized() * reach + Vector3(0, 0.35, 0), rush).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	await t.finished
 
 func return_to(c: Vector2i) -> void:

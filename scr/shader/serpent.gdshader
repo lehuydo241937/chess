@@ -2,13 +2,9 @@
 // the head, over it and down into its chest. The model's z is the distance along the body.
 shader_type spatial;
 
+#include "surface.gdshaderinc"
 #include "part.gdshaderinc"
 
-uniform vec4 albedo : source_color = vec4(1.0);
-uniform float metallic = 0.0;
-uniform float roughness = 0.6;
-uniform vec4 emission : source_color = vec4(0.0, 0.0, 0.0, 1.0);
-uniform float emission_power = 0.0;
 uniform vec4 glow : source_color = vec4(1.0);
 uniform float at = -20.0; // how far the neck has come; 0 is where the coil begins
 uniform float radius = 1.15;
@@ -42,13 +38,17 @@ void vertex() {
 	float size = girth * (1.0 - smoothstep(0.45, 1.0, u));
 	gone = smoothstep(0.3, 0.9, u);
 	VERTEX = here + (side * VERTEX.x + up * VERTEX.y) * size;
-	NORMAL = side * NORMAL.x + up * NORMAL.y + ahead * NORMAL.z;
+	TURN(mat3(side, up, ahead))
 }
 
 void fragment() {
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
-	ALBEDO = albedo.rgb * COLOR.rgb;
-	METALLIC = metallic;
-	ROUGHNESS = roughness;
-	EMISSION = emission.rgb * emission_power + albedo.rgb * 0.18 + glow.rgb * (rim * 0.8 + gone * 2.5);
+	Surface s = surface(UV);
+	ALBEDO = s.color;
+	METALLIC = s.metal;
+	ROUGHNESS = s.rough;
+	AO = s.shade;
+	AO_LIGHT_AFFECT = 0.55;
+	NORMAL_MAP = s.bump;
+	EMISSION = s.light + s.color * 0.18 + glow.rgb * (rim * 0.8 + gone * 2.5);
 }

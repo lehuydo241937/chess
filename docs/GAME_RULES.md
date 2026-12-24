@@ -90,6 +90,10 @@ The Egg, the Dragon-Eyed and the MegaMech have a scene too. After that the same 
 A click or any key skips a scene, and *Settings > Transformation scenes* turns them off. It
 changes nothing in the rules.
 
+**[mine]** Every unit also moves of its own: it breathes and looks around while it stands,
+strikes or shoots when it attacks, and has a gesture for its ability. Damage is shown at the
+moment the weapon lands. This changes nothing in the rules either.
+
 ## Factions
 - **Iron Sovereignty**: Scholars Research (tiers 1-3 at 3, 7 and 12 points: +1 HP,
   +1 ability power, +1 damage for every hero) or Synthesize cards.

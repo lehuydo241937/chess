@@ -25,6 +25,9 @@ const CALLED := ["Rook Archer", "Rook Tanker", "Queen Tanker"]
 ## Dragon heroes that are dragons, or half of one.
 const DRAGONS := ["Rook Tanker", "Rook Fighter"]
 
+## What the panels of a chess piece can become in a robot.
+const PLATES := ["torso", "shoulder", "arm", "legs", "gear", "mount", "cloth", "body"]
+
 ## When each kind of part arrives: its beginning and length as a share of the transformation.
 const TIMES := {
 	"armoury": {"base": Vector2(0.00, 0.22), "body": Vector2(0.04, 0.34), "wheel": Vector2(0.08, 0.40), "mount": Vector2(0.06, 0.52), "legs": Vector2(0.08, 0.40),
@@ -85,7 +88,7 @@ var _ghost_way := Vector3.ZERO  ## from its square to the middle of the stage
 var _surfaces: Array[ShaderMaterial] = []
 var _shell: Array[ShaderMaterial] = []
 var _rings: Array = []  ## of an evolved unit: not a part of its model
-var _dressed: Array = []  ## [mesh, surface, material it had]
+var _dressed: Array = []  ## meshes that wear a shader of the scene
 var _cues: Array = []  ## [time, call, runs even when skipped]
 var _crowd: Array = []  ## pieces standing in front of the stage
 var _daylight := {}
@@ -157,6 +160,7 @@ func old_piece() -> ChessPiece:
 
 ## A new match: everything is new again.
 func forget() -> void:
+	skip()
 	_seen.clear()
 
 func is_playing() -> bool:
@@ -230,6 +234,7 @@ func _plan(sound: String, color: Color) -> void:
 	if _full:
 		_cue(0.0, func(): Sound.play("turn", 0.7))
 		_plan_way(at)
+		_cue(_built, func(): _piece.act("skill"))
 		_cue(_hit, _finish)
 		_cue(_hit - 0.06, func(): Sound.play(sound))
 	else:
@@ -366,7 +371,7 @@ func _parts() -> Array:
 			var order: float = 0.6 * up + 0.4 * part.luck
 			if _way == "become":
 				order = clampf(((part.at - Vector3(0, _piece.height * 0.36, 0)) / Vector3(_reach, _piece.height * 0.6, _reach)).length() * 0.62, 0.0, 1.0)
-			all.append({"kind": part.kind, "order": order, "at": mesh.global_transform * part.at, "team": part.team, "points": part.points})
+			all.append({"kind": part.kind, "order": order, "at": mesh.global_transform * part.at, "points": part.points})
 	return all
 
 ## The class of the hero shows itself.
@@ -450,13 +455,10 @@ func _keep_old() -> void:
 			mesh.visible = false
 			continue
 		mesh.extra_cull_margin = 8.0
-		for m in StageProps.dress(mesh, OLD, _glow):
-			m.set_shader_parameter("way", WAYS.find(_way))
-			m.set_shader_parameter("height", _ghost.height)
-			_shell.append(m)
-		for i in mesh.mesh.get_surface_count():
-			if mesh.mesh.surface_get_material(i).resource_name.begins_with("Core"):
-				(mesh.get_surface_override_material(i) as ShaderMaterial).set_shader_parameter("core", true)
+		var m := StageProps.dress(mesh, OLD, _glow)
+		m.set_shader_parameter("way", WAYS.find(_way))
+		m.set_shader_parameter("height", _ghost.height)
+		_shell.append(m)
 
 ## The model of the unit is replaced by the new one, with nothing of it to be seen yet.
 func _switch() -> void:
@@ -472,14 +474,13 @@ func _switch() -> void:
 			_rings.append(mesh)
 			continue
 		mesh.extra_cull_margin = 16.0
-		for i in mesh.mesh.get_surface_count():
-			_dressed.append([mesh, i, mesh.get_surface_override_material(i)])
-		for m in StageProps.dress(mesh, PARTS, _glow):
-			m.set_shader_parameter("way", WAYS.find(_way))
-			m.set_shader_parameter("times", times)
-			m.set_shader_parameter("height", _piece.height)
-			m.set_shader_parameter("reach", _reach)
-			_surfaces.append(m)
+		_dressed.append(mesh)
+		var m := StageProps.dress(mesh, PARTS, _glow)
+		m.set_shader_parameter("way", WAYS.find(_way))
+		m.set_shader_parameter("times", times)
+		m.set_shader_parameter("height", _piece.height)
+		m.set_shader_parameter("reach", _reach)
+		_surfaces.append(m)
 	if _ghost != null and _way == "unfold":
 		_choose_targets()
 
@@ -488,7 +489,7 @@ func _choose_targets() -> void:
 	var back := Basis(Vector3.UP, -_turned if _ghost.info.side == 0 else PI - _turned)
 	var plates := PackedVector3Array()
 	for part in _parts():
-		if part.team and not part.kind in ["base", "weapon"]:
+		if part.kind in PLATES:
 			plates.append(back * (part.at - _mid))
 	# Six petals of the crown, two doors, two halves of the foot; each takes the nearest plate.
 	var spots := PackedVector3Array()
@@ -672,10 +673,10 @@ func _set_lamps(t: float, near: float) -> void:
 func _clear_stage() -> void:
 	_tween = null
 	_cues.clear()
-	for d in _dressed:
-		if is_instance_valid(d[0]):
-			d[0].set_surface_override_material(d[1], d[2])
-			d[0].extra_cull_margin = 0.0
+	for mesh in _dressed:
+		if is_instance_valid(mesh):
+			mesh.set_surface_override_material(0, null)
+			mesh.extra_cull_margin = 0.0
 	_dressed.clear()
 	_surfaces.clear()
 	_shell.clear()

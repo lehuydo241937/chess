@@ -63,7 +63,7 @@ func set_tile(c: Vector2i, t: Dictionary) -> Square:
 func _add_island(block: Vector2i) -> void:
 	if _islands.has(block):
 		return
-	var rock: Node3D = load(DIR + "island_full.glb").instantiate()
+	var rock := Models.make(DIR + "island_full.glb")
 	rock.position = Vector3(8 - 16 * block.x, 0.05, 8 + 16 * block.y)
 	rock.rotation.y = PI / 2 * posmod(block.x + block.y * 2, 4)
 	add_child(rock)
@@ -76,10 +76,11 @@ func add_landmarks(faction: String, cells: Array) -> void:
 	for c in [Vector2i(low.x - 2, low.y + 1), Vector2i(high.x + 2, high.y - 1), Vector2i(low.x - 2, high.y - 1), Vector2i(high.x + 2, low.y + 1)]:
 		if squares.has(c) or _landmarks.any(func(l): return l[0] == c):
 			continue
-		var n: Node3D = load(DIR + LANDMARKS[faction] + ".glb").instantiate()
+		var n := Models.make(DIR + LANDMARKS[faction] + ".glb")
 		n.position = world(c) + Vector3(0, -0.6, 0)
 		n.rotation.y = 0.0 if c.y < 4 else PI
 		add_child(n)
+		Models.breathe(n, randf())
 		_landmarks.append([c, n])
 
 # --- Marks ---------------------------------------------------------------
@@ -118,7 +119,7 @@ func set_scrap(c: Vector2i, n: int) -> void:
 	var pile := Node3D.new()
 	pile.position = world(c)
 	for i in mini(n, 4):
-		var m: Node3D = load("res://scr/model/character/special/scrap.glb").instantiate()
+		var m := Models.make("res://scr/model/character/special/scrap.glb")
 		m.position = Vector3(0.32 * (i % 2) * (1 if n > 1 else 0), 0.16 * i, 0.3 * (i / 2))
 		m.rotation.y = i * 1.9 + c.x
 		m.scale = Vector3.ONE * 0.8

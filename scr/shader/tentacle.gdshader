@@ -1,13 +1,9 @@
 // Bends the straight tentacle. It leans towards its local +z.
 shader_type spatial;
 
+#include "surface.gdshaderinc"
 #include "part.gdshaderinc"
 
-uniform vec4 albedo : source_color = vec4(1.0);
-uniform float metallic = 0.0;
-uniform float roughness = 0.6;
-uniform vec4 emission : source_color = vec4(0.0, 0.0, 0.0, 1.0);
-uniform float emission_power = 0.0;
 uniform vec4 glow : source_color = vec4(1.0);
 instance uniform float rise = 0.0; // 0 under the ground, 1 all the way out
 instance uniform float curl = 0.0; // total bend in radians
@@ -25,13 +21,17 @@ void vertex() {
 	mat3 lean = turn(vec3(1.0, 0.0, 0.0), a);
 	VERTEX = mid + lean * vec3(VERTEX.x, 0.0, VERTEX.z);
 	VERTEX.y -= (1.0 - rise) * (TALL + 0.1);
-	NORMAL = lean * NORMAL;
+	TURN(lean)
 }
 
 void fragment() {
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.4);
-	ALBEDO = albedo.rgb * COLOR.rgb;
-	METALLIC = metallic;
-	ROUGHNESS = 0.18;
-	EMISSION = emission.rgb * emission_power * 0.35 + glow.rgb * rim * 0.45;
+	Surface s = surface(UV);
+	ALBEDO = s.color;
+	METALLIC = s.metal;
+	ROUGHNESS = s.rough * 0.6;
+	AO = s.shade;
+	AO_LIGHT_AFFECT = 0.55;
+	NORMAL_MAP = s.bump;
+	EMISSION = s.light * 0.35 + glow.rgb * rim * 0.45;
 }

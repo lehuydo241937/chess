@@ -48,6 +48,8 @@ func _ready() -> void:
 	add_child(entrance)
 	var match_seed: int = Session.match_seed if Session.match_seed != 0 else randi()
 	load_state(GameState.new_match(Session.factions, Session.styles, match_seed))
+	if not Session.instant:
+		Models.prepare(Session.factions)
 	Sound.play("turn")
 	_next_step()
 
@@ -57,9 +59,9 @@ func _exit_tree() -> void:
 
 ## Shows a match from scratch.
 func load_state(s: GameState) -> void:
+	entrance.forget()
 	state = s
 	busy = false
-	entrance.forget()
 	for id in pieces:
 		pieces[id].queue_free()
 	pieces.clear()
@@ -543,6 +545,7 @@ func _show_attack(p: ChessPiece, e: Dictionary) -> void:
 	ui.say("%s attacks %s." % [_name_of(e.id), " and ".join(names) if names.size() < 3 else "%d enemies" % names.size()], p.info.side)
 	board.mark("last", p.info.offsets.map(func(o): return p.info.pos + o) + [Board.cell_at(at)])
 	if e.ranged:
+		await p.strike()
 		Sound.play("shoot")
 		p.recoil(at - p.chest())
 		await effects.shoot(p.chest(), at, ATTACK_COLOR.get(p.info.faction, Color.WHITE), 0.35, 0.2)
@@ -592,11 +595,13 @@ func _show_skill(p: ChessPiece, e: Dictionary) -> void:
 	ui.overlay.float_text(p.head(), GameData.skills[e.skill].name, color.lightened(0.3), 28)
 	match e.skill:
 		"railgun":
+			await p.strike("skill")
 			Sound.play("beam")
 			p.recoil(at - p.chest())
 			effects.beam(p.chest(), at + (at - p.chest()).normalized() * 1.5, color)
 			await _wait(0.2)
 		"flame_line", "fire_breath":
+			await p.strike("skill")
 			Sound.play("roar" if e.skill == "fire_breath" else "beam", 1.2)
 			var way := (at - p.chest()).normalized()
 			var reach := 2.0 * float(GameData.skills[e.skill].range)
@@ -606,23 +611,27 @@ func _show_skill(p: ChessPiece, e: Dictionary) -> void:
 				await _wait(0.05)
 		"missiles":
 			_volley = {"id": e.id, "color": color}
-			await _wait(0.15)
+			await p.strike("skill")
 		"spore_burst", "triage", "blessing":
+			await p.strike("skill")
 			Sound.play({"spore_burst": "infect", "triage": "heal", "blessing": "buff"}[e.skill])
 			await effects.shoot(p.head(), at, color, 1.2)
 			effects.ring(at - Vector3(0, 0.8, 0), color, 3.0 if e.skill == "spore_burst" else 1.4)
 		"devour", "dragon_fist":
 			Sound.play("roar", 1.5 if e.skill == "devour" else 1.1)
 			_lunged = e.id
-			await p.lunge(at)
+			await p.lunge(at, "skill")
 		"rocket_dash":
+			p.act("skill")
 			effects.burst(p.foot(), color, 20, 3.0)
 			await _wait(0.1)
 		"magnet":
+			await p.strike("skill")
 			Sound.play("beam", 0.7)
 			effects.beam(p.chest(), at, color, 0.18)
 			await _wait(0.2)
 		"claw_sweep", "roar":
+			await p.strike("skill")
 			Sound.play("roar")
 			effects.ring(p.foot() + Vector3(0, 0.4, 0), color, 3.2)
 			camera.shake(0.3)
@@ -630,6 +639,7 @@ func _show_skill(p: ChessPiece, e: Dictionary) -> void:
 		"assemble", "reconnect":
 			Sound.play("mech")
 		_:
+			await p.strike("skill")
 			Sound.play("buff")
 			effects.burst(p.foot(), color, 16, 2.4, 2.4)
 			effects.ring(p.foot() + Vector3(0, 0.2, 0), color)
@@ -663,6 +673,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		end_turn()
 
 func _process(_delta: float) -> void:
+	Models.poll()
 	var c := Vector2i(999, 999)
 	if get_viewport().gui_get_hovered_control() == null and not ui.is_blocking():
 		c = cell_under(get_viewport().get_mouse_position())

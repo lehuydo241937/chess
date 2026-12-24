@@ -1,15 +1,9 @@
-// Turns the parts of a model into something that is put on, grows, or unfolds. The Blender
-// scripts store the centre of the part a vertex belongs to in UV and UV2.x, a random number
-// per part in UV2.y, the joint it turns around in CUSTOM0.xyz and what it is in CUSTOM0.w.
+// Turns the parts of a model into something that is put on, grows, or unfolds.
 shader_type spatial;
 
+#include "surface.gdshaderinc"
 #include "part.gdshaderinc"
 
-uniform vec4 albedo : source_color = vec4(1.0);
-uniform float metallic = 0.0;
-uniform float roughness = 0.6;
-uniform vec4 emission : source_color = vec4(0.0, 0.0, 0.0, 1.0);
-uniform float emission_power = 0.0;
 uniform vec4 glow : source_color = vec4(1.0);
 uniform int way = 0; // Entrance.WAYS: armoury, infest, ritual, warrior, rider, become, unfold
 uniform vec2 times[15]; // begin and length per kind of part, as a share of the progress
@@ -38,12 +32,17 @@ const int SAC = 14;
 
 varying float heat;
 varying vec3 spot;
+// Where two parts are sculpted from one skin, the triangles between them would be drawn out
+// long while the parts are apart: they are left out until both have arrived.
+varying float apart;
+varying vec3 owner;
+varying flat vec3 one_owner;
 
 void vertex() {
-	vec3 centre = vec3(UV, UV2.x);
-	vec3 joint = CUSTOM0.xyz;
-	int kind = int(CUSTOM0.w + 0.5);
-	float luck = UV2.y;
+	vec3 centre = CENTRE;
+	vec3 joint = JOINT;
+	int kind = min(KIND, SAC);
+	float luck = LUCK;
 	float dir = luck * 6.2832;
 	float up = clamp(centre.y / height, 0.0, 1.0);
 	// Parts of one kind follow each other from the ground up, a little out of step.
@@ -200,36 +199,44 @@ void vertex() {
 		heat = k < 1.0 ? 0.45 : (1.0 - after) * 0.8;
 	}
 	if (progress >= 1.4) heat = 0.0;
+	owner = way == 1 || way == 2 || way == 5 || kind == MOUNT ? vec3(0.0) : centre;
+	one_owner = owner;
+	apart = 1.0 - k;
 	spot = p;
 	VERTEX = pivot + shift + spin * ((p - pivot) * size);
 	if (way == 5 && kind != BASE) { // and all of it keeps growing until the last scale is out
 		VERTEX = vec3(0.0, 0.2, 0.0) + (VERTEX - vec3(0.0, 0.2, 0.0)) * mix(0.45, 1.0, smoothstep(0.12, 0.98, progress));
 	}
-	NORMAL = spin * NORMAL;
+	TURN(spin)
 }
 
 void fragment() {
+	if (apart > 0.0 && distance(owner, one_owner) > 0.002) discard;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	vec3 color = albedo.rgb * COLOR.rgb;
+	Surface s = surface(UV);
+	vec3 color = s.color;
 	vec3 light = glow.rgb * (heat * heat * (0.30 + 1.5 * rim) + flash * (0.10 + 1.3 * rim));
-	ROUGHNESS = roughness;
+	ROUGHNESS = s.rough;
 	if (way == 0) {
 		// Fresh from the forge: orange with a white edge.
 		light = mix(glow.rgb, vec3(1.0, 0.86, 0.55), 0.35 * heat) * (heat * heat * (0.55 + 1.2 * rim)) + glow.rgb * flash * (0.08 + 1.2 * rim);
 	} else if (way == 1) {
 		// Wet and still pulsing.
 		light = glow.rgb * (heat * (0.10 + 0.9 * rim) + heat * heat * veins(spot, 0.10) * 0.9 + flash * (0.06 + 1.0 * rim));
-		ROUGHNESS = mix(roughness, 0.08, heat);
+		ROUGHNESS = mix(s.rough, 0.08, heat);
 	} else if (way == 2) {
 		// Black slime runs off, from the top down.
 		float dry = smoothstep(0.55, 1.15, progress) * (height + 1.2) - 0.6;
 		float wet = smoothstep(-0.25, 0.25, (height - dry) - spot.y + 0.22 * (noise(vec3(spot.xz * 9.0, 1.0)) - 0.5) * 3.0);
 		if (progress >= 1.3) wet = 0.0;
 		color = mix(color, vec3(0.012, 0.018, 0.014), wet);
-		ROUGHNESS = mix(roughness, 0.05, wet);
+		ROUGHNESS = mix(s.rough, 0.05, wet);
 		light = glow.rgb * (wet * rim * 0.55 + wet * veins(spot * 0.8, 0.045) * 0.8 + flash * (0.06 + 1.0 * rim));
 	}
 	ALBEDO = color;
-	METALLIC = metallic;
-	EMISSION = emission.rgb * emission_power + light;
+	METALLIC = s.metal;
+	AO = s.shade;
+	AO_LIGHT_AFFECT = 0.55;
+	NORMAL_MAP = s.bump;
+	EMISSION = s.light + light;
 }

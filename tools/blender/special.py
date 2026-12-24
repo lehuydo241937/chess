@@ -3,327 +3,635 @@ import kit
 import aether
 import dragon
 import eldritch
+from aether import also, hump
 from hero import *
 
-AM, AA, AG = "AetherMain", "AetherAccent", "AetherGlow"
+AM, AA, AG, AS, ST, DK = "AetherMain", "AetherAccent", "AetherGlow", "AetherDeep", "Steel", "Dark"
 DM, DA, DG = "DragonMain", "DragonAccent", "DragonGlow"
-
-
-def themed(theme):
-    """The faction scripts share one plinth theme: choose it per model."""
-    def wrap(fn):
-        def run(k):
-            kit.THEME = theme
-            fn(k)
-        return run
-    return wrap
+EM, EA, EG, ES, EF, B = "EldMain", "EldAccent", "EldGlow", "EldDeep", "EldFlesh", "Bone"
 
 
 def token(k, r, h):
     """Low disc under spawns, so they never pass for a chess piece."""
-    k.lathe([(r * .94, 0), (r, h * .3), (r * .97, h)], "Team", seg=20)
-    k.ring(r * .95, .06, (0, 0, h * .62), "Ring", seg=20, h=.05)
+    with k.kind("base", join=True):
+        k.lathe([(r * .92, 0), (r * .98, h * .12), (r, h * .30), (r * .97, h * .42), (r * .5, h * .42)], ES, seg=64)
+        k.torus(r * .965, h * .13, (0, 0, h * .52), "Ring", seg=64)
+        k.lathe([(r * .5, h * .4), (r * .95, h * .58), (r * .97, h * .74), (r * .90, h * .92), (r * .82, h), (r * .5, h)], "Team", seg=64)
+    dice = random.Random(round(r * 100))
+    with k.kind("base", join=True):
+        for i in range(9):  # living ground runs over the edge
+            a = math.tau * i / 9 + dice.uniform(-.2, .2)
+            c, s = math.cos(a), math.sin(a)
+            far = dice.uniform(.80, 1.02)
+            k.tube([(c * r * .3, s * r * .3, h), (c * r * .62, s * r * .62, h * 1.10), (c * r * .92 * far, s * r * .92 * far, h * .96), (c * r * 1.0 * far, s * r * 1.0 * far, h * .45)], [.050, .042, .032, .010], EF if i % 3 else EM, 12)
+        k.lathe([(r * .1, h * 1.12), (r * .45, h * 1.08), (r * .74, h * .98), (r * .5, h * .8)], ES, seg=40)
     return h
 
 
 def helling(k):
+    """A brood hound: four legs, a horned skull and a barbed tail."""
     z = token(k, .50, .11)
-    for sx in (1, -1):
-        for y, back in ((-.18, 0), (.22, 1)):
-            k.tube([(sx * .12, y, z + .34), (sx * .38, y - .02 + back * .06, z + .46), (sx * .38, y - .12 + back * .22, z + .02)], [.085, .06, .02], "EldMain", 8)
-            eldritch.claw(k, (sx * .38, y - .12 + back * .22, z + .03), 92, .55)
-    k.tube([(0, .34, z + .40), (0, .10, z + .44), (0, -.14, z + .52)], [.16, .27, .20], "EldMain", 12)
-    for i in range(3):
+    k.voxel, k.budget = .0062, 18000
+    k.acts.update(body="beast", attack="pounce", skill="howl", scale=.42)
+    k.bone("barrel", (0, .12, z + .44))
+    with k.on("barrel"):
+        with k.kind("body", join=True):
+            k.tube([(0, .34, z + .42), (0, .16, z + .47), (0, -.02, z + .47), (0, -.18, z + .55)], [.095, .135, .125, .165], EM, 26)
+            for sx in (1, -1):
+                k.ball(.105, (sx * .09, -.16, z + .50), EM, s=(.8, 1.05, 1.25))
+                k.ball(.100, (sx * .08, .25, z + .44), EM, s=(.8, 1.15, 1.15))
+                k.tube([(sx * .13, .22, z + .42), (sx * .115, .04, z + .40), (sx * .15, -.14, z + .42)], [.012, .019, .010], EF, 10)
+        for i in range(4):  # ribs through the hide
+            y, g = -.22 + i * .092, .160 - .010 * i
+            for sx in (1, -1):
+                eldritch.rib(k, [(sx * .025, y - .02, z + .47 - g * .95), (sx * g * .74, y - .01, z + .48 - g * .72), (sx * (g + .018), y + .01, z + .50), (sx * g * .6, y + .04, z + .49 + g * .86)], .021, tip=.4)
+        for i in range(6):  # thorns down the back, in the colour of the side
+            t = i / 5
+            eldritch.spike(k, (0, -.17 + .48 * t, z + .69 - .16 * t), (0, .7, 1), .19 * (1 - .45 * t), .030, "Team" if i % 2 == 0 else B, (0, .03, 0))
+        eldritch.sac(k, (.085, .10, z + .565), .052, EF, "barrel")
+        eldritch.sac(k, (-.080, .20, z + .545), .046, EF, "barrel")
+    k.chain("neck", [(0, -.18, z + .56), (0, -.27, z + .63)], "barrel")
+    with k.on("neck"), k.kind("body", join=True):
+        k.tube([(0, -.16, z + .55), (0, -.26, z + .63), (0, -.31, z + .70)], [.120, .090, .075], EM, 22)
         for sx in (1, -1):
-            eldritch.rib(k, [(sx * .02, -.08 + i * .13, z + .70), (sx * .24, -.08 + i * .13, z + .58), (sx * .26, -.06 + i * .13, z + .36)], .035)
-    with k.at((0, -.24, z + .52), rx=8, s=1.05):
-        eldritch.skull(k, 1, .06)
-    for sx in (1, -1):
-        k.tube([(sx * .11, -.18, z + .84), (sx * .22, -.10, z + .98), (sx * .20, -.18, z + 1.14)], [.05, .04, .004], "Bone", 7)
-    k.tube([(0, .34, z + .40), (0, .56, z + .48), (.06, .60, z + .72), (0, .50, z + .86)], [.09, .06, .035, .004], "EldAccent", 8)
-    for i in range(4):
-        k.cyl(.035, 0, .16, (0, .26 - i * .12, z + .60 + i * .03), "Bone", (-36, 0, 0), 5)
+            k.tube([(sx * .09, -.17, z + .56), (sx * .06, -.28, z + .66)], [.022, .016], EF, 10)
+    k.bone("mhead", (0, -.29, z + .70), "neck.1")
+    with k.at((0, -.30, z + .74), rx=14):
+        k.bone("mjaw", (0, .01, .0), "mhead")
+        eldritch.horse_skull(k, .74, B, "mhead")
+        with k.on("mhead"):
+            for sx in (1, -1):
+                eldritch.spike(k, (sx * .055, -.34, .02), (sx * .5, -.8, .7), .11, .016)
+    for i, (sx, end) in enumerate(((1, -1), (-1, -1), (1, 1), (-1, 1))):
+        y = -.17 if end < 0 else .25
+        eldritch.quad_leg(k, i, (sx * .11, y, z + .47), (sx * .27, y + end * .06 - sx * end * .04, z), .225, .068, pole=-end, size=.50)
+    eldritch.grow(k, "tail", [(0, .34, z + .43), (0, .48, z + .50), (.05, .52, z + .70), (.02, .42, z + .88), (0, .30, z + .93)], [.062, .050, .036, .026, .018], EA, "barrel", B, None, much=9)
 
 
 def husk(k):
+    """What is left of a rook's garrison: a hunched brute under a shell of bone."""
     z = token(k, .66, .13)
-    for sx in (1, -1):
-        k.tube([(sx * .22, .10, z + .50), (sx * .44, .0, z + .34), (sx * .38, -.02, z + .04)], [.19, .16, .13], "EldMain", 10)
-        k.box((.24, .32, .10), (sx * .38, -.08, z + .05), "Bone", bevel=.04)
-        k.tube([(sx * .36, 0, z + .92), (sx * .66, -.12, z + .70), (sx * .56, -.46, z + .40)], [.17, .15, .13], "EldMain", 10)
-        k.box((.32, .30, .28), (sx * .54, -.50, z + .36), "Bone", (0, 0, sx * -8), .09)
-        for t in (-1, 0, 1):
-            k.cyl(.035, 0, .16, (sx * .54 + t * .09, -.62, z + .32), "Bone", (100, 0, 0), 5)
-        k.ball(.17, (sx * .40, .0, z + .98), "Bone", 1, (1.1, 1.1, .85))
-    k.tube([(0, .12, z + .44), (0, .08, z + .72), (0, -.02, z + 1.00)], [.34, .47, .32], "EldMain", 14)
-    for i in range(4):  # carapace
-        eldritch.shell(k, math.pi / 2, .40 - i * .09, z + .34 + i * .19, .42 - i * .05, .42, -18 - i * 10, "Bone")
-    for i in range(3):
+    k.voxel, k.budget = .0072, 22000
+    k.acts.update(attack="claws", skill="slam", scale=1.0)
+    b = Body(k, z, 1.22, .84, lean=34, step=.10, spread=.26, crouch=.15)
+    w, h = b.w, b.h
+    eldritch.crouched(k, b)
+    with k.on("hips"), k.kind("body", join=True):
+        k.ball(.175 * w, b.hip, EM, s=(1.15, .95, .9))
+    with k.on("chest"), k.kind("body", b.waist, True):
+        k.tube([b.hip, b.waist, b.chest - b.up * .04, b.chest + b.up * .08, b.neck], [.165 * w, .175 * w, .250 * w, .265 * w, .150 * w], EM, 28)
         for sx in (1, -1):
-            eldritch.rib(k, [(sx * .04, -.40, z + .54 + i * .14), (sx * .26, -.36, z + .58 + i * .14), (sx * .42, -.10, z + .64 + i * .14)], .045)
-    k.ball(.10, (0, -.40, z + .66), "EldGlow", 1)
-    with k.at((0, -.24, z + .96), rx=10, s=1.15):
-        eldritch.skull(k, 1, .03)
+            k.ball(.155 * w, b.sh[0 if sx > 0 else 1] + Vector((sx * -.02, .03, .03)), EM, s=(1, .95, 1.1))
+            k.tube([b.chest + Vector((sx * .16 * w, -.10 * w, .05)), b.neck + Vector((sx * .07, -.04, .0))], [.050 * w, .036 * w], EF, 12)
+    eldritch.cage(k, b, 4)
+    with k.on("chest"):  # shingles of bone over the hump
+        n = b.chest.lerp(b.neck, .8)
+        for i in range(5):
+            s = i / 4
+            c = b.hip.lerp(n, .10 + .96 * s) + Vector((0, .02, 0))
+            r = (.225 + .085 * math.sin(math.pi * (.2 + .7 * s))) * w
+            rows = []
+            for q in range(6):
+                t = q / 5
+                row = []
+                for j in range(11):
+                    u = j / 5 - 1
+                    a = u * math.radians(84)
+                    f = r * (1 + .17 * t - .05 * abs(u) ** 3)
+                    p = Vector((math.sin(a) * f, math.cos(a) * f * .92, .10 * h - .27 * h * t * (1 - .35 * u * u)))
+                    p.rotate(Euler((-math.radians(b.lean) * .55, 0, 0)))
+                    row.append(c + p)
+                rows.append(row)
+            eldritch.carapace(k, rows, B if i % 2 else ES, "Team" if i % 2 else B, .034 * w)
+        for i in range(4):
+            p = b.hip.lerp(n, .22 + .26 * i) + Vector((0, (.265 + .06 * math.sin(i * .9)) * w, .05))
+            eldritch.spike(k, p, (0, 1, .8), .20 + .05 * (i % 2), .042, "Team" if i % 2 else B, (0, .02, .04))
+        for sx in (1, -1):
+            for q in range(3):
+                eldritch.spike(k, b.sh[0 if sx > 0 else 1] + Vector((sx * (.05 + .05 * q), .06 - .09 * q, .13 - .05 * q)), (sx * (.5 + .4 * q), .3, 1), .20 - .03 * q, .036)
+    for i, sx in SIDES:
+        eldritch.arm(k, b, i, b.hand(i, .20, -.30, -.42), (sx * .9, .5, -.1), None, EM, 1.36)
+    with k.on("head"), k.kind("body"):
+        k.tube([b.neck, b.neck + Vector((0, -.09, .02)), b.neck + Vector((0, -.15, .05))], [.13 * w, .105 * w, .085 * w], EM, 18)
+    with k.at((0, b.neck.y - .20, b.neck.z + .0), rx=10, s=1.16):
+        eldritch.skull(k, 1)
+    eldritch.hide(k, (0, b.hip.y - .19 * w, b.hip.z + .02), .30, .30, -10, "hips")
 
 
-@themed("dragon")
-@part_of("torso")
-def egg(k):
-    z = plinth(k, .78)
-    for i in range(18):  # nest
-        a = math.tau * i / 18
-        k.tube([(math.cos(a) * .58, math.sin(a) * .58, z + .06 + (i % 3) * .06), (math.cos(a + .5) * .66, math.sin(a + .5) * .66, z + .16 + (i % 2) * .08), (math.cos(a + 1.0) * .56, math.sin(a + 1.0) * .56, z + .10 + (i % 4) * .05)], [.05, .06, .03], DA if i % 5 == 0 else "Wood", 7)
-    k.lathe([(.20, z), (.46, z + .24), (.55, z + .62), (.49, z + 1.02), (.32, z + 1.36), (.08, z + 1.54)], "DragonDeep", seg=20)
-    prof = [(.45, .26), (.535, .46), (.565, .66), (.545, .86), (.475, 1.06), (.365, 1.25), (.22, 1.42)]
-    for row, (rad, zz) in enumerate(prof):  # overlapping scales
-        n = (10, 11, 11, 11, 10, 8, 6)[row]
-        size = math.tau * rad / n * 1.16
-        lean = (22, 8, 0, -8, -20, -32, -46)[row]
+def nest(k, z, rad, n=30):
+    """Branches woven into a ring."""
+    dice = random.Random(n)
+    with k.kind("base", join=True):
         for i in range(n):
-            a = math.tau * (i + row * .5) / n
-            mat = DA if (i * 3 + row) % 8 == 0 else "Team" if row % 2 else DM
-            k.plate([(-size * .5, size * .30), (0, size * .62), (size * .5, size * .30), (size * .40, -size * .30), (0, -size * .52), (-size * .40, -size * .30)], .06, mat, (math.cos(a) * rad, math.sin(a) * rad, z + zz), (lean, 0, math.degrees(a) + 90), .015)
-    for a, zz, h in ((-1.75, .74, .56), (-1.30, .92, .40), (-1.05, .62, .30), (.6, .80, .46), (2.4, .84, .40)):  # light through the cracks
-        rad = .585 - .30 * max(0, zz - .70)
-        spots = [(a + q * .13 * (1 if j % 2 else -1), zz + (j / 3 - .5) * h) for j, q in enumerate((0, .6, .8, 0))]
-        k.tube([(math.cos(b) * rad, math.sin(b) * rad, z + y) for b, y in spots], [.012, .030, .030, .010], DG, 5)
-    with k.at((0, 0, z + 1.50)):
-        crest(k, "king", "Team", .72)
+            a = math.tau * i / n + dice.uniform(-.1, .1)
+            up, r = dice.uniform(.02, .24), rad + dice.uniform(-.045, .045)
+            pts = [(math.cos(a + q * .30) * (r + (.05 if q == 1 else 0) + (.10 if q == 3 and i % 4 == 0 else 0)), math.sin(a + q * .30) * (r + (.05 if q == 1 else 0)), z + max(.02, up + dice.uniform(-.05, .05) + (.10 if q == 3 and i % 4 == 0 else 0))) for q in range(4)]
+            k.tube(pts, [.022, .034, .028, .010], "Wood", 10)
 
 
-def wing(k, sx, base, span, mat, bone, s=1.0):
-    """Bat wing spread to the side and back, folded at its shoulder."""
-    with k.kind("wing", base, True):
-        bat_wing(k, sx, base, span, mat, bone, s)
+def scales(k, prof, z, mats, rows=9, step=.158, size=1.0, trim_=True):
+    """Covers a body turned from `prof`, [(radius, height), ...], with overlapping scales."""
+    line = [Vector((r, 0, h)) for r, h in prof]
+    smooth, _ = curve(line, [1] * len(line), 8)
+    top = smooth[-1].z - .01
+
+    def skin(h):
+        """Radius of the body at the height h."""
+        for p, q in zip(smooth, smooth[1:]):
+            if p.z <= h <= q.z:
+                return p.x + (q.x - p.x) * (h - p.z) / max(q.z - p.z, 1e-6)
+        return smooth[0].x if h < smooth[0].z else .01
+    for row in range(rows):
+        h = smooth[0].z + .08 * size + row * step
+        r = skin(h + .06 * size)
+        n = max(5, round(math.tau * r / .30 / size))
+        wide, tall = math.tau * r / n * .56, .285 * size * (1 - .035 * row)
+        for i in range(n):
+            a = math.tau * (i + .5 * (row % 2)) / n
+            lines = []
+            for q in range(7):
+                t = q / 6 * .97
+                half = wide * (1 - t ** 2.6) ** .5
+                zz = h - .06 * size + tall * t
+                out = skin(min(zz, top)) + (.004 + .040 * t) * size
+                lines.append([(math.cos(a + u * half / max(r, .1)) * (out + .016 * size * (1 - u * u)), math.sin(a + u * half / max(r, .1)) * (out + .016 * size * (1 - u * u)), z + zz) for u in (-1, -.6, -.2, .2, .6, 1)])
+            with k.kind("torso", join=True):
+                k.drape(lines, mats[(i + row * 2) % 3 and 1 + row % 2], .030 * size)
+                if trim_ and (i + row) % 2 == 0:
+                    k.tube([Vector(rw[0]) for rw in lines[1:]] + [Vector(rw[-1]) for rw in lines[-2:0:-1]], .0085 * size, DA, 8)
+    return smooth
 
 
-def bat_wing(k, sx, base, span, mat, bone, s):
-    """An arm, four fingers and skin with folds."""
-    b = Vector(base)
-    x0, y0, z0 = b
-    elbow = b + Vector((sx * span * .24, .16 * s, .52 * s))
-    wrist = Vector((sx * span * .48 + x0 * .4, y0 + .22 * s, z0 + .98 * s))
-    tips = [Vector((sx * span * .98, y0 + .55 * s, z0 + 1.04 * s)), Vector((sx * span * 1.04, y0 + .74 * s, z0 + .34 * s)),
-            Vector((sx * span * .78, y0 + .72 * s, z0 - .20 * s)), Vector((sx * span * .42, y0 + .52 * s, z0 - .46 * s))]
-    k.tube([b, elbow, wrist], [.11 * s, .085 * s, .075 * s], bone, 9)
-    k.cyl(.05 * s, 0, .24 * s, wrist, bone, (-20, sx * -10, 0), 6)
-    bows = []
-    for i, t in enumerate(tips):
-        mid = (wrist + t) / 2 + Vector((sx * .05, .05, .10 - .03 * i)) * s
-        bows.append((wrist, mid, t))
-        k.tube([wrist, mid, t], [.055 * s, .042 * s, .008], bone, 7)
-
-    def on(bow, t):
-        a, m, c = bow
-        return a * (1 - t) ** 2 + (m * 2 - (a + c) / 2) * 2 * t * (1 - t) + c * t * t
-
-    bows.append((elbow, (elbow + b) / 2 + Vector((0, .10, -.16)) * s, b + Vector((sx * .06, .16, -.40)) * s))
-    for p, q in zip(bows, bows[1:]):  # skin hangs between the fingers, scalloped at the edge
-        rows = []
-        for i in range(6):
-            t = .05 + .95 * i / 5
-            row = []
-            for j in range(6):
-                u = j / 5
-                sag = math.sin(math.pi * u)
-                tt = t * (1 - .20 * sag)
-                row.append(on(p, tt).lerp(on(q, tt), u) + Vector((0, .07 * s * sag * t, 0)))
-            rows.append(row)
-        k.drape(rows, mat, .018)
+EGG = [(.16, .02), (.36, .13), (.500, .34), (.550, .58), (.540, .80), (.475, 1.04), (.355, 1.27), (.20, 1.44), (.03, 1.53)]
 
 
-@themed("dragon")
+def egg(k):
+    """An egg covered with scales; what is inside shines through and does not keep still."""
+    z = plinth(k, .78)
+    k.voxel, k.budget = .0072, 26000
+    dragon.scenery(k, z, .74, 6)
+    nest(k, z, .56)
+    k.acts["body"] = "rooted"
+    k.acts["attack keys"] = [(.18, {"egg": (-9, 0, 5), "egg@": (0, .03, 0)}, "out"), (.34, {"egg": (13, 0, -3), "egg@": (0, -.05, .03)}, "in"), (.52, {"egg": (-5, 0, 2)}, "out"), (.72, {"egg": (2, 0, 0)})]
+    k.acts["skill keys"] = [(.45, {"egg@": (0, 0, .07)}, "out"), (.95, {"egg@": (0, 0, .06)})]
+    also(k, "skill", lambda t, x: {"egg": (5 * math.sin(t * 38) * hump(t, .1, .45, .9, 1.25), 0, 6 * math.sin(t * 31) * hump(t, .1, .45, .9, 1.25))})
+    also(k, "idle", lambda t, x: {"egg": (3.4 * math.sin(t * 17) * hump(t, .9, 1.1, 1.3, 1.6), 0, 2.6 * math.sin(t * 23) * hump(t, 2.3, 2.45, 2.5, 2.8))})
+    k.bone("egg", (0, 0, z + .08))
+    with k.on("egg"):
+        smooth = scales(k, EGG, z, ("Team", DM, "DragonDeep"))
+        with k.kind("sac", (0, 0, z + .3), True):
+            k.lathe([(p.x * .965, z + p.z) for p in smooth], DG, seg=64)
+        with k.at((0, 0, z + 1.52)):
+            crest(k, "king", "Team", .70, DA)
+    for i in range(5):
+        a = math.tau * i / 5 + .5
+        dragon.flame(k, (math.cos(a) * .60, math.sin(a) * .60, z + .10), .34 + .10 * (i % 2), 3)
+
+
 def dragon_wings(k):
     """Worn by heroes once the Dragon-Eyed has hatched. Origin at the shoulder blades."""
-    for sx in (1, -1):
-        wing(k, sx, (sx * .10, .16, 0), 1.0, DG, DA, .85)
+    k.voxel, k.budget = .0068, 14000
+    k.acts.update(body="rooted", wings=1.6)
+    k.acts["attack keys"] = k.acts["skill keys"] = [(.2, {})]
+    with k.kind("wing", (0, .10, 0), True):  # a clasp between the shoulders
+        k.lathe([(.075, 0), (.082, .02), (.060, .045), (.040, .040)], DA, (0, .115, .0), (-90, 0, 0), 30)
+        k.ball(.044, (0, .150, 0), DG)
+    for i, sx in SIDES:
+        dragon.pinion(k, i, (sx * .06, .12, .0), (sx * .32, .30, .34), (sx * .46, .22, .78),
+                      [(sx * .94, .46, .86), (sx * .98, .60, .30), (sx * .76, .62, -.12), (sx * .44, .50, -.36)], (sx * .08, .22, -.24), "Team", DM, .020, "root", .92)
 
 
-@themed("dragon")
-@part_of("body")
 def elder_dragon(k):
-    """Stands on 2x2 squares."""
+    """Stands on 2x2 squares: the biggest thing on the board."""
     z = big_plinth(k, 2, 2)
-    spine = [(1.30, .40, z + .16), (1.42, 1.02, z + .15), (.92, 1.46, z + .22), (.24, 1.36, z + .52), (0, .92, z + .98), (0, .30, z + 1.20), (0, -.32, z + 1.30), (0, -.74, z + 1.70), (0, -.62, z + 2.22), (0, -.80, z + 2.58)]
-    girth = [.02, .12, .20, .33, .54, .62, .56, .40, .30, .26]
-    k.tube(spine, girth, DM, 16)
-    k.cyl(.16, 0, .40, (1.30, .46, z + .16), DA, (96, 0, 0), 4)
-    pts, rad = curve([Vector(p) for p in spine], girth, 3)
-    for i in range(4, len(pts) - 1):  # crest of spines and overlapping scales along the back
-        d = (pts[i + 1] - pts[i - 1]).normalized()
-        back = Vector((0, -d.z, d.y)) if abs(d.x) < .8 else Vector((0, 0, 1))
-        if back.z < 0 and back.y < 0:
-            back = -back
-        p = pts[i] + back * rad[i] * .92
-        q = Vector((0, 0, 1)).rotation_difference((back - d * .5).normalized()).to_euler()
-        k.lathe([(.10, -.06), (.075, .10), (.004, .20 + rad[i] * .42)], DA, p, tuple(math.degrees(v) for v in q), 6)
-    for i, (y, zz, r, tilt) in enumerate(((-.42, .74, .74, 60), (-.72, .94, .70, 40), (-.95, 1.22, .62, 22), (-1.08, 1.54, .52, 6), (-1.02, 1.88, .44, -10), (-.94, 2.18, .38, -8))):
-        k.box((r, .12, .34), (0, y + .05, z + zz), "Team", (tilt, 0, 0), .05)  # belly plates in the side's colour
-    for sx in (1, -1):
-        for front, y in ((True, -.42), (False, .74)):
-            hip = Vector((sx * .44, y, z + (1.14 if front else .96)))
-            foot = Vector((sx * (.96 if front else 1.02), y - (.42 if front else .10), z))
-            j = ik(hip, foot + Vector((0, .10, .26)), .60, (sx * .6, 1 if front else -1, .2))
-            k.ball(.36 if not front else .30, hip, DM, 2, (.9, 1.15, 1.05))
-            k.tube([hip, j], [.30, .19], DM, 12)
-            k.tube([j, foot + Vector((0, .10, .26))], [.19, .13], DM, 12)
-            k.tube([foot + Vector((0, .10, .26)), foot + Vector((0, -.06, .10))], [.13, .16], DA, 12)
-            k.lathe([(.08, 0), (.06, .10), (.004, .28)], DA, j, (-70 if front else 60, 0, 0), 6)
-            for t in (-1, 0, 1):
-                k.tube([foot + Vector((t * .10, -.12, .12)), foot + Vector((t * .15, -.32, .12)), foot + Vector((t * .16, -.46, .01))], [.065, .05, .004], "Bone", 7)
-            for r in range(3):  # shoulder scales
-                k.plate([(-.17, .12), (.17, .12), (.13, -.10), (0, -.22), (-.13, -.10)], .06, "Team" if r % 2 else DA, hip + Vector((sx * (.30 + r * .02), .02, .20 - r * .18)), (0, sx * -10, 90), .015)
-        wing(k, sx, (sx * .34, .20, z + 1.66), 1.90, "Team", DA, 1.42)
-    with k.at((0, -.90, z + 2.66), rx=10, s=1.72):
-        dragon.dragon_head(k, 1, DM, True, 34)
-    dragon.flame(k, (0, -1.52, z + 2.34), .9)
-    with k.at((0, -.86, z + 3.02)):
-        crest(k, "king", "Team", 1.0)
-    for i in range(9):  # the broken shell it climbed out of
-        a = math.tau * i / 9 + .2
-        w = .24 + .05 * (i % 2)
-        h = .34 + .12 * (i % 3)
-        rows = [[(math.cos(a + q * w * .7) * (1.46 + .10 * t), math.sin(a + q * w * .7) * (1.46 + .10 * t), z + h * t * (1.25 if q in (0, 1) and t == 1 else 1)) for q in (-1, -.4, 0, .4, 1)] for t in (0, .5, 1)]
-        k.drape(rows, "Bone" if i % 3 else DA, .06)
+    k.voxel, k.budget = .0138, 64000
+    dragon.scenery(k, z, 0, 21, 1.70, 1.70)
+    k.acts.update(body="beast", wings=.9, scale=1.0)
+    k.acts["attack keys"] = [  # breathes fire
+        (.20, {"barrel@": (0, .22, .04), "barrel": (-7, 0, 0), "neck": (-34, 0, 0), "mhead": (10, 0, 0), "mjaw": (6, 0, 0), "tail": (14, 0, 0)}, "out"),
+        (.34, {"barrel@": (0, -.20, -.08), "barrel": (5, 0, 0), "neck": (40, 0, -4), "mhead": (-14, 0, 0), "mjaw": (30, 0, 0), "tail": (-10, 0, 0)}, "in"),
+        (.66, {"barrel@": (0, -.20, -.09), "barrel": (5, 0, 0), "neck": (34, 0, 10), "mhead": (-12, 0, 6), "mjaw": (28, 0, 0)})]
+    k.acts["skill keys"] = [  # rears up and roars
+        (.24, {"barrel@": (0, .10, -.16), "barrel": (5, 0, 0), "neck": (26, 0, 0), "mjaw": (0, 0, 0)}),
+        (.45, {"barrel@": (0, .30, .34), "barrel": (-25, 0, 0), "neck": (-24, 0, 0), "mhead": (-10, 0, 0), "mjaw": (34, 0, 0), "tail": (16, 0, 0), "q0c@": (.06, -.10, 1.05), "q1c@": (-.06, .10, .90), "q0c": (50, 0, 0), "q1c": (40, 0, 0)}, "out"),
+        (.86, {"barrel@": (0, .30, .33), "barrel": (-26, 0, 0), "neck": (-28, 0, 8), "mhead": (-12, 0, 0), "mjaw": (32, 0, 0), "q0c@": (.06, .05, .95), "q1c@": (-.06, -.10, 1.05), "q0c": (40, 0, 0), "q1c": (50, 0, 0)}),
+        (1.06, {"barrel@": (0, -.06, -.12), "barrel": (4, 0, 0), "neck": (10, 0, 0), "mjaw": (8, 0, 0), "q0c@": (0, 0, 0), "q1c@": (0, 0, 0), "q0c": (0, 0, 0), "q1c": (0, 0, 0)}, "in")]
+    k.bone("barrel", (0, .34, z + 1.22))
+    back = [(0, 1.28, z + 1.08), (0, .80, z + 1.26), (0, .14, z + 1.26), (0, -.42, z + 1.42), (0, -.72, z + 1.62)]
+    with k.on("barrel"):
+        with k.kind("body", join=True):
+            k.tube(back, [.34, .53, .52, .60, .47], DM, 36)
+            for sx in (1, -1):
+                k.ball(.36, (sx * .30, -.44, z + 1.42), DM, s=(.8, 1.1, 1.25))
+                k.ball(.38, (sx * .28, .90, z + 1.16), DM, s=(.8, 1.15, 1.15))
+        dragon.belly(k, [Vector((0, 1.02 - i * .165, z + 1.26 - .50 + .10 * (i / 9 - .5) ** 2 + .34 * max(0, i - 7) / 3)) for i in range(11)], [.20 + .16 * math.sin(math.pi * (i + 1) / 13) for i in range(11)])
+    neck = [Vector(p) for p in ((0, -.66, z + 1.62), (0, -.98, z + 1.96), (0, -.98, z + 2.36), (0, -.84, z + 2.72))]
+    k.chain("neck", neck[:3], "barrel")
+    line, rad = curve(neck, [.43, .33, .265, .235], 5)
+    with k.on("neck"), k.kind("body", join=True):
+        k.tube(neck, [.43, .33, .265, .235], DM, 34)
+        for i in range(1, len(line) - 1):
+            d = (line[i + 1] - line[i - 1]).normalized()
+            front = Vector((0, -d.z, d.y))
+            k.ball(rad[i] * .80, line[i] + front * rad[i] * .70, "Belly", s=(1, .52, .36), r=(math.degrees(math.atan2(-d.y, d.z)) - 14, 0, 0))
+    k.bone("mhead", neck[3], "neck.2")
+    with k.at((0, -.86, z + 2.76), rx=13, s=1.62):
+        k.bone("mjaw", (0, -.02, -.03), "mhead")
+        dragon.dragon_head(k, 1, DM, "mhead", "mjaw", 20, B, "Team", True)
+        with k.on("mhead"), k.at((0, -.40, -.050), rx=76):  # the fire it keeps in its mouth
+            dragon.flame(k, (0, 0, 0), .40, 4)
+    also(k, "attack", lambda t, x: {"fire0.0*": (3.4 * hump(t, .27, .40, .62, .82),) * 3, "fire0": (6 * math.sin(t * 60) * hump(t, .3, .4, .6, .8), 0, 0)})
+    also(k, "skill", lambda t, x: {"fire0.0*": (1.5 * hump(t, .36, .50, .84, 1.05),) * 3})
+    with k.on("mhead"), k.at((0, -.80, z + 3.07), rx=-6):
+        crest(k, "king", "Team", 1.15, DA)
+    tail = [(0, 1.24, z + 1.06), (.22, 1.66, z + .72), (.84, 1.74, z + .40), (1.42, 1.38, z + .30), (1.62, .78, z + .32), (1.58, .22, z + .50), (1.62, -.12, z + .80)]
+    k.chain("tail", tail[:6], "barrel")
+    k.acts.setdefault("writhe", {})["tail"] = 4
+    with k.on("tail"), k.kind("body", join=True):
+        k.tube(tail, [.35, .27, .205, .155, .115, .080, .045], DM, 28)
+        for i in range(8):
+            a = math.tau * i / 8
+            e = Vector(tail[-1])
+            k.tube([e + Vector((0, 0, -.10)), e + Vector((math.cos(a) * .13, math.sin(a) * .13, .10)), e + Vector((math.cos(a) * .10, math.sin(a) * .10 - .05, .36 + .08 * (i % 2)))], [.050, .064, .004], "Team", 12)
+    for i, (sx, end) in enumerate(((1, -1), (-1, -1), (1, 1), (-1, 1))):
+        hip = (sx * (.44 if end < 0 else .46), -.42 if end < 0 else .86, z + (1.32 if end < 0 else 1.14))
+        foot = (sx * (.84 if end < 0 else .90), (-.80 - sx * .10) if end < 0 else (.94 + sx * .06), z)
+        dragon.dragon_leg(k, i, hip, foot, .56, .235, DM, -end, 1.75, toes=3, fur="Team")
+    with k.on("neck"):
+        dragon.fins(k, [p + Vector((0, .20 + rad[q] * .3, .10)) for q, p in zip((3, 6, 9, 12), (line[3], line[6], line[9], line[12]))], (.40, .36, .32, .28), (DA, "Team"))
+    with k.on("barrel"):
+        dragon.fins(k, [(0, -.28, z + 1.96), (0, .08, z + 1.74), (0, .46, z + 1.74), (0, .84, z + 1.74), (0, 1.14, z + 1.56)], (.44, .42, .44, .42, .38), ("Team", DA))
+    with k.on("tail"):
+        dragon.fins(k, [(.06, 1.46, z + 1.20), (.36, 1.74, z + .90)], (.32, .26), (DA, "Team"))
+        ps, rr = curve([Vector(p) for p in tail], [.35, .27, .205, .155, .115, .080, .045], 3)
+        for q in range(7, 17):
+            dragon.spike_(k, ps[q] + Vector((0, 0, rr[q] * .8)), (0, 0, 1), rr[q] * 1.3, rr[q] * .32, DA if q % 2 else "Team")
+    for i, sx in SIDES:
+        dragon.pinion(k, i, (sx * .34, .02, z + 1.80), (sx * .92, .42, z + 2.42), (sx * 1.30, .22, z + 3.24),
+                      [(sx * 2.22, .72, z + 3.38), (sx * 2.28, 1.06, z + 2.52), (sx * 2.02, 1.18, z + 1.80), (sx * 1.40, 1.14, z + 1.46)], (sx * .40, .84, z + 1.62), "Team", DM, .036, "barrel", 1.75)
+    dice = random.Random(8)
+    with k.kind("base", join=True):  # the shell it climbed out of
+        for i in range(11):
+            a = math.tau * i / 11 + .15
+            if .2 < math.sin(a) and math.cos(a) > -.1:  # room for the tail
+                continue
+            wide, h = .20 + .05 * (i % 2), .26 + .16 * (i * 3 % 4) / 3
+            tilt = dice.uniform(.02, .16)
+            k.drape([[(math.cos(a + q * wide) * (1.52 + tilt * t), math.sin(a + q * wide) * (1.52 + tilt * t), z + h * t * (1 + .38 * math.sin(q * 7 + i))) for q in (-1, -.6, -.2, .2, .6, 1)] for t in (0, .33, .66, 1)], "DragonDeep" if i % 3 else "Team", .050)
 
 
-@themed("dragon")
-@part_of("weapon")
 def dragon_eyed(k):
+    """The champion the dragon looks out of."""
     z = plinth(k, .80)
+    k.budget = 32000
+    dragon.scenery(k, z, .60, 14)
     b = dragon.warrior(k, z, "king", "fighter")
     w = b.w
-    cape(k, b, "Team", trim_mat=DA, low=.03)
-    r, l = b.hand(0, .24, -.30, .24), b.hand(1, .22, -.36, -.04)
-    dragon.arms(k, b, r, l, False, .10)
-    for p, aim in ((r, -14), (l, 6)):
-        dragon.talons(k, p, w, 1.25, 0, aim)
-        dragon.flame(k, p + Vector((0, -.02, .16)), 1.0)
-    with k.kind("gear", join=True), k.at((0, b.neck.y + .40, b.neck.z + .06)):  # the eye behind him
-        k.ring(.64, .07, (0, 0, 0), DA, (90, 0, 0), 26, h=.06)
-        lid = [(math.cos(t) * .58, math.sin(t) * .34 * (1 - .25 * abs(math.cos(t)))) for t in [math.tau * i / 16 for i in range(16)]]
-        k.plate(lid, .04, DG)
-        k.plate([(x * .42, y * .92) for x, y in lid], .06, "Fire")
-        k.plate([(-.06, 0), (-.03, .22), (0, .30), (.03, .22), (.06, 0), (.03, -.22), (0, -.30), (-.03, -.22)], .09, "Dark")
+    cape(k, b, "Team", trim_mat=DA, low=.05, clasp=DA)
+    k.acts.update(attack="claws", skill="hover")
+    r, l = b.hand(0, .26, -.26, .22), b.hand(1, .24, -.32, -.06)
+    for i, p, rx in ((0, r, -10), (1, l, 8)):
+        dragon.arm(k, b, i, p)
+        with k.on("hand%d" % i):
+            dragon.talons(k, p, w, 1.22, rx, (-1, 1)[i] * 6)
+            dragon.flame(k, p + Vector((0, .02, .15)), .62, 4)
+    # the eye behind him: a burning ring, two lids and a slit that watches
+    c = Vector((0, b.neck.y + .42, b.neck.z + .50))
+    k.bone("halo", c, "hips")
+    k.bone("gaze", c, "hips")
+    k.acts.setdefault("spin", []).append(("halo", "y", 1))
+    with k.on("halo"), k.kind("gear", c, True), k.at(c):
+        k.torus(.62, .034, (0, 0, 0), DA, (90, 0, 0), seg=72)
+        k.torus(.62, .014, (0, -.036, 0), "Fire", (90, 0, 0), seg=72)
         for i in range(12):
             a = math.tau * i / 12
-            k.cyl(.055, 0, .24 if i % 3 else .36, (math.cos(a) * .66, 0, math.sin(a) * .66), DA if i % 3 else "Team", (0, 90 - math.degrees(a), 0), 5)
+            far = .30 if i % 3 == 0 else .17
+            p = Vector((math.cos(a), 0, math.sin(a)))
+            q = Vector((-math.sin(a), 0, math.cos(a)))
+            k.tube([p * .63, p * (.64 + far * .4) + q * .03, p * (.64 + far * .75) + q * .02, p * (.64 + far) - q * .02], [.040, .034, .020, .003], "Team" if i % 3 == 0 else DA, 14)
+            k.ball(.026, p * .62 + Vector((0, -.036, 0)), "Jade" if i % 2 else DA)
+    lid = lambda t, up: Vector((math.cos(t) * .56, 0, up * math.sin(t) ** 1.15 * .31))
+    with k.on("gaze"), k.at(c):
+        with k.kind("sac", (0, 0, 0), True):
+            rows = [[lid(math.pi * i / 16, 1).lerp(lid(math.pi * i / 16, -1), v) + Vector((0, -.055 * math.sin(math.pi * v) * math.sin(math.pi * i / 16), 0)) for i in range(1, 16)] for v in (0, .15, .35, .5, .65, .85, 1)]
+            k.drape(rows, "DragonGlow", .024)
+            k.ball(.215, (0, -.045, 0), "Fire", s=(1, .30, 1.12))
+            with k.fine():
+                k.plate([(0, -.235), (.034, -.13), (.050, 0), (.034, .13), (0, .235), (-.034, .13), (-.050, 0), (-.034, -.13)], .040, DK, (0, -.110, 0), bevel=.012)
+        with k.kind("gear", (0, 0, 0), True):
+            for up in (1, -1):
+                k.tube([lid(math.pi * i / 14, up) * 1.03 + Vector((0, -.02, 0)) for i in range(15)], [.012 + .024 * math.sin(math.pi * i / 14) for i in range(15)], DM, 14)
+                for i in range(3, 12, 2):  # lashes of horn
+                    p = lid(math.pi * i / 14, up)
+                    dragon.spike_(k, p * 1.05, (p.x * .8, -.15, p.z * 1.6), .10, .018, B)
+    also(k, "idle", lambda t, x: {"gaze*": (.03 * math.sin(math.tau * x * 2),) * 3, "gaze@": (.03 * math.sin(math.tau * x), 0, 0)})
+    also(k, "attack", lambda t, x: {"gaze*": (.22 * hump(t, .16, .34, .5, .8),) * 3})
+    also(k, "skill", lambda t, x: {"gaze*": (.34 * hump(t, .20, .45, .92, 1.2),) * 3, "halo*": (.16 * hump(t, .20, .45, .92, 1.2),) * 3})
+    dragon.finish(k, b, "king", "fighter")
 
 
 # --- MegaMech. The core stands over the middle of 2x2 squares. Each part stands on its
-# own square, faces outwards (-Y) and reaches back to the core at (0, 1.41).
-@part_of("torso")
+# own square, faces outwards (-Y) and reaches back to the core at (0, 1.41). All five move
+# their hips the same way, so the giant stays in one piece.
+GIANT = {
+    "attack": [(.18, {"hips@": (0, 0, -.07)}, "out"), (.34, {"hips@": (0, 0, .05)}, "in"), (.52, {"hips@": (0, 0, -.03)}), (.74, {"hips@": (0, 0, 0)})],
+    "skill": [(.24, {"hips@": (0, 0, -.12)}, "out"), (.45, {"hips@": (0, 0, .10)}, "out"), (.90, {"hips@": (0, 0, .09)}), (1.08, {"hips@": (0, 0, -.05)}, "in")]}
+
+
+def giant(k, attack=(), skill=()):
+    """What the part does itself, on top of what all of them do."""
+    k.acts["body"] = "rooted"
+    k.acts["attack keys"] = sorted(GIANT["attack"] + list(attack), key=lambda q: q[0])
+    k.acts["skill keys"] = sorted(GIANT["skill"] + list(skill), key=lambda q: q[0])
+
+
+def coupling(k, r, wide=.10):
+    """Where two robots lock into each other: a flange with bolts, looking along z."""
+    k.lathe([(r * .55, -wide), (r * .96, -wide), (r, -wide * .7), (r, wide * .3), (r * .92, wide * .6), (r * .78, wide * .6), (r * .74, wide * .2), (r * .5, wide * .2)], ST, seg=48)
+    k.torus(r * .99, .020, (0, 0, -wide * .2), AM)
+    k.torus(r * .64, .020, (0, 0, wide * .24), AG)
+    for i in range(10):
+        a = math.tau * i / 10
+        k.cyl(.026, .022, .040, (math.cos(a) * r * .86, math.sin(a) * r * .86, wide * .5), ST, seg=6)
+
+
 def mech_core(k):
-    k.lathe([(.50, 1.66), (.84, 1.80), (.88, 1.98), (.70, 2.06)], "Dark", seg=20)
-    k.lathe([(.88, 1.98), (1.10, 2.22), (1.14, 2.46), (1.00, 2.76), (.62, 3.00)], "Team", seg=22)
-    for zz, r in ((2.20, 1.10), (2.62, 1.09)):
-        k.ring(r, .08, (0, 0, zz), AM, seg=22, h=.09)
-    for i in range(12):
-        a = math.tau * (i + .5) / 12
-        k.ball(.045, (math.cos(a) * 1.13, math.sin(a) * 1.13, 2.28), "Gold", 1)
-    k.lathe([(.12, 1.20), (.32, 1.34), (.36, 1.62), (.44, 1.70)], AG, seg=18)
-    k.ring(.42, .06, (0, 0, 1.44), AA, seg=18, h=.07)
-    with k.whole():
-        k.gear(.48, .12, (0, -1.04, 2.42), AA, teeth=14)
-        k.lathe([(.32, .04), (.26, .14), (.01, .20)], AG, (0, -1.04, 2.42), (90, 0, 0), 20)
-    for sx in (1, -1):
-        for i in range(3):
-            k.box((.05, .34, .07), (sx * 1.08, .10, 2.30 + i * .13), "Dark", bevel=.01)
-        k.lathe([(.16, 0), (.12, .50), (.17, .58), (.17, .70)], "AetherDeep", (sx * .40, .70, 2.70), (-12, sx * 5, 0), 14)
-        k.cyl(.125, .125, .03, (sx * .46, .852, 3.38), AG, (-12, sx * 5, 0), 12)
-        k.lathe([(.30, -.10), (.34, 0), (.28, .16), (.04, .24)], AM, (sx * .92, 0, 2.86), (0, sx * 30, 0), 16)
-    k.lathe([(.40, 2.96), (.55, 3.08), (.58, 3.30), (.46, 3.54), (.24, 3.66)], AM, seg=20)
-    k.ring(.57, .05, (0, 0, 3.40), "Team", seg=20, h=.08)
-    aether.optic(k, (0, -.50, 3.24), .20)
-    for sx in (1, -1):
-        aether.optic(k, (sx * .30, -.42, 3.36), .075, sx * 28)
-        k.lathe([(.17, 0), (.18, .08), (.08, .16)], AA, (sx * .52, 0, 3.26), (0, 90 * sx, 0), 14)
-        k.cyl(.020, .014, .62, (sx * .60, .04, 3.30), "Dark", (-10, sx * 10, 0), 6)
-        k.ball(.045, (sx * .70, .14, 3.92), AG, 1)
-    with k.at((0, 0, 3.62)):
-        crest(k, "king", "Team", 1.5)
+    k.voxel, k.budget, k.welds = .0125, 54000, True
+    giant(k, [(.18, {"chest": (-6, 0, 10), "head": (4, 0, -6)}, "out"), (.34, {"chest": (13, 0, -8), "head": (-8, 0, 4)}, "in"), (.56, {"chest": (9, 0, -5)})],
+          [(.24, {"chest": (10, 0, 0), "head": (12, 0, 0)}), (.45, {"chest": (-10, 0, 0), "head": (-14, 0, 0), "plate0": (0, 0, 44), "plate1": (0, 0, -44)}, "out"), (.90, {"chest": (-10, 0, 0), "head": (-14, 0, 0), "plate0": (0, 0, 44), "plate1": (0, 0, -44)})])
+    k.bone("hips", (0, 0, 2.02))
+    k.bone("chest", (0, 0, 2.26), "hips")
+    k.bone("head", (0, -.10, 3.14), "chest")
+    k.bone("reactor", (0, 0, 1.52), "hips")
+    k.bone("heart", (0, -.62, 2.66), "chest")
+    aether.spin(k, "reactor", "z", 1)
+    with k.on("reactor"), k.kind("gear", (0, 0, 1.52), True):  # hangs under the giant
+        k.lathe([(.04, 1.10), (.16, 1.15), (.23, 1.30), (.25, 1.52), (.20, 1.74)], AG, seg=40)
+        for i in range(6):
+            with k.at(rz=60 * i):
+                k.plate([(.20, 1.76), (.44, 1.76), (.42, 1.52), (.31, 1.26), (.20, 1.12), (.17, 1.18), (.25, 1.34), (.27, 1.54)], .050, AM, bevel=.012)
+        for zz, r in ((1.34, .30), (1.62, .385)):
+            k.torus(r, .030, (0, 0, zz), ST, seg=56)
+    with k.on("hips"):
+        with k.kind("body", join=True):
+            k.lathe([(.40, 1.66), (.70, 1.70), (.90, 1.82), (.97, 1.98), (.92, 2.16), (.70, 2.26), (.4, 2.28)], AS, seg=64)
+            k.lathe([(.60, 1.74), (.52, 1.70), (.50, 1.78)], ST, seg=48)
+            for zz, r in ((1.83, .925), (2.15, .945)):
+                k.torus(r, .030, (0, 0, zz), AM, seg=72)
+        for q in range(4):
+            with k.kind("legs", join=True), k.at((0, 0, 2.02), rz=45 + 90 * q):  # one for each partner
+                k.box((.34, .62, .46), (.86, 0, 0), "Team", bevel=.060, taper=(.95, .90))
+                with k.at((1.00, 0, .0), 0, 84, 0):
+                    coupling(k, .29)
+                for s in (1, -1):
+                    aether.piston(k, (.62, s * .40, -.18), (1.00, s * .30, .10), .045)
+            with k.kind("body", join=True), k.at((0, 0, 1.99), rz=90 * q):
+                aether.panel(k, aether.cutout(.26, .30, -.15, .15, .05), .060, AA if q % 2 else "Team", (0, -.955, 0), (0, 0, 0), .74, 4, .014)
+                for x in (-.11, .11):
+                    aether.lens(k, (x, -.99, .0), .050, ring=AM)
+    with k.on("chest"):
+        with k.kind("body", join=True):
+            for i in range(4):  # waist
+                k.lathe([(.40, 0), (.50 - .02 * i, .01), (.50 - .02 * i, .070), (.40, .080)], AM if i % 2 else ST, (0, 0, 2.22 + i * .080), seg=52)
+            for a in (35, 145, 215, 325):
+                c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+                aether.piston(k, (c * .66, s * .56, 2.22), (c * .56, s * .40, 2.64), .052)
+        c = Vector((0, .02, 2.80))
+        with k.kind("torso", join=True), k.at(c):
+            k.box((1.46, .92, .66), (0, .04, 0), AS, bevel=.11, taper=(1.10, 1.02))
+            k.box((.96, .64, .16), (0, .02, .38), ST, bevel=.05)
+            aether.grille(k, (0, -.44, .23), .40, .12, (0, 0, 0), 4, ST)
+            k.gear(.31, .12, (0, -.42, -.14), AM, teeth=16)
+            k.lathe([(.23, 0), (.24, .05), (.20, .09), (.165, .06)], ST, (0, -.47, -.14), (90, 0, 0), 48)
+        with k.kind("gear", join=True), k.at(c):  # engine at the back
+            k.box((.90, .34, .58), (0, .62, .02), ST, bevel=.06)
+            aether.grille(k, (0, .80, .02), .56, .34, (0, 0, 180), 6, AM)
+            for sx in (1, -1):
+                k.tube([(sx * .40, .66, .14), (sx * .46, .70, .46), (sx * .54, .74, .98)], [.090, .094, .096], ST, 28)
+                for q in (.3, .55, .8):
+                    k.torus(.110, .022, (sx * (.40 + .14 * q), .66 + .08 * q, .14 + .84 * q), AM, (-6, sx * 8, 0))
+                with k.cut():
+                    k.cyl(.066, .066, .4, (sx * .525, .73, .80), DK, (-6, sx * 8, 0), 26)
+                k.cyl(.064, .064, .03, (sx * .530, .734, .86), AG, (-6, sx * 8, 0), 24)
+                aether.jet(k, (sx * .26, .86, -.24), 1.35, (152, 0, 0))
+        for i, sx in SIDES:  # bonnet and windscreen of one lorry on each side
+            k.bone("plate%d" % i, c + Vector((sx * .80, -.34, 0)), "chest")
+            with k.on("plate%d" % i), k.kind("torso", join=True), k.at(c):
+                pts = [(sx * x, zz) for x, zz in ((.30, -.28), (.42, -.40), (.70, -.38), (.84, -.16), (.88, .20), (.76, .36), (.24, .36), (.22, .22), (.38, .10), (.42, -.10))]
+                aether.panel(k, pts, .20, "Team", (0, -.46, .02), (-3, 0, sx * 8), 0, 0, .030)
+                aether.panel(k, [(sx * x, zz) for x, zz in ((.32, .13), (.46, .30), (.72, .30), (.78, .14), (.76, .04), (.48, .04))], .07, "Visor", (0, -.555, .0), (-3, 0, sx * 8), 0, 0, .012)
+                aether.lens(k, (sx * .62, -.555, -.22), .062, (90, 0, sx * 8), AM)
+                for q in range(3):
+                    k.box((.26, .05, .028), (sx * .64, -.590, -.09 + q * .038), ST, (0, 0, sx * 8), .008)
+            k.bone("pad%d" % i, c + Vector((sx * .66, .04, .26)), "chest")
+            with k.on("pad%d" % i), k.at(c + Vector((sx * .86, .04, .20)), 0, sx * 10):
+                with k.kind("shoulder", join=True):
+                    k.box((.56, .76, .32), (0, 0, .10), "Team", bevel=.070, taper=(.74, .82))
+                    k.box((.61, .81, .080), (0, 0, -.06), AM, bevel=.022)
+                    k.box((.28, .40, .050), (-sx * .01, 0, .27), AA, bevel=.016)
+                    for y in (-.28, 0, .28):
+                        aether.bolt(k, (sx * .290, y, .04), .028, (0, 78 * sx, 0))
+            aether.tyre(k, c + Vector((sx * 1.10, .04, .02)), .27, .17, "pad%d" % i)
+    with k.on("heart"), k.kind("sac", (0, -.5, 2.66), True):
+        k.lathe([(.17, 0), (.16, .05), (.08, .085), (.01, .095)], AG, (0, -.49, 2.66), (90, 0, 0), 40)
+    also(k, "idle", lambda t, x: {"heart*": (.06 * math.sin(math.tau * x * 2),) * 3})
+    also(k, "attack", lambda t, x: {"heart*": (.55 * hump(t, .20, .34, .44, .70),) * 3})
+    also(k, "skill", lambda t, x: {"heart*": (.75 * hump(t, .25, .45, .92, 1.15),) * 3, "reactor*": (.16 * hump(t, .25, .45, .92, 1.15),) * 3})
+    for i, sx in SIDES:
+        also(k, "skill", lambda t, x, i=i, sx=sx: {"pad%d@" % i: (sx * .05 * hump(t, .2, .42, .92, 1.2), 0, .09 * hump(t, .2, .42, .92, 1.2))})
+    with k.on("head"):
+        with k.kind("head", join=True):
+            k.cyl(.19, .17, .16, (0, -.08, 3.08), DK, seg=32)
+            k.torus(.20, .030, (0, -.08, 3.13), AM)
+        with k.at((0, -.12, 3.17), rx=4, s=1.95):
+            aether.helm(k, "king", "fighter")
 
 
-@part_of("legs")
 def mech_leg(k, trim):
-    """Shared leg: foot, piston, knee and the shoulder that meets the core."""
-    k.lathe([(.58, 0), (.62, .06), (.60, .18), (.50, .22)], "Team", seg=22)
-    k.ring(.585, .06, (0, 0, .13), "Ring", seg=22, h=.05)
-    k.box((.54, .64, .20), (0, -.04, .30), trim, bevel=.07)
-    for t in (-1, 1):
-        k.box((.20, .24, .14), (t * .15, -.40, .28), AM, bevel=.05)
-    ankle, knee, hip, top = Vector((0, .02, .40)), Vector((0, -.22, 1.02)), Vector((0, .22, 1.72)), Vector((0, .74, 2.16))
-    aether.limb(k, [ankle, knee, hip], .19)
-    k.tube([hip, top], [.24, .30], AM, 14)
-    k.ring(.29, .06, (hip + top) / 2, trim, (-50, 0, 0), 16, h=.10)
-    k.box((.40, .14, .44), knee + Vector((0, -.27, .02)), "Team", (-6, 0, 0), .06)
-    k.lathe([(.36, -.08), (.38, 0), (.32, .18), (.06, .30)], "Team", hip + Vector((0, 0, .06)), seg=18)
-    for sx in (1, -1):
-        k.tube([(sx * .24, .10, .42), (sx * .28, .10, .92)], .055, "AetherDeep", 9)
-        k.tube([(sx * .28, .10, .90), (sx * .28, .18, 1.46)], .032, "Steel", 8)
+    """Shared leg: foot, piston, knee and the shoulder that locks into the core."""
+    z = plinth(k, .66)
+    k.voxel, k.budget, k.welds = .0088, 34000, True
+    aether.deck(k, z, .66)
+    hips, hip, ankle = Vector((0, .74, 2.02)), Vector((0, .22, 1.70)), Vector((0, .04, z + .27))
+    knee = ik(hip, ankle, (hip - ankle).length * .54, (0, -1, 0))
+    k.bone("hips", hips)
+    k.bone("chest", (0, .34, 1.86), "hips")
+    k.bone("leg0", hip, "hips")
+    k.bone("shin0", knee, "leg0")
+    k.bone("foot0", ankle, "shin0")
+    with k.on("foot0"), k.kind("legs", ankle, True), k.at((0, 0, z)):
+        aether.servo(k, (0, .04, .27), .125, .20, AS, AM)
+        k.box((.50, .74, .11), (0, -.06, .065), AS, bevel=.030)
+        k.box((.46, .44, .19), (0, .02, .16), "Team", bevel=.050, taper=(.76, .66))
+        for q in (-1, 0, 1):
+            k.plate([(-.22, 0), (.12, 0), (.12, .14), (-.05, .14), (-.22, .06)], .135, AM if q else trim, (q * .155, -.28, .060), (0, 0, 90), .022)
+        k.plate([(-.06, 0), (.16, 0), (.10, .14), (-.05, .18)], .24, AS, (0, .26, .060), (0, 0, 90), .022)
+    with k.on("shin0"), k.kind("legs", knee, True):
+        aether.servo(k, knee, .180, .215, AS, AM)
+        aether.golem_limb(k, knee, ankle, .200, .225, "Team", trim)
+        with k.along(knee, ankle):
+            aether.panel(k, [(-.13, -.03), (0, -.19), (.13, -.03), (.115, .15), (-.115, .15)], .080, "Team", (0, -.215, 0), (-5, 0, 0), .66, 0, .020)
+            aether.lens(k, (0, -.262, .04), .030)
+    with k.on("leg0"), k.kind("legs", hip, True):
+        aether.servo(k, hip, .230, .240, AS, AM)
+        aether.golem_limb(k, hip, knee, .205, .185)
+    with k.on("hips"), k.kind("shoulder", join=True):
+        d = (hips - hip).normalized()
+        for sx in (1, -1):  # fork that carries the leg
+            with k.at((sx * .275, 0, 0)):
+                with k.along(hip, hips) as ln:
+                    k.box((.090, .30, ln * .96), (0, 0, ln * .46), "Team", bevel=.030)
+                    k.box((.110, .12, ln * .60), (0, 0, ln * .46), trim, bevel=.020)
+                k.cyl(.17, .17, .10, hip - Vector((.05, 0, 0)), "Team", (0, 90, 0), 36, .018)
+                k.cyl(.060, .050, .05, hip + Vector((sx * .055, 0, 0)), ST, (0, 90 * sx, 0), 6)
+        with k.along(hip, hips) as ln:
+            k.box((.56, .36, .26), (0, 0, ln - .10), AS, bevel=.050)
+        with k.along(hips - d * .02, hips + d * .2):
+            coupling(k, .26, .09)
+    with k.on("chest"), k.kind("body", join=True):  # turntable for what the part brings along
+        k.lathe([(.16, 1.80), (.25, 1.86), (.27, 1.94), (.27, 2.02), (.22, 2.06)], AS, (0, .22, 0), seg=44)
+        k.torus(.268, .020, (0, .22, 1.98), AM)
+        for sx in (1, -1):
+            aether.cable(k, [(sx * .22, .30, 1.96), (sx * .32, .42, 1.80), (sx * .24, .30, 1.42), (sx * .12, .16, 1.24)], .024)
 
 
-@part_of("weapon")
 def mech_tanker(k):
+    """A wall that walks: the shield is let down until it stands on the ground."""
     mech_leg(k, AA)
-    aether.slab(k, (0, -.46, 1.30), .76, .84, 0, -6)
-    for sx in (1, -1):
-        aether.limb(k, [(sx * .30, .18, 1.72), (sx * .62, -.04, 1.52), (sx * .56, -.38, 1.42)], .075)
+    k.acts["grip"] = 1
+    giant(k, [(.18, {"hand0@": (0, .16, .06), "hand0": (-8, 0, 0)}, "out"), (.34, {"hand0@": (0, -.32, .04), "hand0": (6, 0, 0)}, "in"), (.54, {"hand0@": (0, -.30, .03)})],
+          [(.24, {"hand0@": (0, .02, .22), "hand0": (-6, 0, 0)}, "out"), (.45, {"hand0@": (0, -.10, -.46), "hand0": (0, 0, 0)}, "in"), (.95, {"hand0@": (0, -.10, -.46)}, "even")])
+    for i, sx in SIDES:
+        aether.tool_arm(k, None, i, (sx * .30, .20, 2.02), (sx * .56, .02, 1.72), (sx * .30, -.44, 1.50), .074)
+        with k.on("hand%d" % i), k.kind("arm", join=True):
+            aether.servo(k, (sx * .30, -.44, 1.50), .100, .085, AS, AM)
+    with k.on("chest"), k.kind("gear", join=True):
+        k.box((.44, .36, .26), (0, .20, 2.16), "Team", bevel=.050, taper=(.84, .84))
+        aether.lens(k, (0, .01, 2.18), .070, ring=AM)
+        for sx in (1, -1):
+            aether.lens(k, (sx * .13, .015, 2.12), .026, ring=ST)
+    with k.on("hand0"):
+        aether.slab(k, (0, -.62, 1.44), .56, .76, (4, 0, 0))
 
 
-@part_of("weapon")
 def mech_fighter(k):
+    """One arm is a circular saw as big as a knight, the other a gripper."""
     mech_leg(k, "Red")
-    aether.limb(k, [(.10, .22, 1.80), (.52, .02, 1.86), (.40, -.44, 1.66)], .13)
-    aether.saw(k, (.40, -.70, 1.60), .50, 0, -14)
-    k.box((.16, .52, .14), (.53, -.60, 1.66), "Red", (0, 0, -14), .04)
-    aether.jet(k, (-.42, .16, 1.62), 2.0, 156, "Red")
+    giant(k, [(.18, {"chest": (-6, 0, 30), "hand0@": (.04, .22, .30), "hand0": (-24, 0, 0), "hand1@": (0, -.05, 0)}, "out"), (.34, {"chest": (6, 0, -26), "hand0@": (-.10, -.26, -.34), "hand0": (22, 0, 0), "hand1@": (0, .12, .06)}, "in"), (.56, {"chest": (6, 0, -34), "hand0@": (-.14, -.24, -.40), "hand0": (26, 0, 0)}, "out")],
+          [(.24, {"chest": (0, 0, 50), "hand0@": (.10, .10, .10)}, "out"), (.45, {"chest": (4, 0, -30), "hand0@": (0, -.24, -.10), "hand1@": (0, .10, .10)}, "in"), (.68, {"chest": (4, 0, 34), "hand0@": (.06, -.24, -.20)}), (.90, {"chest": (4, 0, -34), "hand0@": (-.06, -.24, -.28)})])
+    with k.on("chest"), k.kind("gear", join=True):
+        k.box((.62, .42, .30), (0, .22, 2.18), "Team", bevel=.060, taper=(.80, .84))
+        aether.lens(k, (0, .0, 2.20), .060, ring=AM)
+        aether.grille(k, (0, .435, 2.18), .30, .16, (0, 0, 180), 4, AM)
+    aether.tool_arm(k, None, 0, (.30, .20, 2.12), (.62, .10, 2.44), (.52, -.40, 2.00), .092)
+    aether.tool_arm(k, None, 1, (-.30, .20, 2.12), (-.62, .06, 1.92), (-.44, -.46, 1.66), .082)
+    with k.on("hand0"), k.kind("weapon", join=True):
+        aether.servo(k, (.52, -.40, 2.00), .115, .120, AS, AM)
+        for x in (-.085, .085):  # fork
+            k.box((.036, .52, .12), (.52 + x, -.64, 1.95), "Red", (12, 0, 0), .014)
+    aether.saw(k, "saw0", (.52, -.86, 1.90), .44, "hand0", 2)
+    with k.on("hand1"):
+        aether.claw(k, (-.44, -.60, 1.64), 2.05, (0, -1, -.08), 3, "Red")
 
 
-@part_of("weapon")
 def mech_archer(k):
+    """Twelve missiles on a turntable."""
     mech_leg(k, AA)
-    aether.pod(k, (0, -.06, 2.26), 4, 3, 1.42, -12)
-    k.lathe([(.16, 0), (.14, .20)], "AetherDeep", (0, .06, 1.86), seg=14)
-    aether.optic(k, (.0, -.46, 1.78), .09)
+    giant(k, [(.20, {"rack": (-5, 0, 0)}), (.34, {"rack": (0, 0, 0)}), (.42, {"rack": (-10, 0, 0), "chest": (-3, 0, 0)}, "out"), (.70, {"rack": (0, 0, 0)})],
+          [(.30, {"rack": (-26, 0, 0)}), (.95, {"rack": (-26, 0, 0)})])
+    with k.on("chest"), k.kind("gear", join=True):
+        k.box((.30, .34, .34), (0, .22, 2.18), AS, bevel=.040)
+        aether.lens(k, (0, .035, 2.16), .075, ring=AM)
+        for sx in (1, -1):
+            k.box((.075, .34, .54), (sx * .56, .14, 2.34), "Team", bevel=.024, taper=(1, .70))
+            aether.servo(k, (sx * .56, .10, 2.52), .095, .055, AS, AM)
+        k.box((1.10, .24, .12), (0, .22, 2.12), AM, bevel=.030)
+    k.bone("rack", (0, .10, 2.52), "chest")
+    names = aether.rack(k, (0, .0, 2.54), 4, 3, "miss", "rack", 1.42, -10)
+    with k.on("rack"), k.kind("gear", join=True), k.at((0, .0, 2.54), rx=-10):
+        for sx in (1, -1):
+            k.box((.10, .30, .10), (sx * .28, .06, .38), AA, bevel=.022)
+            aether.lens(k, (sx * .28, -.10, .39), .030, ring=ST)
+    aether.launch(k, "attack", names[8:11], .33, .08, (0, -2.0, .45))
+    aether.launch(k, "skill", names, .43, .040, (0, -1.7, 1.2))
 
 
-@part_of("weapon")
 def mech_supporter(k):
+    """A crane, a basket of spare parts, and a gripper that is good with both."""
     mech_leg(k, "Gold")
-    aether.limb(k, [(0, .22, 1.80), (.14, .10, 2.62), (.04, -.58, 2.74)], .11, "Gold")
-    k.tube([(.04, -.58, 2.72), (.04, -.60, 2.28)], .025, "Dark", 6)
-    aether.grab(k, (.04, -.60, 2.24), 1.60, (0, 0, -1), 4)
-    k.box((.66, .42, .38), (-.02, .36, 2.08), "AetherDeep", bevel=.05)
-    k.box((.70, .46, .06), (-.02, .36, 2.24), "Team", bevel=.02)
-    k.gear(.21, .07, (-.18, .30, 2.38), "Gold", (20, 30, 0), 10)
-    k.gear(.17, .07, (.18, .38, 2.36), AM, (-30, 20, 0), 9)
-    k.box((.15, .15, .15), (.02, .44, 2.40), "Steel", (20, 30, 40), .03)
+    giant(k, [(.34, {"chest": (4, 0, -6)}, "in")], [(.45, {"chest": (0, 0, 10)}), (.9, {"chest": (0, 0, -10)})])
+    aether.crane(k, None, (.0, .20, 2.10), (.20, .16, 2.86), (.06, -.66, 2.78), .074)
+    also(k, "attack", lambda t, x: {"crane": (0, 0, -34 * hump(t, .05, .2, .22, .36) + 30 * hump(t, .24, .36, .5, .9)), "hook@": (0, -.10 * hump(t, .26, .36, .5, .8), -.42 * hump(t, .22, .34, .46, .8))})
+    with k.on("chest"), k.kind("gear", join=True), k.at((-.02, .48, 2.22)):
+        k.box((.74, .46, .10), (0, 0, -.08), AS, bevel=.026)
+        for sx in (1, -1):
+            k.box((.050, .48, .32), (sx * .37, 0, .06), "Team", bevel=.016)
+            k.box((.76, .050, .32), (0, sx * .23, .06), "Team", bevel=.016)
+            k.box((.78, .070, .050), (0, sx * .23, .23), AM, bevel=.014)
+            k.box((.070, .50, .050), (sx * .37, 0, .23), AM, bevel=.014)
+        k.gear(.20, .070, (-.17, -.02, .26), "Gold", (24, 30, 0), 12)
+        k.gear(.15, .060, (.17, .06, .25), AM, (-34, 20, 0), 10)
+        k.cyl(.050, .050, .34, (.05, -.08, .12), ST, (30, 38, 0), 6, .008)
+        k.box((.16, .16, .16), (.16, -.08, .24), AA, (20, 30, 40), .030)
+        k.ball(.075, (-.02, .10, .30), AG)
+    with k.on("chest"), k.kind("gear", join=True):
+        k.box((.32, .24, .24), (0, .06, 2.14), "Team", bevel=.040)
+        for sx in (1, -1):
+            aether.lens(k, (sx * .075, -.07, 2.16), .050, ring=AM)
 
 
 def scrap(k):
-    k.gear(.34, .09, (-.18, -.10, .16), AM, (74, 14, 0), 12)
-    k.gear(.24, .08, (.28, .16, .14), "Gold", (62, -24, 40), 10)
-    k.gear(.15, .06, (.30, -.24, .20), "Steel", (30, 50, 10), 9)
-    k.box((.46, .30, .06), (.16, -.28, .09), AA, (12, -14, 30), .015)
-    k.box((.16, .16, .30), (-.12, .30, .14), "Dark", (30, 50, 0), .03)
-    k.lathe([(.10, -.16), (.12, -.10), (.12, .14), (.08, .18)], "Team", (-.34, .24, .14), (70, 0, 40), 12)
-    k.tube([(-.42, .10, .05), (-.26, .30, .24), (.02, .22, .32), (.16, .02, .22)], .032, "Red", 7)
-    k.tube([(.40, -.02, .05), (.20, -.10, .30), (-.04, -.24, .26)], .026, "Dark", 7)
-    k.ball(.10, (.04, .02, .32), AG, 1)
+    """What a wreck leaves behind; three of these pay for a new form."""
+    k.voxel, k.budget = .0065, 9000
+    with k.kind("base", join=True):
+        k.gear(.32, .080, (-.16, -.10, .13), AM, (70, 14, 0), 14)
+        k.torus(.19, .022, (-.16, -.115, .17), ST, (-20, 14, 0))
+        k.cyl(.060, .060, .12, (-.16, -.08, .10), ST, (-20, 14, 0), 28, .010)
+    with k.kind("base", join=True):
+        k.gear(.22, .070, (.28, .16, .13), "Gold", (62, -24, 40), 12)
+        k.cyl(.050, .050, .10, (.28, .16, .10), ST, (-28, -24, 40), 6, .008)
+    with k.kind("base", join=True):
+        k.gear(.13, .050, (.32, -.24, .15), ST, (30, 50, 10), 10)
+        with k.at((.12, -.30, .08), 12, -14, 30):
+            aether.panel(k, aether.cutout(.24, .20, -.14, .14, .05), .036, AA, (0, 0, 0), (-90, 0, 0), .74, 4)
+    with k.kind("base", join=True), k.at((-.34, .24, .13), 70, 0, 40):
+        k.lathe([(.060, -.18), (.095, -.16), (.100, -.10), (.100, .10), (.080, .14), (.045, .15), (.045, .24)], "Team", seg=32)
+        for zz in (-.08, .08):
+            k.torus(.101, .012, (0, 0, zz), AM)
+    with k.kind("base", join=True):
+        aether.servo(k, (-.02, .30, .14), .090, .080, AS, AM, (20, 60, 0))
+        aether.cable(k, [(-.42, .08, .03), (-.30, .28, .24), (.02, .24, .32), (.18, .02, .20)], .024, "Red")
+        aether.cable(k, [(.44, -.02, .03), (.22, -.10, .29), (-.04, -.24, .27), (-.16, -.38, .04)], .020)
+        aether.lens(k, (.05, .02, .30), .060, (18, 16, 0), ST)
+    aether.scrap(k, [(.44, .02, 0), (-.46, -.12, 0), (.06, -.48, 0), (-.18, .46, 0), (.40, -.42, 0), (.20, .42, 0)], 1.1)
 
 
 def infection(k):
-    """Growth wrapped around a Thrall."""
-    for i in range(7):
-        a = math.tau * i / 7
-        k.tube([(math.cos(a) * .72, math.sin(a) * .72, .02), (math.cos(a + .5) * .63, math.sin(a + .5) * .63, .40), (math.cos(a + 1.1) * .47, math.sin(a + 1.1) * .47, .80), (math.cos(a + 1.6) * .52, math.sin(a + 1.6) * .52, 1.12), (math.cos(a + 1.8) * .60, math.sin(a + 1.8) * .60, 1.22)], [.11, .09, .065, .04, .006], "Slime" if i % 2 else "EldAccent", 8)
-    for a, z, r in ((.3, .24, .13), (2.0, .50, .11), (3.6, .22, .14), (5.0, .56, .10), (1.2, .78, .08)):
-        with k.whole():
-            k.ball(r, (math.cos(a) * .60, math.sin(a) * .60, z + r * .5), "EldGlow", 1, (1, 1, 1.2))
-            k.ball(r * 1.12, (math.cos(a) * .58, math.sin(a) * .58, z - r * .05), "EldFlesh", 1, (1, 1, .8))
+    """Growth that has climbed a Thrall."""
+    k.voxel, k.budget = .0072, 18000
+    k.acts["body"] = "rooted"
+    k.acts["attack keys"] = k.acts["skill keys"] = [(.2, {})]
+    with k.kind("base", join=True):
+        k.line([(math.cos(math.tau * i / 28) * (.68 + .030 * math.sin(i * 2.1)), math.sin(math.tau * i / 28) * (.68 + .030 * math.sin(i * 2.1)), .045) for i in range(28)], .072, EM, closed=True, seg=18)
+        for i in range(17):
+            a, r = math.tau * i / 17, .66 + .06 * (i % 2)
+            k.ball(.070 + .032 * (i * 7 % 5) / 4, (math.cos(a) * r, math.sin(a) * r, .050), (EF, EM, EA)[i % 3], s=(1.25, 1.1, .85))
+        for i in range(6):  # swollen roots
+            a = math.tau * i / 6
+            k.ball(.135, (math.cos(a - .02) * .73, math.sin(a - .02) * .73, .06), (EM, EA, EF)[i % 3], s=(1.1, 1.1, .9))
+    for i in range(6):
+        a = math.tau * i / 6
+        turn = [(0, .73, .06), (.45, .67, .30), (.95, .56, .62), (1.45, .49, .94), (1.85, .55, 1.20), (2.10, .68, 1.30)]
+        pts = [(math.cos(a + q) * r, math.sin(a + q) * r, zz * (1 - .14 * (i % 2))) for q, r, zz in turn]
+        eldritch.grow(k, "t%d" % i, pts, [.115, .095, .074, .054, .036, .016], (EM, EA, "Slime")[i % 3], "root", B, EF, 5, 6, 18, a + 1.4)
+    for a, zz, r in ((.3, .20, .115), (2.0, .48, .100), (3.5, .18, .125), (5.0, .54, .090), (1.2, .80, .075), (4.2, .86, .070)):
+        d = .64 - .10 * zz
+        eldritch.sac(k, (math.cos(a) * d, math.sin(a) * d, zz), r, EF, "root")
+    eldritch.eye(k, (math.cos(-1.7) * .60, math.sin(-1.7) * .60, .52), .105, (math.cos(-1.7), math.sin(-1.7), .15))
 
 
+THEMES = {"egg": "dragon", "dragon": "dragon", "dragoneye": "dragon", "dragon_wings": "dragon", "helling": "eldritch", "husk": "eldritch", "infection": "eldritch",
+          "mech_core": "aether", "mech_tanker": "aether", "mech_fighter": "aether", "mech_archer": "aether", "mech_supporter": "aether", "scrap": "aether"}
 ALL = {"helling": helling, "husk": husk, "egg": egg, "dragon": elder_dragon, "dragoneye": dragon_eyed, "dragon_wings": dragon_wings,
        "mech_core": mech_core, "mech_tanker": mech_tanker, "mech_fighter": mech_fighter, "mech_archer": mech_archer, "mech_supporter": mech_supporter,
        "scrap": scrap, "infection": infection}

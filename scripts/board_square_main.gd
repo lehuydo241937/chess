@@ -17,7 +17,6 @@ const TINTS := {
 }
 const SHAPES := {"move": 0.0, "attack": 1.0, "skill": 2.0, "card": 2.0, "select": 3.0, "last": 4.0, "hover": 5.0}
 
-static var _tops := {}
 static var _mark_material: ShaderMaterial
 static var _mark_mesh: PlaneMesh
 
@@ -45,24 +44,12 @@ func set_land(env: String, land_level: int) -> void:
 	if _model != null:
 		_model.queue_free()
 	var file: String = TILES[env] + ("2" if env == "Eldritch Pact" and land_level > 1 else "")
-	_model = load("res://scr/model/environment/%s.glb" % file).instantiate()
+	_model = Models.make("res://scr/model/environment/%s.glb" % file)
 	add_child(_model)
 	# Turn the decorations a little differently on every square.
 	_model.rotation.y = PI / 2 * posmod(cell.x * 7 + cell.y * 3, 4)
 	for m: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
-		for i in m.mesh.get_surface_count():
-			var mat := m.mesh.surface_get_material(i)
-			if mat != null and mat.resource_name.begins_with("TileTop"):
-				m.set_surface_override_material(i, _top_material(env, posmod(cell.x + cell.y, 2)))
-
-static func _top_material(env: String, light: int) -> Material:
-	var key := [env, light]
-	if not _tops.has(key):
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = TOPS[env][light]
-		mat.roughness = 0.72
-		_tops[key] = mat
-	return _tops[key]
+		m.set_instance_shader_parameter("side_color", TOPS[env][posmod(cell.x + cell.y, 2)])
 
 func _show_mark() -> void:
 	if mark == "":
