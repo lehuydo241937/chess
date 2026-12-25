@@ -33,6 +33,7 @@ func _init() -> void:
 	Session.unlocked = GameData.FACTIONS.duplicate()
 	Session.known = GameData.FACTIONS.duplicate()
 	Session.play_online = false
+	Session.any_time = false
 	lobby.send = _deliver
 	Online.leave()
 	Online.make_line = _new_line
@@ -73,7 +74,7 @@ func befriend(more := {}) -> void:
 func start(side: int, time := 60) -> MatchMonitor:
 	for i in 60:
 		befriend({"time": time})
-		Online.play("join", IRON, "Technology Advancing", 60, friend.code)
+		Online.play("join", IRON, "Technology Advancing", time, friend.code)
 		pump()
 		if Online.side == side:
 			break
@@ -397,7 +398,7 @@ func test_two_people_play_here_or_online() -> void:
 func test_a_stranger_from_the_menu() -> void:
 	var v := open_setup()
 	v.config.mode.pick(MainMenu.ONLINE)
-	v.config.time.drag_to(1.0)
+	v.config.time.drag_to(0.75)
 	v.menu.start()
 	pump()
 	eq([Online.stage, Online.code], [Connection.WAITING, ""], "looking for anybody")
@@ -409,6 +410,69 @@ func test_a_stranger_from_the_menu() -> void:
 	eq(friend.t, "wait", "nobody for this length any more")
 	befriend({"want": "any", "time": 60})
 	eq([friend.t, friend.time], ["start", 60], "found")
+	v.menu.free()
+	end()
+
+func test_any_turn_length_is_fine() -> void:
+	var v := open_setup()
+	var time := v.config.time
+	v.config.mode.pick(MainMenu.ONLINE)
+	var own := Session.turn_time
+	time.drag_to(1.0)
+	eq([time.text(), v.menu.turn_time()], ["Any", MainMenu.ANY], "behind the longest")
+	v.config.mode.pick(MainMenu.LOCAL)
+	eq([time.text(), v.menu.turn_time()], ["Blitz", own], "two people at one PC have to choose")
+	v.config.mode.pick(MainMenu.ONLINE)
+	eq(time.text(), "Any", "and online it is still so")
+	befriend({"want": "any", "time": 180})
+	v.menu.start()
+	eq(Session.turn_time, own, "the clock for other matches is left alone")
+	pump()
+	eq([friend.t, friend.time, Online.time], ["start", 180, 180], "the wish of the other one counts")
+	v.menu.free()
+	end()
+
+func test_the_room_says_which_turn_length_it_has() -> void:
+	var v := open_setup()
+	v.config.mode.pick(MainMenu.ONLINE)
+	v.room.open_room()
+	pump()
+	yes("1 minute" in " ".join(texts(v.room)), "%s" % [texts(v.room)])
+	v.config.time.drag_to(0.5)
+	yes("3 minutes" in " ".join(texts(v.room)), "changed by the host: %s" % [texts(v.room)])
+	befriend({"want": "join", "code": Online.code, "time": 60, "strict": true})
+	eq([friend.t, friend.get("why"), friend.get("time")], ["no", "time", 180], "the server knows it")
+	v.menu.free()
+	end()
+
+func test_a_guest_with_another_wish_is_asked() -> void:
+	var v := open_setup()
+	befriend({"want": "open", "time": 180})
+	v.config.mode.pick(MainMenu.ONLINE)
+	v.room.code_field().text = friend.code
+	v.room.join()
+	pump()
+	eq(Online.stage, Connection.OFF, "not in yet")
+	yes("3 minutes" in " ".join(texts(v.room)), "what the host has chosen: %s" % [texts(v.room)])
+	no(v.start_button().disabled, "nothing is going on")
+	v.room.agree()
+	pump()
+	eq([Online.stage, Online.time, friend.t], [Connection.PLAYING, 180, "start"], "that is fine")
+	eq(v.menu.turn_time(), 60, "the own choice stays")
+	v.menu.free()
+	end()
+
+func test_a_guest_can_say_no() -> void:
+	var v := open_setup()
+	befriend({"want": "open", "time": 180})
+	v.config.mode.pick(MainMenu.ONLINE)
+	v.room.code_field().text = friend.code
+	v.room.join()
+	pump()
+	v.room.decline()
+	eq(Online.clash, {}, "forgotten")
+	yes(v.room.code_field().is_visible_in_tree(), "back to the ways to play")
+	eq(friend.t, "wait", "the room is still open")
 	v.menu.free()
 	end()
 
@@ -435,7 +499,7 @@ func test_a_time_is_only_wished_for_once_the_button_rests() -> void:
 	e.position = Vector2(line.size.y / 2, 10)
 	line._gui_input(e)
 	var way := InputEventMouseMotion.new()
-	for part in [0.33, 0.66, 1.0]:
+	for part in [0.25, 0.5, 0.75]:
 		way.position = Vector2(lerpf(line.size.y / 2, line.size.x - line.size.y / 2, part), 10)
 		line._gui_input(way)
 	eq(line.text(), "Endless", "dragged past the others")
@@ -455,7 +519,7 @@ func test_a_room_from_the_menu() -> void:
 	v.room.open_room()
 	pump()
 	yes(Online.code in texts(v.room), "the code can be read: %s" % [texts(v.room)])
-	v.config.time.drag_to(1.0)
+	v.config.time.drag_to(0.75)
 	befriend({"want": "join", "code": Online.code})
 	eq(friend.time, 0, "the time that is on the line")
 	yes(ELD in friend.factions, "the deck on the left")

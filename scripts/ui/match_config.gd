@@ -47,6 +47,7 @@ func refresh() -> void:
 	side.off = menu.is_online()  # the server draws lots
 	_side_row.modulate.a = 0.32 if side.off else 1.0
 	_level_row.modulate.a = 0.32 if level.off else 1.0
+	time.last = MainMenu.TIMES.size() - (1 if menu.is_online() else 2)
 	time.set_at(maxi(0, MainMenu.TIMES.find(menu.turn_time())))
 	_say(_level_value, level.text(), MainMenu.LEVEL_NOTE[level.at])
 	_say(_time_value, time.text(), MainMenu.TIME_NOTE[time.at])

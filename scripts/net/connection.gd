@@ -21,6 +21,7 @@ const NO_SERVER := "The server cannot be reached."
 var stage := OFF
 var code := ""      ## of the open room; "" while waiting for a stranger
 var problem := ""   ## why it did not work
+var clash := {}     ## {code, time}: this room has another turn length than the one asked for
 var side := 0
 var factions: Array = []
 var styles: Array = []
@@ -50,8 +51,9 @@ func _process(delta: float) -> void:
 ## `want`: open (a room for a friend), join (theirs, with its code) or any (a stranger).
 func play(want: String, faction: String, style: String, seconds: int, room := "") -> void:
 	leave()
-	_wish = {"t": "play", "want": want, "code": room, "faction": faction, "style": style, "time": seconds, "version": Wire.version()}
+	_wish = {"t": "play", "want": want, "code": room, "faction": faction, "style": style, "time": seconds, "strict": true, "version": Wire.version()}
 	problem = ""
+	clash = {}
 	stage = CONNECTING
 	_dial()
 	changed.emit()
@@ -146,6 +148,10 @@ func _hear(m: Dictionary) -> void:
 			if stage == PLAYING:
 				_news.append({"t": "over", "winner": -1, "why": "gone"})
 				stage = OFF
+			elif m.why == "time":
+				clash = {"code": _wish.code, "time": m.time}
+				_fail("")
+				return
 			else:
 				_fail(PROBLEMS.get(m.why, NO_SERVER))
 				return

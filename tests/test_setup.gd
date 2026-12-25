@@ -233,6 +233,7 @@ func test_the_buttons_on_the_lines_can_be_dragged() -> void:
 	c.time.drag_to(1.0)
 	v.menu.store_choices()
 	eq([Session.level, Session.turn_time], [1, 0], "no limit is the longest")
+	eq(c.time.text(), "Endless", "what lies behind it is for playing online")
 	c.time.drag_to(0.0)
 	v.menu.store_choices()
 	eq(Session.turn_time, 60, "the shortest")

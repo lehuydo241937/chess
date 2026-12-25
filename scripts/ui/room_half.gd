@@ -60,10 +60,18 @@ func join() -> void:
 func stop() -> void:
 	Online.leave()
 
+## The turn length of the host is fine after all.
+func agree() -> void:
+	menu.accept_clash()
+
+func decline() -> void:
+	Online.clash = {}
+	refresh()
+
 # --- Showing -------------------------------------------------------------
 
 func refresh() -> void:
-	var now := [Online.stage, Online.code, Online.problem, menu.turn_time()]
+	var now := [Online.stage, Online.code, Online.problem, Online.clash, menu.turn_time()]
 	if now == _shown:
 		return
 	_shown = now
@@ -72,7 +80,9 @@ func refresh() -> void:
 		if n.is_ancestor_of(_code):
 			_code.get_parent().remove_child(_code)
 		n.queue_free()
-	if Online.stage == Connection.OFF:
+	if Online.stage == Connection.OFF and not Online.clash.is_empty():
+		_ask()
+	elif Online.stage == Connection.OFF:
 		_show_ways()
 	else:
 		_show_waiting()
@@ -86,10 +96,15 @@ func _show_ways() -> void:
 	row.add_theme_constant_override("separation", 12)
 	row.add_child(_code)
 	var go := Look.button("Join a room", join, 28)
-	go.tooltip_text = "Whoever opened the room has chosen the turn length."
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(go)
 	_col.add_child(row)
+
+func _ask() -> void:
+	_say("Your friend plays with another turn length", 30, Look.IVORY, true)
+	_say(MainMenu.time_in_words(Online.clash.time), 24, Look.GOLD)
+	_col.add_child(Look.button("Join anyway", agree, 28, WIDE))
+	_col.add_child(Look.button("Cancel", decline, 24, WIDE))
 
 func _show_waiting() -> void:
 	match Online.stage:
@@ -98,10 +113,11 @@ func _show_waiting() -> void:
 		Connection.WAITING:
 			if Online.code == "":
 				_say("Looking for an opponent", 38, Look.IVORY, true)
-				_say("Turn length: " + MainMenu.TIME_NOTE[MainMenu.TIMES.find(menu.turn_time())], 22, Look.MUTED)
+				_say(MainMenu.time_in_words(menu.turn_time()), 22, Look.MUTED)
 			else:
 				_say("Your friend needs this code", 28, Look.IVORY)
 				_say(Online.code, 96, Look.GOLD, true)
+				_say(MainMenu.time_in_words(menu.turn_time()), 22, Look.MUTED)
 				_col.add_child(Look.button("Copy", func(): DisplayServer.clipboard_set(Online.code), 24, WIDE))
 		_:
 			_say("Here they come", 38, Look.IVORY, true)

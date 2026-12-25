@@ -75,6 +75,44 @@ func test_strangers_want_the_same_time() -> void:
 	ask(3, "any", {"time": 0})
 	eq(last(3).t, "wait", "nobody is left behind")
 
+func test_any_time_goes_with_every_other() -> void:
+	ask(1, "any", {"time": 0})
+	ask(2, "any", {"time": Lobby.ANY})
+	eq([last(1).t, last(1).time, last(2).time], ["start", 0, 0], "the one with a wish decides")
+	ask(3, "any", {"time": Lobby.ANY})
+	ask(4, "any", {"time": 180})
+	eq([last(3).time, last(4).time], [180, 180], "whoever came first")
+	ask(5, "any", {"time": Lobby.ANY})
+	ask(6, "any", {"time": Lobby.ANY})
+	eq([last(5).time, last(6).time], [120, 120], "nobody has a wish: the usual one")
+	ask(7, "any", {"time": 60})
+	ask(8, "any", {"time": 180})
+	lobby.hear(8, {"t": "change", "faction": ELD, "style": "The Virus", "time": Lobby.ANY})
+	eq([last(7).time, last(8).time], [60, 60], "also when the wish is given up later")
+
+func test_the_host_decides_and_a_guest_who_minds_is_asked() -> void:
+	ask(1, "open", {"time": 180})
+	var code: String = last(1).code
+	ask(2, "join", {"code": code, "time": 60, "strict": true})
+	eq(last(2), {"t": "no", "why": "time", "time": 180}, "told what is played here")
+	eq(last(1).t, "wait", "and the room stays open")
+	lobby.hear(1, {"t": "change", "faction": IRON, "style": "Technology Advancing", "time": 120})
+	ask(2, "join", {"code": code, "time": 180, "strict": true})
+	eq(last(2), {"t": "no", "why": "time", "time": 120}, "changed in the meantime: asked again")
+	ask(2, "join", {"code": code, "time": 120, "strict": true})
+	eq([last(1).t, last(2).time], ["start", 120], "agreed")
+
+func test_a_guest_who_does_not_mind_just_comes_in() -> void:
+	ask(1, "open", {"time": 0})
+	ask(2, "join", {"code": last(1).code, "time": Lobby.ANY, "strict": true})
+	eq([last(2).t, last(2).time], ["start", 0], "the time of the host")
+	ask(3, "open", {"time": Lobby.ANY})
+	ask(4, "join", {"code": last(3).code, "time": 60, "strict": true})
+	eq([last(3).time, last(4).time], [60, 60], "a host who does not mind takes that of the guest")
+	ask(5, "open", {"time": 180})
+	ask(6, "join", {"code": last(5).code, "time": 60})
+	eq([last(6).t, last(6).time], ["start", 180], "a game from before this rule cannot ask")
+
 func test_a_strange_time_becomes_the_usual_one() -> void:
 	ask(1, "any", {"time": 7})
 	ask(2, "any", {"time": 120})

@@ -9,6 +9,7 @@ const SLIDE := 0.12
 const THICK := 10.0
 
 var at := 0
+var last := 0  ## the stops behind this one are dark: they are not for now
 var off := false:  ## it cannot be moved now
 	set(value):
 		off = value
@@ -20,6 +21,7 @@ var _tween: Tween
 
 func _init(names: Array) -> void:
 	_names = names
+	last = names.size() - 1
 	custom_minimum_size = MatchConfig.TRACK
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	off = false
@@ -39,7 +41,7 @@ func set_at(to: int) -> void:
 func drag_to(part: float) -> void:
 	if off:
 		return
-	var to := roundi(clampf(part, 0.0, 1.0) * (_names.size() - 1))
+	var to := mini(roundi(clampf(part, 0.0, 1.0) * (_names.size() - 1)), last)
 	if to != at:
 		at = to
 		Sound.play("tick")
@@ -79,7 +81,7 @@ func _gui_input(e: InputEvent) -> void:
 func _follow(x: float) -> void:
 	if _tween != null:
 		_tween.kill()
-	_slide(clampf((x - size.y / 2) / (size.x - size.y), 0.0, 1.0))
+	_slide(clampf((x - size.y / 2) / (size.x - size.y), 0.0, last / float(_names.size() - 1)))
 	drag_to(_place)
 
 func _draw() -> void:
@@ -90,5 +92,5 @@ func _draw() -> void:
 	for i in _names.size():
 		var s := Vector2(lerpf(y, size.x - y, i / float(_names.size() - 1)), y)
 		var r := 8.0
-		draw_colored_polygon(PackedVector2Array([s + Vector2(0, -r), s + Vector2(r, 0), s + Vector2(0, r), s + Vector2(-r, 0)]), Look.GOLD if s.x <= x + 1 else Color("6d5c3a"))
+		draw_colored_polygon(PackedVector2Array([s + Vector2(0, -r), s + Vector2(r, 0), s + Vector2(0, r), s + Vector2(-r, 0)]), Look.GOLD if s.x <= x + 1 else Color("6d5c3a") if i <= last else Color("2b2620"))
 	MatchConfig.draw_button(self, x)

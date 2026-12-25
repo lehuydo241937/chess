@@ -9,6 +9,7 @@ var styles: Array = ["Technology Advancing", "Wings and Claws"]
 var computer: Array = [false, true]
 ## The second player sits somewhere else. Only remembered until the game is closed.
 var play_online := false
+var any_time := false  ## online, every turn length is fine
 ## Index into ComputerPlayer.LEVELS.
 var level := 0
 ## 0 means a different match every time.

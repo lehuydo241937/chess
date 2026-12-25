@@ -2,11 +2,14 @@
 ## each of them what they may know. It knows nothing about the network: `hear` gets what a
 ## player has sent, `send` is called with the answers. A player is a number.
 ##
-## From a player:  play {want: open|join|any, code, faction, style, time, version}, change {faction, style, time},
+## From a player:  play {want: open|join|any, code, faction, style, time, strict, version}, change {faction, style, time},
 ##                 do {a: action}, quit, back {token}
 ## To a player:    wait {code}, start {side, token, factions, styles, time, left, state, again},
 ##                 did {action, events, state, left}, refused {state, left}, away {left}, here,
-##                 over {winner, why}, no {why}
+##                 over {winner, why}, no {why, time}
+##
+## `time` is what a player wants, or ANY. In a room with a code its host decides. Somebody who
+## joins with another wish is told, if they are `strict`, and can ask again with that time.
 class_name Lobby
 extends RefCounted
 
@@ -19,6 +22,7 @@ const AWAY := 120.0   ## seconds somebody who has lost the connection has to com
 const SLACK := 60.0
 const TIMES := [0, 60, 120, 180]
 const USUAL_TIME := 120
+const ANY := -1  ## every turn length is fine
 
 class Seat:
 	var who := 0  ## 0: nobody is connected
@@ -116,16 +120,17 @@ func _play(who: int, m: Dictionary) -> void:
 			there = _waiting("", r.time)
 		"join":
 			var code: String = m.code.strip_edges().to_upper() if m.get("code") is String else ""
-			there = _waiting(code) if code != "" else null  # whose time counts
+			there = _waiting(code) if code != "" else null
 			if there == null:
 				send.call(who, {"t": "no", "why": "code"})
+				return
+			if m.get("strict") == true and not _agree(there.time, r.time):
+				send.call(who, {"t": "no", "why": "time", "time": there.time})
 				return
 		_:
 			r.code = _new_code()
 	if there != null:
-		there.seats.append(seat)
-		_room_of[who] = there
-		_start(there)
+		_come_in(there, seat, r.time)
 	elif _rooms.size() >= ROOMS:
 		send.call(who, {"t": "no", "why": "full"})
 	else:
@@ -140,25 +145,34 @@ func _take_wishes(r: Room, seat: Seat, m: Dictionary) -> bool:
 		return false
 	seat.faction = m.faction
 	seat.style = m.style
-	if m.get("time") is int and m.time in TIMES:
+	if m.get("time") is int and (m.time in TIMES or m.time == ANY):
 		r.time = m.time
 	return true
 
-## The open room with this code. Strangers ("") only meet if they want the same time.
+func _agree(one: int, other: int) -> bool:
+	return one == other or one == ANY or other == ANY
+
+## The open room with this code. Strangers ("") only meet if the time suits both.
 func _waiting(code: String, time := 0, but: Room = null) -> Room:
 	for r in _rooms:
-		if r.state == null and r.code == code and r != but and (code != "" or r.time == time):
+		if r.state == null and r.code == code and r != but and (code != "" or _agree(r.time, time)):
 			return r
 	return null
+
+## The second player. Their wish only counts if the first has none.
+func _come_in(there: Room, seat: Seat, time: int) -> void:
+	if there.time == ANY:
+		there.time = time if time != ANY else USUAL_TIME
+	there.seats.append(seat)
+	_room_of[seat.who] = there
+	_start(there)
 
 ## A stranger wants another time now. Maybe somebody is waiting for that one.
 func _meet(r: Room) -> void:
 	var there := _waiting("", r.time, r)
 	if there != null:
 		_rooms.erase(r)
-		there.seats.append(r.seats[0])
-		_room_of[r.seats[0].who] = there
-		_start(there)
+		_come_in(there, r.seats[0], r.time)
 
 func _new_code() -> String:
 	while true:

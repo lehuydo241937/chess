@@ -10,9 +10,11 @@ const MODE_NAME := ["PVE", "Local PVP", "Online PVP"]
 const LEVEL_NAME := ComputerPlayer.LEVELS
 const LEVEL_NOTE := ["many mistakes", "few mistakes", "thinks ahead"]
 ## What can be chosen as the time for one turn, in seconds, from short to long.
-const TIMES := [60, 120, 180, 0]
-const TIME_NAME := ["Blitz", "Standard", "Long", "Endless"]
-const TIME_NOTE := ["1 minute", "2 minutes", "3 minutes", "no limit"]
+## The last one is for playing online: whatever the other player wants.
+const ANY := Lobby.ANY
+const TIMES := [60, 120, 180, 0, ANY]
+const TIME_NAME := ["Blitz", "Standard", "Long", "Endless", "Any"]
+const TIME_NOTE := ["1 minute", "2 minutes", "3 minutes", "no limit", "all are fine"]
 
 ## The menu begins with the setup and not with the title. Only once.
 static var opens_setup := false
@@ -26,10 +28,12 @@ var _faction: Array = Session.factions.duplicate()
 var _style: Array = Session.styles.duplicate()
 var _level := 1
 var _time := 120
+var _any_time := false  ## online instead of _time
 
 func _ready() -> void:
 	_level = Session.level
 	_time = Session.turn_time
+	_any_time = Session.any_time
 	_mode = ONLINE if Session.play_online else PVE if Session.computer.has(true) else LOCAL
 	_human = 1 if Session.computer[0] and not Session.computer[1] else 0
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -147,7 +151,11 @@ func is_online() -> bool:
 func play_online(want: String, code := "") -> void:
 	store_choices()
 	Session.save()
-	Online.play(want, _faction[_human], _style[_human], _time, code)
+	Online.play(want, _faction[_human], _style[_human], turn_time(), code)
+
+## Into the room that has another turn length than the one that was asked for.
+func accept_clash() -> void:
+	Online.play("join", _faction[_human], _style[_human], Online.clash.time, Online.clash.code)
 
 func _on_line() -> void:
 	if setup() != null:
@@ -158,7 +166,7 @@ func _on_line() -> void:
 ## A room that is open already takes over what is changed.
 func tell_room() -> void:
 	if is_online():
-		Online.change(_faction[_human], _style[_human], _time)
+		Online.change(_faction[_human], _style[_human], turn_time())
 
 ## The player takes faction and deck along to the other side.
 func set_human_side(side: int) -> void:
@@ -194,9 +202,13 @@ func choose_level(to: int) -> void:
 	_level = to
 	_refresh()
 
-## Seconds for each turn, 0 without a clock. An open room hears of it if this is the last word.
+## Seconds for each turn, 0 without a clock, or ANY. An open room hears of it if this is the
+## last word.
 func choose_time(seconds: int, for_good := true) -> void:
-	_time = seconds
+	_any_time = seconds == ANY
+	Session.any_time = _any_time
+	if not _any_time:
+		_time = seconds
 	if for_good:
 		tell_room()
 	_refresh()
@@ -212,7 +224,10 @@ func level() -> int:
 	return _level
 
 func turn_time() -> int:
-	return _time
+	return ANY if _any_time and is_online() else _time
+
+static func time_in_words(seconds: int) -> String:
+	return "Turn length: " + ("any" if seconds == ANY else TIME_NOTE[TIMES.find(seconds)])
 
 func faction_of(side: int) -> String:
 	return _faction[side]
