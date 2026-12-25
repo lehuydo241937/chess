@@ -7,3 +7,22 @@ build/
 
 # Python cache of the Blender scripts
 __pycache__/
+
+# Large versions of the covers and deck pictures, made by tools/cover. The game uses the
+# small ones in scr/ui. The .gdignore stays, or Godot would import them.
+/art/*
+!/art/.gdignore
+
+# Old notes
+/chat hist/
+/current_bug.md
+
+# No longer used by the game
+/icon.svg*
+/scenes/*.tmp
+/scenes/black_square.tscn
+/scenes/white_square.tscn
+/scr/material/
+/scr/model/character/placeholder_*
+/scr/model/environment/black_square.glb*
+/scr/model/environment/white_square.glb*
