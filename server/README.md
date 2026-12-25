@@ -1,0 +1,35 @@
+# The Chess War server
+
+One small program that brings two players together and runs their match. It uses the same rule
+files as the game (`scripts/core`, `scripts/net`, `data`), without any pictures. It keeps
+nothing: a restart ends the matches that are being played.
+
+## Trying it on this PC
+
+```
+sh server/pack.sh
+cd build/server/app
+godot --headless --path . --import
+godot --headless --path . -s serve.gd
+```
+
+Then start the game twice with `ChessWar.exe -- --server=ws://127.0.0.1:8798`.
+
+## On the home server
+
+`pack.sh` puts everything into `build/server`. Copy that folder to the server and run `run.sh`
+there: it builds the image and (re)starts the container `chess-war`, which only listens on
+`127.0.0.1:8798`. Tailscale brings it to the internet, with a certificate:
+
+```
+tailscale funnel --bg --https=10000 http://127.0.0.1:8798
+```
+
+Funnel allows the ports 443, 8443 and 10000. The address the game uses is in `data/online.json`.
+
+## After a change
+
+The server and the game compare their rules when a player asks for a match. If `data/cards.json`,
+`data/skills.json` or `scripts/piece_config.json` differ, the player is told to get the newest
+game. So after a change to them: `pack.sh`, copy, `run.sh`, **and** give out a new build. After a
+change to the messages or to the rules in the scripts, raise `PROTOCOL` in `scripts/net/wire.gd`.

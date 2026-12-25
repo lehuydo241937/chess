@@ -1,0 +1,250 @@
+## The server without the network: rooms, two players, one match.
+extends TestCase
+
+var box := {}  ## player -> what they were sent
+var lobby: Lobby
+
+func _init() -> void:
+	lobby = Lobby.new()
+	lobby.send = func(who: int, m: Dictionary): box.get_or_add(who, []).append(Wire.unpack(Wire.pack(m)))
+
+func last(who: int) -> Dictionary:
+	return box[who][-1] if box.has(who) and not box[who].is_empty() else {}
+
+func ask(who: int, want: String, more := {}) -> void:
+	var m := {"t": "play", "want": want, "version": Wire.version(), "faction": IRON, "style": "Technology Advancing", "time": 60}
+	m.merge(more, true)
+	lobby.hear(who, m)
+
+## Two players in a match. Gives them as [White, Black].
+func pair(more := {}, other := {}) -> Array:
+	ask(1, "open", more)
+	ask(2, "join", {"code": last(1).code, "faction": DRG, "style": "Wings and Claws"}.merged(other, true))
+	return [1, 2] if last(1).side == 0 else [2, 1]
+
+func act(who: int, a: Dictionary) -> void:
+	lobby.hear(who, {"t": "do", "a": a})
+
+func real() -> GameState:
+	return lobby.matches()[0]
+
+# --- Finding each other --------------------------------------------------
+
+func test_a_room_is_opened_and_joined_with_its_code() -> void:
+	ask(1, "open")
+	eq(last(1).t, "wait", "waiting")
+	eq(last(1).code.length(), Lobby.CODE_LENGTH, "a short code")
+	ask(2, "join", {"code": " " + last(1).code.to_lower() + " ", "faction": DRG, "style": "Wings and Claws"})
+	eq([last(1).t, last(2).t], ["start", "start"], "both start")
+	eq([last(1).side, last(2).side].count(0), 1, "one has White")
+	var white := 1 if last(1).side == 0 else 2
+	eq(last(1).factions, [IRON, DRG] if white == 1 else [DRG, IRON], "everybody plays their own faction")
+	eq(last(2).factions, last(1).factions, "and both know it")
+	eq(last(1).time, 60, "the room decides about the time")
+	no(last(1).token == last(2).token, "each has a key of their own")
+
+func test_a_wrong_code_opens_nothing() -> void:
+	ask(1, "open")
+	ask(2, "join", {"code": "????"})
+	eq(last(2), {"t": "no", "why": "code"}, "no such room")
+	ask(2, "join", {"code": 7})
+	eq(last(2), {"t": "no", "why": "code"}, "not even a code")
+
+func test_a_full_room_takes_nobody_else() -> void:
+	pair()
+	ask(3, "join", {"code": box[1][0].code})
+	eq(last(3).why, "code", "too late")
+
+func test_strangers_are_put_together() -> void:
+	ask(1, "any", {"time": 0})
+	eq([last(1).t, last(1).code], ["wait", ""], "nobody there yet")
+	ask(2, "open")
+	eq(last(2).t, "wait", "a room for a friend stays closed to strangers")
+	ask(3, "any")
+	eq([last(1).t, last(3).t], ["start", "start"], "the next one is the opponent")
+	eq(last(1).time, 120, "with the usual time")
+
+func test_an_older_game_is_told_so() -> void:
+	ask(1, "open", {"version": "old"})
+	eq(last(1), {"t": "no", "why": "version"}, "must be updated")
+
+func test_nonsense_is_turned_away() -> void:
+	ask(1, "open", {"faction": "Pirates"})
+	eq(last(1), {"t": "no", "why": "deck"}, "no such faction")
+	ask(1, "open", {"style": "The Virus"})
+	eq(last(1), {"t": "no", "why": "deck"}, "a deck of somebody else")
+	ask(1, "open", {"faction": 3, "style": []})
+	eq(last(1), {"t": "no", "why": "deck"}, "not even words")
+	for m in [{}, {"t": 5}, {"t": "back"}, {"t": "back", "token": 5}, {"t": "do"}, {"t": "do", "a": "x"}, {"t": "quit"}, {"t": "change"}, {"t": "dance"}]:
+		lobby.hear(9, m)
+	eq(lobby.matches(), [], "and nothing has happened")
+
+func test_the_deck_can_still_be_changed_while_waiting() -> void:
+	ask(1, "open")
+	lobby.hear(1, {"t": "change", "faction": ELD, "style": "The Virus", "time": 180})
+	ask(2, "join", {"code": last(1).code})
+	yes(ELD in last(2).factions, "the new one: %s" % [last(2).factions])
+	eq(last(2).time, 180, "and the new time")
+
+func test_whoever_stops_waiting_is_gone() -> void:
+	ask(1, "open")
+	var code: String = last(1).code
+	lobby.hear(1, {"t": "quit"})
+	ask(2, "join", {"code": code})
+	eq(last(2).why, "code", "the room is closed")
+	ask(3, "any")
+	lobby.leave(3)
+	ask(4, "any")
+	eq(last(4).t, "wait", "nobody is put together with somebody who has left")
+
+func test_asking_twice_opens_one_room() -> void:
+	ask(1, "open")
+	var first: String = last(1).code
+	ask(1, "any")
+	ask(2, "join", {"code": first})
+	eq(last(2).why, "code", "the first is closed")
+
+func test_a_room_does_not_wait_forever() -> void:
+	ask(1, "open")
+	lobby.tick(Lobby.WAIT - 1.0)
+	eq(last(1).t, "wait", "still open")
+	lobby.tick(2.0)
+	eq(last(1), {"t": "no", "why": "waited"}, "closed")
+
+func test_the_server_can_be_full() -> void:
+	for i in Lobby.ROOMS:
+		ask(100 + i, "open")
+	ask(1, "open")
+	eq(last(1), {"t": "no", "why": "full"}, "no more rooms")
+
+# --- Playing -------------------------------------------------------------
+
+func test_a_move_reaches_both() -> void:
+	var p := pair()
+	var pawn := real().unit_at(sq("e2"))
+	act(p[0], {"t": "move", "id": pawn.id, "to": sq("e4")})
+	for who in p:
+		eq([last(who).t, last(who).action.to], ["did", sq("e4")], "told")
+		eq(Wire.open(last(who).state).unit_at(sq("e4")).id, pawn.id, "it stands there")
+		yes(last(who).events.any(func(e): return e.e == "move"), "and how it got there")
+
+func test_only_the_one_whose_turn_it_is_may_act() -> void:
+	var p := pair()
+	var theirs := real().unit_at(sq("e7"))
+	var before: int = box[p[0]].size()
+	act(p[1], {"t": "move", "id": theirs.id, "to": sq("e5")})
+	eq(last(p[1]).t, "refused", "not their turn")
+	eq(box[p[0]].size(), before, "the other hears nothing of it")
+	act(p[0], {"t": "move", "id": theirs.id, "to": sq("e5")})
+	eq(last(p[0]).t, "refused", "not their piece")
+	act(p[0], {"t": "move", "id": real().unit_at(sq("e2")).id, "to": sq("e7")})
+	eq(last(p[0]).t, "refused", "not a legal move")
+	act(p[0], {"t": "card", "card": "wyrmfire", "to": sq("e7")})
+	eq(last(p[0]).t, "refused", "not in the hand")
+	eq(real().turn_number * 10 + real().turn, 10, "nothing has changed")
+	yes(last(p[0]).has("state"), "whoever is refused gets the match as it is")
+
+func test_a_trap_is_not_told_to_the_enemy() -> void:
+	var p := pair()
+	var s := real()
+	s.add_hero(0, "Rook", "Tanker", sq("d4"))
+	s.players[0].hand = ["spike_trap"]
+	s.players[0].mana = 9
+	act(p[0], {"t": "card", "card": "spike_trap", "to": sq("d4")})
+	eq(last(p[0]).action.card, "spike_trap", "their own")
+	eq(last(p[1]).action.card, "", "a card, face down")
+	no("spike_trap" in str(last(p[1])), "not a word about it: %s" % str(last(p[1]).events))
+	eq(Wire.open(last(p[1]).state).players[0].hidden_traps, 1, "but that there is one")
+
+func test_a_whole_match_by_chance() -> void:
+	var p := pair()
+	var s := real()
+	var r := RandomNumberGenerator.new()
+	r.seed = 8
+	var steps := 0
+	while s.winner == -1 and not s.is_draw and steps < 900:
+		var side := s.turn
+		var seen := Wire.open(last(p[side]).state)
+		if steps % 25 == 0:
+			eq(seen.actions(), s.actions(), "the player can do what the rules allow, step %d" % steps)
+		var all := seen.actions()
+		var hits := all.filter(func(a): return a.has("hit"))
+		act(p[side], {"t": "end"} if all.is_empty() or r.randf() < 0.1 else (hits if not hits.is_empty() else all)[r.randi() % (hits if not hits.is_empty() else all).size()])
+		eq(last(p[side]).t, "did", "nothing is refused")
+		if not failures.is_empty():
+			return
+		steps += 1
+	yes(s.winner != -1 or s.is_draw, "it comes to an end (%d steps)" % steps)
+	eq(Wire.open(last(p[0]).state).winner, s.winner, "both know who has won")
+	eq(lobby.matches(), [], "and the room is empty again")
+
+# --- Time, leaving and coming back ---------------------------------------
+
+func test_the_server_ends_a_turn_that_takes_too_long() -> void:
+	var p := pair({"time": 60})
+	lobby.tick(60.0 + Lobby.SLACK - 1.0)
+	eq(real().turn, 0, "the player's own clock comes first")
+	lobby.tick(2.0)
+	eq(real().turn, 1, "then the server's")
+	eq([last(p[0]).t, last(p[1]).action], ["did", {"t": "end"}], "both are told")
+	lobby.tick(60.0 + Lobby.SLACK - 1.0)
+	eq(real().turn, 1, "the next turn has all its time")
+
+func test_no_clock_no_end() -> void:
+	pair({"time": 0})
+	lobby.tick(100000.0)
+	eq(real().turn, 0, "as long as they like")
+
+func test_giving_up_loses() -> void:
+	var p := pair()
+	lobby.hear(p[0], {"t": "quit"})
+	eq(last(p[1]), {"t": "over", "winner": 1, "why": "gave up"}, "the other wins")
+	eq(last(p[0]), {"t": "over", "winner": 1, "why": "gave up"}, "and both know")
+	eq(lobby.matches(), [], "it is over")
+
+func test_a_lost_connection_can_be_picked_up_again() -> void:
+	var p := pair()
+	var token: String = last(p[1]).token
+	lobby.leave(p[1])
+	eq(last(p[0]), {"t": "away", "left": Lobby.AWAY}, "the other is told")
+	act(p[0], {"t": "move", "id": real().unit_at(sq("e2")).id, "to": sq("e4")})
+	eq(last(p[0]).t, "did", "and can go on")
+	lobby.hear(77, {"t": "back", "token": token})
+	eq([last(77).t, last(77).side, last(77).again], ["start", 1, true], "back in the seat")
+	eq(Wire.open(last(77).state).unit_at(sq("e4")).base, "Pawn", "with everything that has happened")
+	eq(last(p[0]), {"t": "here"}, "the other is told that too")
+	act(p[0], {"t": "end"})
+	act(77, {"t": "end"})
+	eq(last(77).t, "did", "and it goes on")
+
+func test_coming_back_before_the_server_has_noticed() -> void:
+	var p := pair()
+	lobby.hear(77, {"t": "back", "token": last(p[1]).token})
+	eq(last(77).t, "start", "let in")
+	lobby.leave(p[1])  # the old connection is found dead only now
+	no(last(p[0]).t == "away", "nobody is missing")
+	lobby.tick(Lobby.AWAY + 1.0)
+	eq(lobby.matches().size(), 1, "the match goes on")
+
+func test_whoever_stays_away_loses() -> void:
+	var p := pair({"time": 0})
+	lobby.leave(p[0])
+	lobby.tick(Lobby.AWAY - 1.0)
+	eq(lobby.matches().size(), 1, "there is some time")
+	lobby.tick(2.0)
+	eq(last(p[1]), {"t": "over", "winner": 1, "why": "left"}, "then it is lost")
+	lobby.hear(78, {"t": "back", "token": "nothing"})
+	eq(last(78), {"t": "no", "why": "gone"}, "there is nothing to come back to")
+
+func test_an_abandoned_match_is_cleared_away() -> void:
+	var p := pair({"time": 0})
+	lobby.leave(p[0])
+	lobby.leave(p[1])
+	lobby.tick(Lobby.AWAY + 1.0)
+	eq(lobby.matches(), [], "nobody is left")
+
+func test_one_player_can_play_only_one_match() -> void:
+	var p := pair()
+	ask(p[0], "open")
+	eq(last(p[0]).t, "start", "nothing happens")
+	eq(lobby.matches().size(), 1, "still the one")

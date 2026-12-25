@@ -1,0 +1,12 @@
+; The server alone: the rules of the game without its pictures. See server/README.md.
+config_version=5
+
+[application]
+
+config/name="ChessWarServer"
+config/features=PackedStringArray("4.6")
+
+[debug]
+
+file_logging/enable_file_logging=false
+file_logging/enable_file_logging.pc=false

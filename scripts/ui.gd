@@ -217,9 +217,9 @@ func _build_curtain() -> void:
 
 ## What a side is called: "You" and "Enemy" against the computer, else by its colour.
 func who(side: int) -> String:
-	if _world.is_computer(0) == _world.is_computer(1):
+	if _world.is_away(0) == _world.is_away(1):
 		return Look.SIDE_NAME[side]
-	return "Enemy" if _world.is_computer(side) else "You"
+	return "Enemy" if _world.is_away(side) else "You"
 
 func refresh() -> void:
 	var s := _world.state
@@ -235,12 +235,14 @@ func refresh() -> void:
 		_decks[i].dim(i != side and not over)
 	_hand.dim(_world.viewer != side and not over)
 	timeline.show_turn(s.turn_number, side, s.players[side].faction, _world.is_computer(side), over)
-	timeline.show_time(_world.time_left(), maxf(0.0, _world.time_left()) * Session.turn_time)
+	timeline.show_time(_world.time_left(), maxf(0.0, _world.time_left()) * _world.turn_time)
 	timeline.reader = _world.viewer
 	timeline.names = [who(0), who(1)]
 	timeline.show_moves(_world.history.map(func(e): return Chronicle.seen_by(e, _world.viewer)), not Session.instant)
-	_warning.text = danger_text(s, side) if not _world.threats().is_empty() else ""
-	coach.refresh(faction(), s.turn_number, Session.known, Session.hints and not _world.is_computer(_world.viewer) and not over and not curtain_is_up())
+	_warning.text = _world.trouble()
+	if _warning.text == "" and not _world.threats().is_empty():
+		_warning.text = danger_text(s, side)
+	coach.refresh(faction(), s.turn_number, Session.known, Session.hints and not _world.is_away(_world.viewer) and not over and not curtain_is_up())
 	_warning_box.visible = _warning.text != ""
 	_refresh_hand()
 	_refresh_sections()
@@ -277,7 +279,7 @@ func faction() -> String:
 func _refresh_hand() -> void:
 	var s := _world.state
 	var side := _world.viewer
-	var hidden: bool = curtain_is_up() or _world.is_computer(side)
+	var hidden: bool = curtain_is_up() or _world.is_away(side)
 	_hand.deck_at = _decks[side].top_card()
 	_hand.set_cards([] if hidden else s.players[side].hand, s.players[side].faction)
 	var mine := _world.may_act() and s.turn == side
@@ -481,11 +483,11 @@ func is_blocking() -> bool:
 
 ## The deck may be read, but not to gain time.
 func stops_the_clock() -> bool:
-	return is_blocking() and not deck_is_open()
+	return is_blocking() and not deck_is_open() and _world.online == null
 
 ## Only the player on screen may look, and only into their own deck.
 func open_deck(side: int) -> void:
-	if side != _world.viewer or _world.is_computer(side) or is_blocking() or entrance_is_on():
+	if side != _world.viewer or _world.is_away(side) or is_blocking() or entrance_is_on():
 		return
 	Sound.play("card")
 	var p := _world.state.players[side]
@@ -504,14 +506,16 @@ func entrance_is_on() -> bool:
 
 func show_result() -> void:
 	var s := _world.state
-	if s.is_draw:
+	if _world.cause == "gone":
+		_result = "Match over"
+	elif s.is_draw:
 		_result = "Draw"
 	else:
 		_result = {"You": "Victory", "Enemy": "Defeat"}.get(who(s.winner), "%s wins" % Look.SIDE_NAME[s.winner])
 	refresh()
 	if Session.instant:
 		return
-	var lost: bool = s.winner != -1 and _world.is_computer(s.winner) and not _world.is_computer(1 - s.winner)
+	var lost: bool = s.winner != -1 and _world.is_away(s.winner) and not _world.is_away(1 - s.winner)
 	Sound.play("lose" if lost else "win")
 	_open_dialog(_result, Look.GOLD if s.is_draw else Look.SIDE[s.winner], ending_text(), [
 		["Play again", _restart], ["Look at the board", close_dialog], ["Main menu", _to_menu]], _world.opened.map(func(f): return UnlockView.new(f)))
@@ -519,6 +523,10 @@ func show_result() -> void:
 ## How the match ended.
 func ending_text() -> String:
 	var s := _world.state
+	if _world.cause != "":
+		var mine: bool = s.winner != -1 and _world.is_away(s.winner)
+		return {"gave up": "You gave up." if mine else "The enemy gave up.", "left": "You were gone for too long." if mine else "The enemy left the match.",
+			"gone": "It ended while you were not connected."}[_world.cause]
 	if s.is_draw:
 		return "Nobody has won after %d turns." % GameState.DRAW_TURN
 	var loser: String = {"You": "Your", "Enemy": "The enemy"}.get(who(1 - s.winner), "The %s" % Look.SIDE_NAME[1 - s.winner])
@@ -531,9 +539,11 @@ func ending_text() -> String:
 func open_pause() -> void:
 	if _dialog != null or curtain_is_up():
 		return
+	var ways_out := [["Restart match", leave.bind("Restart this match?", "Restart", _restart)], ["Main menu", leave.bind("Return to the main menu?", "Main menu", _to_menu)]]
+	if _world.online != null:
+		ways_out = [["Main menu", _to_menu]] if _world.state.winner != -1 or _world.state.is_draw else [["Give up", ask.bind("Give up this match?", "The enemy wins.", "Give up", _give_up)]]
 	_open_dialog("Paused", Look.IVORY, "", [
-		["Continue", close_dialog], ["How to play", _open_page.bind("help")], ["Compendium", _open_page.bind("compendium")], ["Settings", _open_page.bind("settings")],
-		["Restart match", leave.bind("Restart this match?", "Restart", _restart)], ["Main menu", leave.bind("Return to the main menu?", "Main menu", _to_menu)]])
+		["Continue", close_dialog], ["How to play", _open_page.bind("help")], ["Compendium", _open_page.bind("compendium")], ["Settings", _open_page.bind("settings")]] + ways_out)
 
 ## Gives this match up for something else, after a question if there is still something to lose.
 func leave(question: String, yes: String, then: Callable) -> void:
@@ -611,9 +621,22 @@ func close_dialog() -> void:
 	_deck_view = null
 
 func _restart() -> void:
+	if _world.online != null:  # the next opponent has to be found first
+		MainMenu.opens_setup = true
+		_to_menu()
+		return
 	get_tree().change_scene_to_file("res://scenes/world.tscn")
 
+## Without a line nobody can be told, but the server will notice.
+func _give_up() -> void:
+	if _world.online.lost:
+		_to_menu()
+	else:
+		_world.online.give_up()
+
 func _to_menu() -> void:
+	if _world.online != null:
+		_world.online.leave()
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 func _unhandled_input(event: InputEvent) -> void:

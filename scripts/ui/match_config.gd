@@ -9,8 +9,12 @@ const SIDE_COLUMN := 104.0
 var menu: MainMenu
 var mode := Switch.new(["PVE", "PVP"], [Color("1d3a55"), Color("6b1f1c")], [Look.IVORY, Look.IVORY])
 var side := Switch.new(["White", "Black"], [Color("e8dfca"), Color("121118")], [Color("231d18"), Look.IVORY])
+## Where the second player sits.
+var place := Switch.new(["Here", "Online"], [Color("3a3226"), Color("1d3a55")], [Look.IVORY, Look.IVORY])
 var level := StopLine.new(MainMenu.LEVEL_NAME)
 var time := StopLine.new(MainMenu.TIME_NAME)
+var _side_row: Control
+var _place_row: Control
 var _level_row: Control
 var _level_value: VBoxContainer
 var _time_value: VBoxContainer
@@ -22,7 +26,10 @@ func _init(m: MainMenu) -> void:
 	col.add_theme_constant_override("separation", 14)
 	add_child(col)
 	col.add_child(_row("Mode", mode, null))
-	col.add_child(_row("Side", side, null))
+	_side_row = _row("Side", side, null)
+	col.add_child(_side_row)
+	_place_row = _row("Opponent", place, null)
+	col.add_child(_place_row)
 	_level_value = _value()
 	_level_row = _row("Difficulty", level, _level_value)
 	col.add_child(_level_row)
@@ -30,6 +37,7 @@ func _init(m: MainMenu) -> void:
 	col.add_child(_row("Turn length", time, _time_value))
 	mode.switched.connect(func(to): menu.choose_opponent(to == 0))
 	side.switched.connect(func(to): menu.set_human_side(to))
+	place.switched.connect(func(to): menu.set_online(to == 1))
 	level.moved.connect(func(to): menu.choose_level(to))
 	time.moved.connect(func(to): menu.choose_time(MainMenu.TIMES[to]))
 	refresh()
@@ -39,8 +47,12 @@ func refresh() -> void:
 	side.set_on(menu.human_side())
 	level.off = not menu.against_computer()
 	level.set_at(menu.level())
+	place.set_on(int(menu.is_online()))
+	side.off = menu.is_online()  # the server draws lots
+	_side_row.modulate.a = 0.32 if side.off else 1.0
+	_place_row.visible = not menu.against_computer()
+	_level_row.visible = menu.against_computer()
 	time.set_at(maxi(0, MainMenu.TIMES.find(menu.turn_time())))
-	_level_row.modulate.a = 0.32 if level.off else 1.0
 	_say(_level_value, level.text(), MainMenu.LEVEL_NOTE[level.at])
 	_say(_time_value, time.text(), MainMenu.TIME_NOTE[time.at])
 

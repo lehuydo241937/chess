@@ -7,6 +7,10 @@ signal switched(to: int)
 const SLIDE := 0.16
 
 var on := 0  ## 0 left, 1 right
+var off := false:  ## it cannot be moved now
+	set(value):
+		off = value
+		mouse_default_cursor_shape = Control.CURSOR_ARROW if off else Control.CURSOR_POINTING_HAND
 var _names: Array
 var _fill: Array   ## colour of the inside, for each end
 var _letters: Array  ## colour of the name, for each end
@@ -25,6 +29,8 @@ func text() -> String:
 	return _names[on]
 
 func press() -> void:
+	if off:
+		return
 	switched.emit(1 - on)
 
 func set_on(to: int) -> void:
@@ -49,7 +55,8 @@ func _slide(to: float) -> void:
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
-		Sound.play("click")
+		if not off:
+			Sound.play("click")
 		press()
 
 func _draw() -> void:

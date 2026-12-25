@@ -42,6 +42,9 @@ static func entry(s: GameState, a: Dictionary) -> Dictionary:
 				e.cells.append(a.to)
 			e.text = "%s uses %s" % [u.plain_name(), GameData.skills[a.skill].name]
 		"card":
+			if a.card == "":  # a trap of an enemy on the server, who tells no more than that
+				e.secret = true
+				return e
 			var d: Dictionary = GameData.cards[a.card]
 			e.art = Look.card_art(a.card, e.faction)
 			e.secret = d.type == "Trap"

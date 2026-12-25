@@ -19,6 +19,8 @@ var war_cry := false
 var respawns: Array = []
 ## Land this player shaped: {"home": level, "left": level, ...}
 var sections: Dictionary = {}
+## Traps of this player that whoever has this copy of the match only knows to exist, see Wire.
+var hidden_traps := 0
 
 func copy() -> PlayerState:
 	var p := PlayerState.new()
@@ -37,4 +39,5 @@ func copy() -> PlayerState:
 	p.war_cry = war_cry
 	p.respawns = respawns
 	p.sections = sections
+	p.hidden_traps = hidden_traps
 	return p

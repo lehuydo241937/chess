@@ -142,8 +142,8 @@ func refresh() -> void:
 			backs.append(_deck(faction, s, s == style))
 		_tray.lay(fronts, backs)
 	_show_picture(Look.splash(faction, style))
-	_who.text = ["You", "Computer"][int(right)] if menu.against_computer() else ["Player 1", "Player 2"][int(right)]
-	_side_name.text = Look.SIDE_NAME[side()]
+	_who.text = ["You", "Computer"][int(right)] if menu.against_computer() or menu.is_online() else ["Player 1", "Player 2"][int(right)]
+	_side_name.text = "" if menu.is_online() else Look.SIDE_NAME[side()]  # the server draws lots
 	_side_name.add_theme_color_override("font_color", Look.SIDE[side()])
 	_tell()
 

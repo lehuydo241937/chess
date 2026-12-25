@@ -7,6 +7,8 @@ var factions: Array = ["Iron Sovereignty", "Dragon Soul"]
 var styles: Array = ["Technology Advancing", "Wings and Claws"]
 ## Which sides the computer plays.
 var computer: Array = [false, true]
+## The second player sits somewhere else. Only remembered until the game is closed.
+var play_online := false
 ## Index into ComputerPlayer.LEVELS.
 var level := 0
 ## 0 means a different match every time.

@@ -195,6 +195,19 @@ on it; Aether drops Scrap.
 ## Winning
 Capture the enemy King. **[mine]** Turn 150 is a draw.
 
+## Online [mine]
+
+- **Two ways to an opponent:** *Play a stranger* takes the next one who asks for it, always with 2
+  minutes for a turn. *Open a room* gives a code of 4 letters for a friend; the room decides about the time.
+- **Sides** are drawn by lot. Only unlocked factions can be played, as at one PC.
+- **The server plays the match.** It has the only complete copy, checks every action by the real
+  rules, and tells each player only what they may know: of the enemy's cards the number, of their
+  hidden traps that they exist, of the own deck what is in it but not the order.
+- **The clock** also runs behind the pause menu. If a player's own clock fails to end a turn, the
+  server does it 60 seconds later (the time that animations take on their screen).
+- **Lost connection:** the game tries to get back by itself. Whoever is gone for 2 minutes loses.
+- **Giving up** loses. A match that was not played to its end unlocks no faction.
+
 ## Balance of the decks
 **[mine]** The deck lists are tuned so that all eight decks win equally often when two computer
 players of level Normal play them. Measured on 2026-12-25 with 22400 matches (a draw is half a

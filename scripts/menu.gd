@@ -12,10 +12,14 @@ const TIMES := [60, 120, 180, 0]
 const TIME_NAME := ["Blitz", "Standard", "Long", "Endless"]
 const TIME_NOTE := ["1 minute", "2 minutes", "3 minutes", "no limit"]
 
+## The menu begins with the setup and not with the title. Only once.
+static var opens_setup := false
+
 var _cover := Cover.new()
 var _root := Control.new()
 var _page: Control
 var _against_computer := true
+var _online := false
 var _human := 0
 var _faction: Array = Session.factions.duplicate()
 var _style: Array = Session.styles.duplicate()
@@ -25,7 +29,8 @@ var _time := 120
 func _ready() -> void:
 	_level = Session.level
 	_time = Session.turn_time
-	_against_computer = Session.computer.has(true)
+	_online = Session.play_online
+	_against_computer = Session.computer.has(true) and not _online
 	_human = 1 if Session.computer[0] and not Session.computer[1] else 0
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_cover)
@@ -33,7 +38,11 @@ func _ready() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
+	Online.changed.connect(_on_line)
 	open_title()
+	if opens_setup:
+		opens_setup = false
+		open_setup()
 
 func cover() -> Cover:
 	return _cover
@@ -48,6 +57,7 @@ func _show_page(p: Control) -> void:
 	_root.add_child(p)
 
 func open_title() -> void:
+	Online.leave()
 	_cover.change()
 	var page := Control.new()
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -121,8 +131,38 @@ func _refresh() -> void:
 
 func choose_opponent(computer: bool) -> void:
 	_against_computer = computer
+	if computer:
+		set_online(false)
 	_check_choices()
 	_refresh()
+
+## Two people: at this PC, or one of them somewhere else.
+func set_online(on: bool) -> void:
+	if on:
+		_against_computer = false
+	elif _online:
+		Online.leave()
+	_online = on
+	Session.play_online = on
+	_check_choices()
+	_refresh()
+
+func is_online() -> bool:
+	return _online
+
+func play_online(want: String, code := "") -> void:
+	store_choices()
+	Session.save()
+	Online.play(want, _faction[_human], _style[_human], _time, code)
+
+func _on_line() -> void:
+	if _online and Online.stage == Connection.PLAYING and not Session.instant:
+		get_tree().change_scene_to_file("res://scenes/world.tscn")
+
+## A room that is open already takes over what is changed.
+func _tell_room() -> void:
+	if _online:
+		Online.change(_faction[_human], _style[_human], _time)
 
 ## The player takes faction and deck along to the other side.
 func set_human_side(side: int) -> void:
@@ -151,6 +191,7 @@ func choose(side: int, faction: String, style: String) -> void:
 		return
 	_faction[side] = faction
 	_style[side] = style if style in GameData.styles(faction) else GameData.styles(faction)[0]
+	_tell_room()
 	_refresh()
 
 func choose_level(to: int) -> void:
@@ -160,6 +201,7 @@ func choose_level(to: int) -> void:
 ## Seconds for each turn, 0 without a clock.
 func choose_time(seconds: int) -> void:
 	_time = seconds
+	_tell_room()
 	_refresh()
 
 func against_computer() -> bool:

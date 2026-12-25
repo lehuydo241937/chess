@@ -23,6 +23,7 @@ config/icon="res://scr/ui/cover/icon.png"
 
 Session="*res://scripts/session.gd"
 Sound="*res://scripts/sound.gd"
+Online="*res://scripts/net/connection.gd"
 
 [display]
 

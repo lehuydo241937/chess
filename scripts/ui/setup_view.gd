@@ -8,6 +8,8 @@ const HALF_KEYS := [[KEY_A, KEY_D, KEY_W, KEY_S], [KEY_LEFT, KEY_RIGHT, KEY_UP, 
 var menu: MainMenu
 var halves: Array[DeckHalf] = []
 var config: MatchConfig
+var room: RoomHalf  ## in the place of the right half, if the opponent is online
+var _go: Button
 
 func _init(m: MainMenu) -> void:
 	menu = m
@@ -16,6 +18,8 @@ func _init(m: MainMenu) -> void:
 	for i in 2:
 		halves.append(DeckHalf.new(m, i == 1))
 		add_child(halves[i])
+	room = RoomHalf.new(m)
+	add_child(room)
 	var line := TextureRect.new()
 	line.texture = load("res://scr/ui/decks/split.png")
 	line.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -38,10 +42,10 @@ func _init(m: MainMenu) -> void:
 	add_child(col)
 	config = MatchConfig.new(m)
 	col.add_child(config)
-	var go := _button("Start", "Enter", m.start, 34, 330)
-	go.add_theme_stylebox_override("normal", Dress.button(Dress.NONE, Color(1.45, 1.3, 1.0), 0.42))
-	go.add_theme_color_override("font_color", Look.GOLD)
-	col.add_child(go)
+	_go = _button("Start", "Enter", m.start, 34, 330)
+	_go.add_theme_stylebox_override("normal", Dress.button(Dress.NONE, Color(1.45, 1.3, 1.0), 0.42))
+	_go.add_theme_color_override("font_color", Look.GOLD)
+	col.add_child(_go)
 	col.add_child(_button("Back", "Esc", m.open_title, 24, 220))
 	refresh()
 
@@ -49,6 +53,13 @@ func refresh() -> void:
 	for h in halves:
 		h.refresh()
 	config.refresh()
+	halves[1].visible = not menu.is_online()
+	room.visible = menu.is_online()
+	_go.visible = not menu.is_online()
+	room.refresh()
+
+func start_button() -> Button:
+	return _go
 
 func _button(text: String, key: String, pressed: Callable, letters: int, wide: float) -> Button:
 	var b := Look.button(text, pressed, letters, wide)
@@ -76,10 +87,12 @@ func take_key(e: InputEventKey) -> bool:
 			menu.open_title()
 			return true
 		KEY_ENTER, KEY_KP_ENTER:
+			if menu.is_online():
+				return false
 			Sound.play("click")
 			menu.start()
 			return true
-	for i in 2:
+	for i in 1 if menu.is_online() else 2:
 		var which: int = HALF_KEYS[i].find(e.physical_keycode if i == 0 else e.keycode)
 		var cap: String = DeckHalf.KEYS[i][which] if which >= 0 else ""
 		if cap in halves[i].guide.keys():

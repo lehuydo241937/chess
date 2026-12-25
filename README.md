@@ -1,7 +1,7 @@
 # Chess War
 
-Chess with heroes, cards and four factions, for two players on one PC or against the
-computer. Made with Godot 4.6.
+Chess with heroes, cards and four factions, for two players on one PC or online, or against
+the computer. Made with Godot 4.6.
 
 - **Play:** open the project in Godot and press F5, or run `build/ChessWar.exe`.
 - **Rules:** *How to play* in the main menu for what holds for everyone, *Compendium* for the
@@ -17,6 +17,7 @@ computer. Made with Godot 4.6.
 | Rules engine (no graphics) | `scripts/core/`, `scripts/movements.gd` |
 | Match on screen | `scenes/world.tscn`, `scripts/match_monitor.gd`, `scripts/piece.gd`, `scripts/view/` |
 | Transformation scenes | `scripts/view/entrance.gd` (who does what when), `scripts/view/stage_props.gd` (dragon, tentacles), `scr/shader/transform.gdshader` (new model), `scr/shader/old_piece.gdshader` (old piece) |
+| Playing online | `scripts/net/lobby.gd` (the server: rooms, matches, who is told what), `wire.gd` (a match as one player may know it), `connection.gd` (the game's end, autoload `Online`), `scripts/ui/room_half.gd`; address of the server: `data/online.json`; running it: `server/README.md` |
 | Menus and HUD | `scripts/menu.gd`, `scripts/ui.gd`, `scripts/ui/` |
 | Screen before a match | `scripts/ui/setup_view.gd` (the whole), `deck_half.gd` (one player), `flip_tray.gd` (logos that turn into decks), `match_config.gd` (settings), `switch.gd`, `stop_line.gd`, `key_guide.gd`; what was chosen: `scripts/menu.gd` |
 | Pictures of the decks | `scr/ui/decks/`, large versions in `art/decks/`, drawn by `tools/cover/decks.py`; which piece stands for a deck: `hero` in `data/cards.json` |

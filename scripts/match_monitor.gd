@@ -25,6 +25,16 @@ var selected := 0
 var tool := {}
 var busy := false
 
+## The line to the server if the other player sits somewhere else; null if not.
+var online: Connection
+## How a match on the server has ended, if not on the board: "gave up", "left" or "gone".
+var cause := ""
+var _asked := false    ## the server has not answered to the last action yet
+var _missing := false  ## the enemy has lost the connection
+## Seconds a player has for each turn; 0 for as long as they like.
+var turn_time: int:
+	get: return online.time if online != null else Session.turn_time
+
 var entrance := Entrance.new()
 ## The last moves of both players, see Chronicle. The newest is at the end.
 var history: Array = []
@@ -51,10 +61,17 @@ func _ready() -> void:
 	ui.setup(self)
 	entrance.setup(self)
 	add_child(entrance)
-	var match_seed: int = Session.match_seed if Session.match_seed != 0 else randi()
-	load_state(GameState.new_match(Session.factions, Session.styles, match_seed))
+	if Online.stage == Connection.PLAYING:
+		online = Online
+		online.changed.connect(ui.refresh)
+		var m := online.next()
+		load_state(Wire.open(m.state))
+		_seconds = m.left
+	else:
+		var match_seed: int = Session.match_seed if Session.match_seed != 0 else randi()
+		load_state(GameState.new_match(Session.factions, Session.styles, match_seed))
 	if not Session.instant:
-		Models.prepare(Session.factions)
+		Models.prepare(state.players.map(func(p): return p.faction))
 	Sound.play("turn")
 	_next_step()
 
@@ -74,9 +91,9 @@ func load_state(s: GameState) -> void:
 	history = []
 	opened = []
 	_counted = false
-	_seconds = Session.turn_time
+	_seconds = turn_time
 	viewer = s.turn
-	if Session.computer[viewer] and not Session.computer[1 - viewer]:
+	if is_away(viewer) and not is_away(1 - viewer):
 		viewer = 1 - viewer
 	camera.look_from(viewer, true)
 	board.show_names(viewer)
@@ -84,16 +101,20 @@ func load_state(s: GameState) -> void:
 	cancel()
 
 func is_computer(side: int) -> bool:
-	return Session.computer[side]
+	return online == null and Session.computer[side]
+
+## Nobody at this screen plays this side: the computer does, or somebody on the server.
+func is_away(side: int) -> bool:
+	return side != online.side if online != null else Session.computer[side]
 
 ## The enemies that could kill the King of whoever plays now; only told to people.
 func threats() -> Array:
 	var over := state.winner != -1 or state.is_draw
-	return [] if over or busy or is_computer(state.turn) else state.king_danger(state.turn)
+	return [] if over or busy or is_away(state.turn) else state.king_danger(state.turn)
 
 ## The person at the screen may act now.
 func may_act() -> bool:
-	return not busy and state.winner == -1 and not state.is_draw and not is_computer(state.turn) and not ui.curtain_is_up()
+	return not busy and state.winner == -1 and not state.is_draw and not is_away(state.turn) and not ui.curtain_is_up() and not (online != null and online.lost)
 
 # --- Choosing ------------------------------------------------------------
 
@@ -269,11 +290,17 @@ func end_turn() -> void:
 
 ## The share of the time for this turn that is left, or -1 without a clock.
 func time_left() -> float:
-	return clampf(_seconds / Session.turn_time, 0.0, 1.0) if Session.turn_time > 0 else -1.0
+	return clampf(_seconds / turn_time, 0.0, 1.0) if turn_time > 0 else -1.0
 
-## Runs the clock. It only runs while somebody at the screen can act.
+## Runs the clock. It only runs while somebody at the screen can act, or somebody on the server.
 func tick(delta: float) -> void:
-	if Session.turn_time <= 0 or not may_act() or ui.stops_the_clock():
+	if turn_time <= 0:
+		return
+	if online != null and is_away(state.turn) and not busy and state.winner == -1 and not state.is_draw:
+		_seconds -= delta  # only shown: the server ends their turn
+		ui.timeline.show_time(time_left(), maxf(0.0, _seconds))
+		return
+	if not may_act() or ui.stops_the_clock():
 		return
 	var before := ceili(_seconds)
 	_seconds -= delta
@@ -288,21 +315,38 @@ func tick(delta: float) -> void:
 # --- Playing -------------------------------------------------------------
 
 ## Applies an action and plays back what happened. Returns once everything has settled.
+## A match on the server is not touched here: the action is sent, and `listen` gets the answer.
 func do(a: Dictionary) -> bool:
 	if busy:
 		return false
-	var entry := {}
-	if a.t != "end" and (not a.has("id") or state.units.has(a.id)):
-		entry = Chronicle.entry(state, a)
-	var before := Chronicle.names(state, state.turn)
-	var actor: int = a.get("id", 0)
-	if a.t == "card" and a.card in ["haste", "overdrive"]:
-		actor = state.unit_at(a.to).id
+	if online != null:
+		busy = true
+		_asked = true
+		cancel()
+		online.act(a)
+		return true
+	var about := _about(a)
 	if not state.apply(a):
 		return false
-	busy = true
 	var list := state.events.duplicate()
 	state.events.clear()
+	await _play_back(a, about, list)
+	return true
+
+## What has to be known about an action from before it happens.
+func _about(a: Dictionary) -> Dictionary:
+	var out := {"entry": {}, "names": Chronicle.names(state, state.turn), "actor": a.get("id", 0)}
+	if a.t != "end" and (not a.has("id") or state.units.has(a.id)):
+		out.entry = Chronicle.entry(state, a)
+	if a.t == "card" and a.card in ["haste", "overdrive"]:
+		out.actor = state.unit_at(a.to).id
+	return out
+
+## Shows an action that `state` already contains.
+func _play_back(a: Dictionary, about: Dictionary, list: Array) -> void:
+	busy = true
+	var entry: Dictionary = about.entry
+	var actor: int = about.actor
 	if not entry.is_empty():
 		history = (history + [entry]).slice(-Chronicle.KEEP)
 	cancel()
@@ -313,7 +357,7 @@ func do(a: Dictionary) -> bool:
 	if a.t == "end":
 		_tell_land(list)
 	if not entry.is_empty():  # told when it has been seen
-		entry.more = Chronicle.results(list, before, state)
+		entry.more = Chronicle.results(list, about.names, state)
 	_sync()
 	busy = false
 	# Whoever has got a second move is about to make it.
@@ -322,7 +366,48 @@ func do(a: Dictionary) -> bool:
 	_show_choices()
 	settled.emit()
 	_next_step()
-	return true
+
+## Takes the next piece of news from the server, unless something is still being shown.
+func listen() -> void:
+	if online == null or busy and not _asked:
+		return
+	var m := online.next()
+	if m.is_empty():
+		return
+	match m.t:
+		"did":
+			var about := _about(m.action)
+			_asked = false
+			state = Wire.open(m.state)
+			await _play_back(m.action, about, m.events)
+		"start", "refused":  # the match as it really is
+			var past := history
+			load_state(Wire.open(m.state))
+			history = past
+			_asked = false
+			_missing = false
+			_seconds = m.left
+			cancel()
+			_next_step()
+		"over":
+			_asked = false
+			busy = false
+			cause = m.why
+			state.winner = m.winner
+			state.is_draw = m.winner == -1
+			cancel()
+			_next_step()
+		"away", "here":
+			_missing = m.t == "away"
+			ui.refresh()
+
+## What is wrong with the connection, "" if nothing is.
+func trouble() -> String:
+	if online == null or state.winner != -1 or state.is_draw:
+		return ""
+	if online.lost:
+		return "Connection lost. Trying to get back into the match."
+	return "The enemy has lost the connection. If they do not come back soon, you win." if _missing else ""
 
 ## Infection that comes from standing on Eldritch land is nobody's move, so it is told here.
 func _tell_land(events: Array) -> void:
@@ -339,7 +424,8 @@ func _next_step() -> void:
 	if state.winner != -1 or state.is_draw:
 		if not _counted:
 			_counted = true
-			opened = Session.finish_match([0, 1].filter(func(side): return not is_computer(side)).map(func(side): return state.players[side].faction))
+			if cause == "":  # else it was not played to its end
+				opened = Session.finish_match([0, 1].filter(func(side): return not is_away(side)).map(func(side): return state.players[side].faction))
 		ui.show_result()
 	elif is_computer(state.turn):
 		_computer_step.call_deferred()
@@ -591,12 +677,12 @@ func _show_event(e: Dictionary) -> void:
 			await _show_card(p, e)
 
 func _show_turn(side: int) -> void:
-	_seconds = Session.turn_time
+	_seconds = turn_time
 	_sync()
-	if not is_computer(side):
+	if not is_away(side):
 		var swap := viewer != side
 		viewer = side
-		if swap or (not is_computer(0) and not is_computer(1)):
+		if swap or (not is_away(0) and not is_away(1)):
 			ui.raise_curtain(side)
 			if not Session.instant:
 				await ui.curtain_closed
@@ -731,10 +817,9 @@ func _show_skill(p: ChessPiece, e: Dictionary) -> void:
 			await _wait(0.15)
 
 func _show_card(p: ChessPiece, e: Dictionary) -> void:
-	var d: Dictionary = GameData.cards[e.card]
-	var secret: bool = d.type == "Trap"
+	var secret: bool = e.card == "" or GameData.cards[e.card].type == "Trap"
 	Sound.play("card")
-	if e.side != viewer or is_computer(e.side):
+	if e.side != viewer or is_away(e.side):
 		await ui.show_card(e.card, state.players[e.side].faction, secret)
 	if e.card == "wyrmfire":
 		Sound.play("roar", 1.2)
@@ -770,6 +855,7 @@ func _process(delta: float) -> void:
 	Models.poll()
 	if not Session.instant:
 		tick(delta)
+		listen()
 	var c := Vector2i(999, 999)
 	if get_viewport().gui_get_hovered_control() == null and not ui.is_blocking():
 		c = cell_under(_mouse)

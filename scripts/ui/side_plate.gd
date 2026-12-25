@@ -66,7 +66,7 @@ func refresh(s: GameState, computer: bool, mine := true) -> void:
 	_rim.show_mana(p.faction, p.mana, p.max_mana)
 	_mana = p.mana
 	_next = s.next_mana(side)
-	_traps = 0
+	_traps = p.hidden_traps
 	if not mine:
 		for u: UnitState in s.units.values().filter(func(u): return u.side == side):
 			_traps += u.slots.filter(func(c): return GameData.cards[c].type == "Trap").size() + u.parts.filter(func(p): return p.trap != "").size()
