@@ -43,6 +43,8 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	Online.changed.connect(_on_line)
+	Sound.matter = "wood"
+	Sound.want({"menu": 1.0})
 	open_title()
 	if opens_setup:
 		opens_setup = false

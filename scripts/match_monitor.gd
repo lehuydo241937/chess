@@ -48,6 +48,7 @@ var _volley := {}
 var _seconds := 0.0  ## left on the clock of this turn
 var opened: Array = []  ## factions that this match has unlocked
 var _counted := false
+var _mood := Mood.new()
 var _salt := randi() % 100000
 
 @onready var board: Board = $Board
@@ -89,6 +90,7 @@ func load_state(s: GameState) -> void:
 	pieces.clear()
 	board.clear()
 	history = []
+	_mood = Mood.new()
 	opened = []
 	_counted = false
 	_seconds = turn_time
@@ -133,7 +135,7 @@ func click_cell(c: Vector2i) -> void:
 func select(u: UnitState) -> void:
 	tool = {}
 	selected = u.id
-	Sound.play("click", 1.2)
+	Sound.press("tap")
 	_show_choices()
 
 func cancel() -> void:
@@ -457,6 +459,15 @@ func _wait(seconds: float) -> void:
 	t.tween_interval(seconds / Session.speed)
 	await t.finished
 
+## The side at the screen hears its own faction: louder drums in a fight, and its King's heart if he is threatened.
+func _set_music() -> void:
+	var name: String = Sound.MATTERS[1 + GameData.FACTIONS.find(state.players[viewer].faction)]
+	Sound.matter = name
+	if state.winner != -1 or state.is_draw:
+		Sound.want({name + "_calm": 0.35})
+	else:
+		Sound.want({name + "_calm": 1.0, name + "_battle": _mood.battle(), "danger": 1.0 if state.king_threatened(viewer) else 0.0})
+
 ## Makes the scene equal to the rules, whatever the animations did.
 func _sync() -> void:
 	for id in pieces.keys():
@@ -473,6 +484,7 @@ func _sync() -> void:
 		p.scale = Vector3.ONE
 		p.set_ready(u.side != state.turn or _has_something_to_do(u))
 	board.sync(state)
+	_set_music()
 	ui.refresh()
 
 func _has_something_to_do(u: UnitState) -> bool:
@@ -503,6 +515,8 @@ func _rebuild(id: int) -> ChessPiece:
 	return p
 
 func _show_event(e: Dictionary) -> void:
+	_mood.hear(e)
+	_set_music()
 	var p: ChessPiece = pieces.get(e.get("id", 0))
 	if p == null and e.has("id") and not e.e in ["spawn", "card"]:
 		return

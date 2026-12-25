@@ -61,7 +61,7 @@ def chord(fs, sec, d, gap=.05, **k):
 
 
 os.makedirs(OUT, exist_ok=True)
-save("click", mix((0, tone(1300, .05, 70), .6), (0, noise(.03, 120, .3, .9), .4)), .35)
+save("snap", mix((0, tone(1300, .05, 70), .6), (0, noise(.03, 120, .3, .9), .4)), .35)
 save("move", mix((0, noise(.12, 38, .01, .12), 1), (.02, tone(150, .14, 30), .8)), .6)
 save("card", noise(.22, 16, .15, .6, .03), .4)
 save("draw", noise(.12, 26, .25, .8, .02), .28)
@@ -86,40 +86,4 @@ save("warn", mix((0, tone(330, .22, 9, (1, .5, .4)), 1), (.2, tone(247, .4, 6, (
 save("win", mix((0, chord((392, 494, 587, 784), 1.6, 1.8, .16), 1), (.7, chord((523, 659, 784, 1047), 1.8, 1.6, .02), 1)), .65)
 save("lose", chord((330, 311, 262, 196), 1.6, 1.7, .3), .6)
 
-# Music: slow plucked line over a drone in D dorian, loops cleanly after 16 bars.
-beat = 60 / 72
-bars = 16
-total = int(SR * beat * 4 * bars)
-y = np.zeros(total + SR * 6)
-
-
-def put(sig, at, g):
-    i = int(at * SR)
-    y[i:i + len(sig)] += sig[:len(y) - i] * g
-
-
-D = 146.83
-sc = [0, 2, 3, 5, 7, 9, 10, 12, 14, 15, 17, 19]
-roots = [0, 0, -2, -2, -4 + 0, -4, -5, -5] * 2
-line = [7, None, 4, 5, None, 3, 2, None, 0, None, 2, 4, None, 5, 4, None,
-        9, None, 7, 8, None, 7, 5, None, 4, None, 5, 4, 2, None, 1, None]
-for b in range(bars):
-    at = b * 4 * beat
-    f = D / 2 * 2 ** (roots[b] / 12)
-    for m, g in ((1, .20), (1.5, .11), (2, .08)):
-        x = t(4 * beat + 1.2)
-        e = np.minimum(x / 1.0, 1) * np.minimum((x[-1] - x) / 1.2, 1)
-        put(np.sin(2 * np.pi * f * m * x + .6 * np.sin(2 * np.pi * .3 * x)) * e, at, g)
-    put(tone(lambda x: 85 * np.exp(-x * 9) + 42, .6, 7, (1, .3)), at, .30)
-    put(tone(lambda x: 85 * np.exp(-x * 9) + 42, .5, 9, (1, .3)), at + 2.5 * beat, .16)
-    for i in range(4):
-        n = line[(b * 4 + i) % len(line)]
-        if n is not None:
-            put(tone(D * 2 ** (sc[n] / 12), 2.2, 2.1, (1, .5, .28, .12, .06), .004), at + i * beat, .15)
-            if b % 4 == 3 and i % 2 == 0:
-                put(tone(D * 2 * 2 ** (sc[n] / 12), 1.6, 3, (1, .3)), at + (i + .5) * beat, .05)
-y[:len(y) - total] += y[total:]
-save("music", y[:total], .55)
 print(len(os.listdir(OUT)), "files")
-# Last, so that the noise in all other sounds stays the same.
-save("tick", mix((0, tone(2100, .05, 80, (1, .3, .5)), .8), (0, noise(.02, 160, .3, .9), .5), (.012, tone(900, .06, 60), .4)), .32)

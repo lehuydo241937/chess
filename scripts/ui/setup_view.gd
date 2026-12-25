@@ -93,20 +93,20 @@ func _unhandled_key_input(e: InputEvent) -> void:
 func take_key(e: InputEventKey) -> bool:
 	match e.keycode:
 		KEY_ESCAPE:
-			Sound.play("click")
+			Sound.press("back")
 			menu.open_title()
 			return true
 		KEY_ENTER, KEY_KP_ENTER:
 			if _go.disabled:
 				return false
-			Sound.play("click")
+			Sound.press("heavy")
 			menu.start()
 			return true
 	for i in 1 if menu.is_online() else 2:
 		var which: int = HALF_KEYS[i].find(e.physical_keycode if i == 0 else e.keycode)
 		var cap: String = DeckHalf.KEYS[i][which] if which >= 0 else ""
 		if cap in halves[i].guide.keys():
-			Sound.play("click")
+			Sound.press("tap")
 			halves[i].guide.use(cap)
 			return true
 	return false

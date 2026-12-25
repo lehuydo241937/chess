@@ -34,7 +34,8 @@ the computer. Made with Godot 4.6.
 | Meaning of the fixed words (attack, shield, infection) | `scripts/ui/glossary.gd` |
 | Models, their pictures and animations (made by script) | `tools/blender/*.py`, output in `scr/model/` |
 | How they look and move in the game | `scripts/view/models.gd`, `scr/shader/piece.gdshader`, `scr/shader/surface.gdshaderinc` |
-| Sounds and music (made by script) | `tools/audio/make_audio.py`, output in `scr/audio/` |
+| Sounds and music (made by script) | `tools/audio/`, output in `scr/audio/`; how to make them again: `docs/STRUCTURE.md` |
+| What is heard when | `scripts/sound.gd` (buttons, layers of the music), `scripts/mood.gd` (how hot the fight is), `way_of` in `scripts/ui/look.gd` (which button sounds light, heavy or soft) |
 
 Changing a number in the JSON files is enough to rebalance the game. The texts on cards
 are in the same files, so change both.

@@ -44,7 +44,7 @@ func drag_to(part: float) -> void:
 	var to := mini(roundi(clampf(part, 0.0, 1.0) * (_names.size() - 1)), last)
 	if to != at:
 		at = to
-		Sound.play("tick")
+		Sound.press("notch")
 		moved.emit(to)
 	if not held:
 		_glide()

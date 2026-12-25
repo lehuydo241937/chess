@@ -56,7 +56,7 @@ func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
 		if not off:
-			Sound.play("click")
+			Sound.press("notch")
 		press()
 
 func _draw() -> void:

@@ -125,7 +125,7 @@ func _build_top() -> void:
 	_pause.add_theme_color_override("icon_hover_color", Color(1.35, 1.35, 1.35))
 	_pause.add_theme_color_override("icon_pressed_color", Color(0.75, 0.75, 0.75))
 	_pause.pressed.connect(func():
-		Sound.play("click")
+		Sound.press("tap")
 		open_pause())
 	_put(_pause, Control.PRESET_TOP_RIGHT, Rect2(-EDGE - 66, EDGE - 10, 66, 66))
 

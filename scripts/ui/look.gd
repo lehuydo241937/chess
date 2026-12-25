@@ -88,6 +88,12 @@ static func paragraph(text: String, size := 20, color := IVORY) -> Label:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
 
+## How a button with this text sounds.
+static func way_of(text: String) -> String:
+	if text in ["Play", "Start", "Find match", "End turn", "Open a room", "Join a room", "Join anyway", "Play again", "Restart", "Give up"]:
+		return "heavy"
+	return "back" if text in ["Back", "Cancel", "Close", "Got it", "Continue", "Keep playing", "Look at the board"] else "tap"
+
 static func button(text: String, pressed: Callable, size := 24, wide := 0.0) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -95,7 +101,7 @@ static func button(text: String, pressed: Callable, size := 24, wide := 0.0) -> 
 	b.add_theme_font_size_override("font_size", size)
 	b.custom_minimum_size = Vector2(wide, 0)
 	b.pressed.connect(func():
-		Sound.play("click")
+		Sound.press(way_of(b.text))
 		pressed.call())
 	return b
 

@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://c80woaf23rw53"
-path="res://.godot/imported/click.wav-2b40220c1814faf57ecd6b327d0f801f.sample"
+uid="uid://dc5snywm8s4j6"
+path="res://.godot/imported/wood_tap1.wav-d1cf4b8122eaed2dbe2ed80244e1970e.sample"
 
 [deps]
 
-source_file="res://scr/audio/click.wav"
-dest_files=["res://.godot/imported/click.wav-2b40220c1814faf57ecd6b327d0f801f.sample"]
+source_file="res://scr/audio/ui/wood_tap1.wav"
+dest_files=["res://.godot/imported/wood_tap1.wav-d1cf4b8122eaed2dbe2ed80244e1970e.sample"]
 
 [params]
 

@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://dg48qjmhdarjl"
-path="res://.godot/imported/music.wav-7b9a1fd2f9737efd747dda517a6d35a9.sample"
+uid="uid://di87mygk8pdll"
+path="res://.godot/imported/iron_tap4.wav-57eb653f082eb2f490797c65ffb0475f.sample"
 
 [deps]
 
-source_file="res://scr/audio/music.wav"
-dest_files=["res://.godot/imported/music.wav-7b9a1fd2f9737efd747dda517a6d35a9.sample"]
+source_file="res://scr/audio/ui/iron_tap4.wav"
+dest_files=["res://.godot/imported/iron_tap4.wav-57eb653f082eb2f490797c65ffb0475f.sample"]
 
 [params]
 

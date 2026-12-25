@@ -309,7 +309,7 @@ func _plan_way(at: Vector3) -> void:
 			_cue(_when(0.80), func(): Sound.play("roar", 0.75))
 		"unfold":
 			for i in 3:
-				_cue(_when(-0.06 + 0.11 * i), func(): Sound.play("click", 0.7 + 0.1 * i))
+				_cue(_when(-0.06 + 0.11 * i), func(): Sound.play("snap", 0.7 + 0.1 * i))
 			for i in 3:
 				_cue(_when(0.29 + 0.08 * i), func(): Sound.play("block", 0.9 + 0.1 * i))
 			_cue(_when(0.17), func():
@@ -355,7 +355,7 @@ func _arrive(kind: String, at: Vector3, first: bool, n: int) -> void:
 				Sound.play("infect", 0.8 + 0.09 * (n % 6))
 		"unfold":
 			if first:
-				Sound.play("click" if n % 2 else "block", 1.0 + 0.12 * (n % 5))
+				Sound.play("snap" if n % 2 else "block", 1.0 + 0.12 * (n % 5))
 				fx.burst(at, _glow, 7, 3.0)
 		_:
 			fx.burst(at, _glow, 7, 2.8, 2.2)

@@ -78,7 +78,7 @@ each player what that player may know. The answer holds the events and the new s
 | Name | File | For |
 |---|---|---|
 | `Session` | `scripts/session.gd` | choices for the next match, settings, unlocked factions; saved in `user://settings.cfg` |
-| `Sound` | `scripts/sound.gd` | `Sound.play("hit")` and the music |
+| `Sound` | `scripts/sound.gd` | `Sound.play("hit")`, `Sound.press("tap")` for buttons, `Sound.want({...})` for the layers of the music |
 | `Online` | `scripts/net/connection.gd` | the line to the server |
 
 ## Data
@@ -108,6 +108,7 @@ its own, so a change to them also has to go to the server (`server/README.md`).
 | `board_square_main.gd` | one square: land, light or dark top, glow |
 | `board_square_static_body_3D.gd` | sparks around the square under the mouse |
 | `session.gd`, `sound.gd` | autoloads, see above |
+| `mood.gd` | how hot the fight is, for the music |
 
 ### `scripts/core/`: the rules
 
@@ -165,10 +166,24 @@ Scripts make the pictures, models and sounds in `scr/`; only the fonts and the s
 | `tools/blender/portraits.py` | pictures of the other cards in `scr/ui/cards/` | `ui/card_view.gd` |
 | `tools/blender/interface.py` | frames, card backs, mana in `scr/ui/skin/` | `ui/dress.gd` |
 | `tools/cover/` | `art/`, and from there by `into_game.py` `scr/ui/cover/` and `scr/ui/decks/` | `ui/cover.gd`, `ui/look.gd` |
-| `tools/audio/make_audio.py` | `scr/audio/` | `sound.gd` |
+| `tools/audio/make_audio.py` | what happens on the board: `scr/audio/*.wav` | `sound.gd` |
+| `tools/audio/clicks.py` | buttons, `scr/audio/ui/<material>_<way><number>.wav`, and the clock, `tick.wav` | `sound.gd` |
+| `tools/audio/music.py`, then `encode.py` | `build/music/*.wav`, then `scr/audio/music/*.ogg` | `sound.gd` |
 
 The names are put together in the code (`"%s_%s_%s.png"`), so searching for a file name often
 finds nothing although the file is used.
+
+### Music
+
+It is one song of 32 bars (96 seconds) in ten layers with the same speed and the same chords, so they
+fit together at any moment: `menu`, for each faction `calm` and `battle`, and `danger`. In the game all
+of them run at once and only their loudness changes. `instruments.py` has the instruments, `music.py`
+the notes. To make it again (about three minutes; `encode.py` runs inside Blender because it can write OGG):
+
+```
+python tools/audio/music.py                 # or only some: iron_calm danger
+blender --background --factory-startup --python tools/audio/encode.py
+```
 
 ## Tests and measurements
 
