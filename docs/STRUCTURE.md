@@ -23,6 +23,7 @@ chess-war/
 │  ├─ shader/
 │  ├─ audio/
 │  └─ ui/                cards, portraits, frames (skin), covers, decks, fonts
+├─ art/                  large versions of the covers and deck pictures, not loaded by the game
 ├─ server/               the online server: start script, Docker files, how to install it
 ├─ tests/                automatic tests
 ├─ tools/                scripts that make the models, pictures and sounds, and measure balance
@@ -30,8 +31,7 @@ chess-war/
 ```
 
 Only on the PC, not in git (see `.gitignore`): `.godot/` (Godot's cache), `build/` (the finished
-game and the packed server), `art/` (large versions of the covers and deck pictures, made by
-`tools/cover`), old notes and files the game no longer uses.
+game and the packed server), old notes and files the game no longer uses.
 
 ## Layers
 
@@ -185,4 +185,4 @@ After cloning, let Godot import everything once. This takes a few minutes:
 godot --headless --path . --import
 ```
 
-Then the game starts with F5 in the editor.
+Then the game starts with F5 in the editor. How to build `ChessWar.exe` is in `README.md`.

@@ -21,11 +21,11 @@ the computer. Made with Godot 4.6.
 | Playing online | `scripts/net/lobby.gd` (the server: rooms, matches, who is told what), `wire.gd` (a match as one player may know it), `connection.gd` (the game's end, autoload `Online`), `scripts/ui/room_half.gd`; address of the server: `data/online.json`; running it: `server/README.md` |
 | Menus and HUD | `scripts/menu.gd`, `scripts/ui.gd`, `scripts/ui/` |
 | Screen before a match | `scripts/ui/setup_view.gd` (the whole), `deck_half.gd` (one player), `flip_tray.gd` (logos that turn into decks), `match_config.gd` (settings), `switch.gd`, `stop_line.gd`, `key_guide.gd`; what was chosen: `scripts/menu.gd` |
-| Pictures of the decks | `scr/ui/decks/`, large versions in `art/decks/` (not in git), drawn by `tools/cover/decks.py`; which piece stands for a deck: `hero` in `data/cards.json` |
+| Pictures of the decks | `scr/ui/decks/`, large versions in `art/decks/`, drawn by `tools/cover/decks.py`; which piece stands for a deck: `hero` in `data/cards.json` |
 | Look of each faction on the screen | `scripts/ui/dress.gd` (colours, frames, buttons), pictures in `scr/ui/skin/` |
 | Tag of a player and their deck | `scripts/view/standing.gd` (what the signs say), `scripts/ui/side_plate.gd`, `scripts/ui/deck_view.gd` |
 | Which factions are unlocked | `scripts/session.gd` (rule and save), locks in `scripts/menu.gd`, `scripts/ui/unlock_view.gd` |
-| Covers behind the menu | `scripts/ui/cover.gd`, pictures in `scr/ui/cover/`; large versions in `art/cover/` (not in git) |
+| Covers behind the menu | `scripts/ui/cover.gd`, pictures in `scr/ui/cover/`; large versions in `art/cover/` |
 | Timeline and time left | `scripts/ui/timeline.gd`, `scr/shader/beam.gdshader`; what is in it: `scripts/view/chronicle.gd` |
 | Piece panel and its maps | `scripts/view/dossier.gd` (the text), `scripts/core/reach.gd` (the squares), `scripts/ui/piece_panel.gd`, `scripts/ui/area_map.gd` |
 | What the pointer says a click will do | `foresee` and `preview` in `scripts/view/chronicle.gd`: the action is tried out on a copy of the match |
@@ -43,6 +43,20 @@ are in the same files, so change both.
 The models are built for their sizes, so if you change one, change its model too: the
 `plinth(k)` or `big_plinth(k, wide, long)` call in that faction's script, and the body on
 top. `test_models` checks that every model fits its squares.
+
+## Building the game
+
+Needs Godot 4.6 (the standard version, not .NET) and its export templates: in the editor
+*Editor > Manage Export Templates > Download and Install*, once on every PC.
+
+```
+godot --headless --path . --import
+mkdir build
+godot --headless --path . --export-release Windows build/ChessWar.exe
+```
+
+In the editor: *Project > Export > Windows > Export Project*, without *Export With Debug*.
+The result is one file of about 1 GB that needs nothing else to run.
 
 ## Checks
 
