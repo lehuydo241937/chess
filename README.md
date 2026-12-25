@@ -61,7 +61,7 @@ The result is one file of about 1 GB that needs nothing else to run.
 
 **For strangers** there is a version without online play. It is built without `data/online.json`, so the
 address of the server is not in it, and the menu only offers PVE and Local PVP. `LICENSES.txt` has to
-go with it. The text of the page on itch.io is `docs/ITCH_PAGE.md`.
+go with it. The text of the page on itch.io is `docs/ITCH_PAGE.md`, its pictures are in `docs/screenshots`.
 
 ```
 mkdir build/itch

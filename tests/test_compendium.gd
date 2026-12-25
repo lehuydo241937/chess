@@ -62,6 +62,20 @@ func test_a_card_about_squares_shows_a_map() -> void:
 	eq(c.find_children("*", "AreaMap", true, false).filter(func(m): return not m.is_queued_for_deletion()).size(), 0, "none where there is nothing to show")
 	c.free()
 
+## A hero in the book belongs to the reader: its attacks hit enemies.
+func test_the_book_tells_of_your_own_heroes() -> void:
+	var c := Compendium.new()
+	tree().root.add_child(c)
+	c.open("Eldritch Pact", "Models")
+	c.pick("Rook Fighter")
+	var said := Array(words(c).split("\n")).map(func(l): return l.strip_edges())
+	yes("enemies" in said and not "your pieces" in said and not "its own side" in said, "Devour hits enemies: %s" % [said])
+	c.open("Iron Sovereignty", "Models")
+	c.pick("Rook Tanker")
+	said = Array(words(c).split("\n")).map(func(l): return l.strip_edges())
+	yes("your pieces" in said and not "its own side" in said, "Fortify helps your pieces: %s" % [said])
+	c.free()
+
 func test_every_hero_and_every_strange_thing_has_a_page() -> void:
 	var c := Compendium.new()
 	tree().root.add_child(c)

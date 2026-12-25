@@ -218,7 +218,7 @@ func _row(e: Dictionary, moves: bool) -> Control:
 	if _act and skill.get("why_not", "") != "" and skill.wait == 0:
 		col.add_child(Look.paragraph(skill.why_not, 17, Look.BAD))
 	if not e.map.is_empty():
-		col.add_child(key(e.map, moves, data.side != _seen_by))
+		col.add_child(key(e.map, moves, data.side == 1 - _seen_by))
 		line.add_child(AreaMap.new(e.map, data.offsets, _seen_by, data.art, _map, Dress.accent(data.faction)))
 	return row
 
