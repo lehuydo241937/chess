@@ -17,13 +17,19 @@ Then start the game twice with `ChessWar.exe -- --server=ws://127.0.0.1:8798`.
 
 ## On the home server
 
-`pack.sh` puts everything into `build/server`. Copy that folder to the server and run `run.sh`
-there: it builds the image and (re)starts the container `chess-war`, which only listens on
-`127.0.0.1:8798`. Tailscale brings it to the internet, with a certificate:
+It has been running there since 2026-12-25, in `~/chess-war`. `pack.sh` puts everything into
+`build/server`. Copy what is in that folder to `~/chess-war` and run `sh run.sh` there: it builds the
+image (3 minutes the first time) and (re)starts the container `chess-war`, which only listens on
+`127.0.0.1:8798`. The container comes back by itself after a reboot.
+
+Tailscale brings it to the internet, with a certificate. This was done once and stays:
 
 ```
 tailscale funnel --bg --https=10000 http://127.0.0.1:8798
 ```
+
+To close the port again: `tailscale funnel --https=10000 off`. To see whether all is well:
+`docker logs chess-war`.
 
 Funnel allows the ports 443, 8443 and 10000. The address the game uses is in `data/online.json`.
 
