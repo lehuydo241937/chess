@@ -110,6 +110,20 @@ def cycle(f, loud, top=11000):
     return np.append(y, y[0]) / (np.sqrt(np.mean(y ** 2)) + 1e-9)
 
 
+_kept = {}
+
+
+def one_of(f, loud, name, players=4):
+    """A few waves for each note are enough for many players, and quicker."""
+    if name is None:
+        return cycle(f, loud)
+    kept = _kept.setdefault((name, round(f, 2)), [])
+    if len(kept) < players:
+        kept.append(cycle(f, loud))
+        return kept[-1]
+    return kept[rng.integers(players)]
+
+
 def turn(wave, f):
     """Runs through the wave as often as f (an array) says."""
     p = (np.cumsum(f) / SR + rng.uniform()) % 1 * SIZE
@@ -136,7 +150,7 @@ def swell(n, rise, fall, hold=1.0, shape=1.5):
     return (np.sin(up * np.pi / 2) ** shape) * (np.sin(down * np.pi / 2) ** 1.5) * np.interp(x, [0, rise, end], [1, 1, hold])
 
 
-def section(f, sec, loud, players, rise, fall, where, spread=.5, vibrato=12, detune=5, soft=None, scoop=0, hold=1.0):
+def section(f, sec, loud, players, rise, fall, where, spread=.5, vibrato=12, detune=5, soft=None, scoop=0, hold=1.0, name=None):
     """Several players on one note, each a little different. soft: the overtones of a quiet note."""
     n = int(SR * (sec + fall))
     x = np.arange(n) / SR
@@ -149,9 +163,9 @@ def section(f, sec, loud, players, rise, fall, where, spread=.5, vibrato=12, det
         cents = cents + vibrato * np.clip((x - .25) / .5, 0, 1) * np.sin(2 * np.pi * (rng.uniform(4.9, 6.1) * x + drift(n, 2, .05)) + rng.uniform(0, 6))
         way = f * 2 ** (cents / 1200)
         env = swell(n, rise * rng.uniform(.85, 1.2), fall, hold) * (1 + drift(n, 4, .06))
-        y = turn(cycle(f, loud), way)
+        y = turn(one_of(f, loud, name), way)
         if soft is not None:
-            y = y * env ** 1.6 + turn(cycle(f, soft), way) * (1 - env ** 1.6) * .8
+            y = y * env ** 1.6 + turn(one_of(f, soft, name and name + " soft"), way) * (1 - env ** 1.6) * .8
         y = np.roll(y * env, late)
         y[:late] = 0
         out += pan(y, where + spread * (rng.uniform(-1, 1) if players > 1 else 0))
@@ -164,12 +178,12 @@ def body(f):
 
 
 def bowed(f, sec, where=0.0, players=9, rise=.22, fall=.4, dark=1.0, **k):
-    return section(f, sec, lambda h, n: body(h) / n ** (1.05 * dark) / (1 + (h / 5200) ** 3), players, rise, fall, where, **k)
+    return section(f, sec, lambda h, n: body(h) / n ** (1.05 * dark) / (1 + (h / 5200) ** 3), players, rise, fall, where, name=f"bowed {dark}", **k)
 
 
 def spiccato(f, where=0.0, sec=.16, players=7):
     """A short, hard stroke of the bow."""
-    y = section(f, sec, lambda h, n: body(h) / n ** .85 / (1 + (h / 6000) ** 3), players, .012, .10, where, .35, 0, 6, hold=.35)
+    y = section(f, sec, lambda h, n: body(h) / n ** .85 / (1 + (h / 6000) ** 3), players, .012, .10, where, .35, 0, 6, hold=.35, name="spiccato")
     n = int(.03 * SR)
     y[:n] += pan(band(rng.standard_normal(n), 700, 5000) * np.exp(-time(.03)[:n] * 120), where) * .5
     return y
@@ -181,7 +195,7 @@ def horn(f, sec, where=0.0, players=4, rise=.07, fall=.28, bright=1.0, **k):
 
     def quiet(h, n):
         return (.5 + hump(h, 400, .8)) / n ** 1.5 / (1 + (h / 1100) ** 3)
-    return section(f, sec, full, players, rise, fall, where, .3, 5, 5, quiet, 45, **k)
+    return section(f, sec, full, players, rise, fall, where, .3, 5, 5, quiet, 45, name=f"horn {bright}", **k)
 
 
 VOWELS = {"ah": ((720, 1.0, .22), (1150, .7, .2), (2700, .32, .16), (3400, .2, .16)),
@@ -191,9 +205,200 @@ VOWELS = {"ah": ((720, 1.0, .22), (1150, .7, .2), (2700, .32, .16), (3400, .2, .
 
 def choir(f, sec, vowel="ah", where=0.0, players=12, rise=.5, fall=.7, **k):
     form = VOWELS[vowel]
-    y = section(f, sec, lambda h, n: (.03 + sum(a * hump(h, m, w) for m, a, w in form)) / n ** .75, players, rise, fall, where, .8, 18, 8, **k)
+    y = section(f, sec, lambda h, n: (.03 + sum(a * hump(h, m, w) for m, a, w in form)) / n ** .75, players, rise, fall, where, .8, 18, 8, name="choir " + vowel, **k)
     breath = band(rng.standard_normal((len(y), 2)), 1500, 6000) * swell(len(y), rise, fall)[:, None]
     return y + breath * .02
+
+
+def solo(notes, beat, loud, overtones=26, glide=.07, vibrato=16, speed=5.4, octave=1.0, dip=.45, breath=0.0, grace=0.0, fall=.3):
+    """One player with the whole melody in one breath, from note to note without a gap.
+    notes: (name or None for a rest, beats). loud(frequency, number) as in cycle()."""
+    n = int(SR * (sum(b for _, b in notes) * beat + fall + .2))
+    pitch, env, at = np.zeros(n), np.zeros(n), 0.0
+    last = next(hz(m) for m, _ in notes if m)
+    wobble = np.zeros(n)
+    for name, beats in notes:
+        i, j = int(at * SR), int((at + beats * beat) * SR)
+        x = np.arange(j - i) / SR
+        if name:
+            last = hz(name)
+            env[i:j] = (1 - dip * np.exp(-x / .05)) * np.interp(x, [0, beats * beat * .4, beats * beat], [.85, 1, .8])
+            wobble[i:j] = np.clip((x - .18) / .4, 0, 1)
+        pitch[i:j] = 1200 * np.log2(last / 55.0)
+        if name and grace and beats >= 1 and rng.random() < .6:
+            pitch[i:i + int(grace * SR)] += 200
+        at += beats * beat
+    pitch[int(at * SR):] = pitch[int(at * SR) - 1]
+    k = max(3, int(glide * SR))
+    pitch = np.convolve(np.pad(pitch, k, "edge"), np.hanning(k) / np.hanning(k).sum(), "same")[k:-k]
+    m = int(.09 * SR)
+    env = np.convolve(np.pad(env, m), np.hanning(m) / np.hanning(m).sum(), "same")[m:-m]
+    x = np.arange(n) / SR
+    shake = np.sin(2 * np.pi * np.cumsum(speed * (1 + drift(n, 2, .06))) / SR)
+    f = 55.0 * octave * 2 ** ((pitch + vibrato * wobble * shake + drift(n, 3, 2.5)) / 1200)
+    p = 2 * np.pi * np.cumsum(f) / SR
+    y = sum(loud(f * h, h) * (f * h < 14000) * np.sin(h * p) for h in range(1, overtones + 1))
+    y = y * env * (1 + .10 * wobble * shake)
+    if breath:
+        air = band(rng.standard_normal(n), 900, 7000)
+        y += breath * air * env * (.5 + 1.2 * np.clip(np.gradient(env) * SR / 12, 0, 1))
+    return y
+
+
+def voice_of(vowel):
+    return lambda h, n: (.03 + sum(a * hump(h, m, w) for m, a, w in VOWELS[vowel])) / n ** .75
+
+
+# --- Eldritch ---------------------------------------------------------------
+
+def glass(f, sec, rise=.35, fall=.8):
+    """A wet finger on the rim of a glass."""
+    n = int(SR * (sec + fall))
+    x = np.arange(n) / SR
+    y = sum(a * (np.sin(2 * np.pi * (f * q - b) * x) + np.sin(2 * np.pi * (f * q + b) * x)) for q, a, b in ((1, 1, .7), (2.004, .22, 1.3), (3.02, .10, 2.1), (4.8, .04, 2.6)))
+    return y * swell(n, rise, fall)
+
+
+def growl(f, sec, where=0.0, rise=.7, fall=.9):
+    y = section(f, sec, voice_of("oh"), 5, rise, fall, where, .5, 6, 9, name="growl")
+    rough = 1 + .55 * np.sin(2 * np.pi * np.cumsum(25 + drift(len(y), 2, 2.5)) / SR)
+    return y * rough[:, None]
+
+
+def whisper(sec):
+    """Somebody says something, nobody can say what."""
+    n = int(SR * sec)
+    y, at = np.zeros(n), 0
+    while at < n - SR // 5:
+        k = int(rng.uniform(.07, .2) * SR)
+        air = rng.standard_normal(k)
+        if rng.random() < .35:
+            s = band(air, 4200, 8500) * .8
+        else:
+            a, b = rng.uniform(450, 900), rng.uniform(1100, 2400)
+            s = band(air, a * .8, a * 1.25) * 1.5 + band(air, b * .85, b * 1.18) * 1.2
+        y[at:at + k] += s * np.hanning(k) * rng.uniform(.5, 1)
+        at += int(k * rng.uniform(.55, 1.1)) + (int(rng.uniform(.1, .5) * SR) if rng.random() < .18 else 0)
+    return y
+
+
+def drip(f=520):
+    x = time(.22)
+    return np.sin(2 * np.pi * np.cumsum(f * (1 + 1.4 * (1 - np.exp(-x * 28)))) / SR) * np.exp(-x * 24) * np.minimum(x / .003, 1)
+
+
+def chitin():
+    f = rng.uniform(2300, 5200)
+    return struck([(f, 1, 260), (f * 1.62, .6, 330), (f * 2.3, .3, 420), (620, .4, 170)], .2, .06, crisp=1.0)
+
+
+# --- Dragon -----------------------------------------------------------------
+
+def bend(y, cents):
+    """Pulls at the string after it was plucked."""
+    way = np.cumsum(2 ** (cents / 1200))
+    return np.interp(way - way[0], np.arange(len(y)), y, right=0)
+
+
+def zheng(f, sec=2.6, bright=.85, ornament=None):
+    y = pluck(f, sec, bright, .9972, .09)
+    x = np.arange(len(y)) / SR
+    how = ornament if ornament is not None else rng.random()
+    if how < .18:
+        cents = -190 * np.exp(-np.clip(x - .02, 0, None) / .05)
+    elif how < .5:
+        cents = 26 * np.clip((x - .15) / .3, 0, 1) * np.sin(2 * np.pi * 5.6 * x)
+    else:
+        return y
+    return bend(y, cents)
+
+
+def pipa(f):
+    y = pluck(f, .5, 1.0, .985, .06)
+    snap = band(rng.standard_normal(len(y)), 1800, 7000) * np.exp(-np.arange(len(y)) / SR * 260) * .35 * np.abs(y).max()
+    return y + snap
+
+
+def flute(h, n):
+    return (0, 1.0, .5, .26, .10, .06, .03)[n] if n < 7 else 0.0
+
+
+def taiko(f=56, sec=1.7, hard=1.0):
+    return drum(f, sec, .55 * hard, 1.25, 3.0) + .5 * drum(f * 1.9, sec, .3 * hard, .8, 7)
+
+
+def rim():
+    return struck([(910, 1, 90), (1480, .8, 120), (2350, .5, 170), (380, .5, 70)], .3, .16, crisp=.8)
+
+
+def gong(f=88, sec=6.0):
+    x = time(sec)
+    y = np.zeros(len(x))
+    for i in range(34):
+        q = 1 + 13 * (i / 34) ** 1.6 * rng.uniform(.94, 1.06)
+        y += np.sin(2 * np.pi * f * q * x + rng.uniform(0, 6)) * np.exp(-x * (.55 + .13 * q)) * (1 - np.exp(-x * (60 / q ** 1.3))) / (1 + .22 * q)
+    return y
+
+
+def temple_bell(f=294, sec=5.0):
+    return struck([(f * q, a, d) for q, a, d in ((.5, .6, .8), (1, 1, 1.1), (1.19, .5, 1.6), (1.5, .4, 2), (2.0, .55, 2.3), (2.72, .3, 3.4), (3.76, .18, 5), (5.1, .1, 8))], .7, sec)
+
+
+# --- Aether -----------------------------------------------------------------
+
+def low_pass(cut, steep=4):
+    return lambda h, n: 1 / n / (1 + (h / cut) ** steep)
+
+
+def odd(h, n):
+    """Hollow, like a clarinet or a cheap toy."""
+    return (n % 2 + .12) / n ** .95 / (1 + (h / 3200) ** 4)
+
+
+def blip(f, bright=1.0, sec=.32):
+    x = time(sec)
+    way = np.full(len(x), f)
+    y = turn(one_of(f, low_pass(4200), "saw"), way) * np.exp(-x * 26) * bright + turn(one_of(f, low_pass(700), "dull"), way) * np.exp(-x * 11)
+    return y * np.minimum(x / .002, 1)
+
+
+def pad(f, sec, where=0.0, bright=.5, rise=.8, fall=1.0):
+    y = section(f, sec, low_pass(620, 2), 6, rise, fall, where, .7, 4, 9, name="pad")
+    if bright > 0:
+        y += bright * section(f, sec, low_pass(2600, 3), 4, rise * 1.5, fall, where, .9, 4, 12, name="pad high")
+    return y
+
+
+def buzz(f, sec=.17):
+    """A short note of a bass machine."""
+    x = time(sec)
+    way = np.full(len(x), f)
+    return (turn(one_of(f, low_pass(1700), "buzz"), way) * np.exp(-x * 14) + .8 * turn(one_of(f, low_pass(260), "deep"), way)) * np.minimum(x / .003, 1) * np.clip((sec - x) / .03, 0, 1)
+
+
+def fm(f, sec=2.6, ratio=3.5, index=2.4):
+    x = time(sec)
+    return np.sin(2 * np.pi * f * x + index * np.exp(-x * 5) * np.sin(2 * np.pi * f * ratio * x)) * np.exp(-x * 2.1) * np.minimum(x / .002, 1)
+
+
+def kick():
+    x = time(.45)
+    return np.sin(2 * np.pi * np.cumsum(50 + 130 * np.exp(-x * 34)) / SR) * np.exp(-x * 8) + .25 * band(rng.standard_normal(len(x)), 1200, 6000) * np.exp(-x * 260)
+
+
+def clank(f=430):
+    return struck([(f * q * rng.uniform(.99, 1.01), a, d) for q, a, d in ((1, .7, 16), (2.61, 1, 20), (5.02, .7, 28), (8.1, .4, 38))], .25, .5, crisp=.7)
+
+
+def hiss(sec=.16):
+    x = time(sec)
+    return band(rng.standard_normal(len(x)), 4500, 13000) * np.exp(-x * 9 / sec * .5) * np.minimum(x / .004, 1)
+
+
+def servo(up=True):
+    x = time(.26)
+    f = 380 + 520 * (x / .26 if up else 1 - x / .26)
+    return turn(one_of(600, odd, "servo"), f) * swell(len(x), .03, .05) * (1 + .4 * np.sin(2 * np.pi * 62 * x))
 
 
 # --- The hall --------------------------------------------------------------
@@ -245,7 +450,8 @@ class Track:
 
 def master(y, db=-17.0):
     """As loud as music in a game usually is, without a peak that breaks."""
-    y = band(y, 32)
+    n = len(y)
+    y = band(np.concatenate([y[-SR:], y]), 32)[-n:]  # it is a loop: what comes before is its end
     y = y + .5 * band(y, 2400, order=1)  # some air
     y = y * 10 ** (db / 20) / np.sqrt((y ** 2).mean())
     top = .5
