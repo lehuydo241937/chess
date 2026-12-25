@@ -156,7 +156,7 @@ its own, so a change to them also has to go to the server (`server/README.md`).
 
 ## Where pictures, models and sounds come from
 
-Apart from the fonts, scripts make everything in `scr/`; nothing is drawn by hand.
+Scripts make the pictures, models and sounds in `scr/`; only the fonts and the shaders are not made this way.
 
 | Made by | Result | Used by |
 |---|---|---|
