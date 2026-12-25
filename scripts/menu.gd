@@ -143,6 +143,10 @@ func choose_mode(to: int) -> void:
 	_check_choices()
 	_refresh()
 
+## The names of the ways to play. Online only if there is a server.
+static func modes() -> Array:
+	return MODE_NAME if Connection.address() != "" else MODE_NAME.slice(0, ONLINE)
+
 func mode() -> int:
 	return _mode
 

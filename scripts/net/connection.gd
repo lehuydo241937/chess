@@ -17,6 +17,9 @@ const PROBLEMS := {
 	"waited": "Nobody came. The room was closed.",
 }
 const NO_SERVER := "The server cannot be reached."
+const PLACE := "res://data/online.json"
+
+static var place := PLACE  ## the file with the address of the server
 
 var stage := OFF
 var code := ""      ## of the open room; "" while waiting for a stranger
@@ -39,11 +42,12 @@ var _silence := 0.0  ## seconds without an answer, or without a line
 var _news: Array = []
 
 ## Where the server is: data/online.json, or --server=ws://... behind "--" on the command line.
+## Empty if the game was built without that file; then it cannot be played online.
 static func address() -> String:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--server="):
 			return a.trim_prefix("--server=")
-	return JSON.parse_string(FileAccess.get_file_as_string("res://data/online.json")).server
+	return JSON.parse_string(FileAccess.get_file_as_string(place)).server if FileAccess.file_exists(place) else ""
 
 func _process(delta: float) -> void:
 	step(delta)

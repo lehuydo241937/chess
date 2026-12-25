@@ -395,6 +395,29 @@ func test_two_people_play_here_or_online() -> void:
 	v.menu.free()
 	end()
 
+## The version for strangers is built without the address of the server.
+func test_without_a_server_nobody_is_asked_to_play_online() -> void:
+	Connection.place = "res://data/there_is_none.json"
+	eq(Connection.address(), "", "no address")
+	var v := open_setup()
+	eq(v.config.mode._names, ["PVE", "Local PVP"], "two ways to play")
+	v.config.mode._gui_input(_click(v.config.mode.size * Vector2(0.9, 0.5)))
+	eq(v.menu.mode(), MainMenu.LOCAL, "the right end of the bar")
+	yes(v.halves[1].visible and not v.room.visible, "the second player chooses")
+	v.config.mode._gui_input(_click(v.config.mode.size * Vector2(0.1, 0.5)))
+	eq(v.menu.mode(), MainMenu.PVE, "the left end")
+	v.menu.free()
+	Connection.place = Connection.PLACE
+	eq(MainMenu.modes().size(), 3, "with a server there are three")
+	end()
+
+func _click(at: Vector2) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	e.position = at
+	return e
+
 func test_a_stranger_from_the_menu() -> void:
 	var v := open_setup()
 	v.config.mode.pick(MainMenu.ONLINE)

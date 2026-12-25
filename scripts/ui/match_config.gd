@@ -9,7 +9,7 @@ const SIDE_COLUMN := 104.0
 const GAP := 16
 
 var menu: MainMenu
-var mode := ChoiceBar.new(MainMenu.MODE_NAME, [Color("1d3a55"), Color("6b1f1c"), Color("4a2a63")], TRACK.x + 2 * (SIDE_COLUMN + GAP))
+var mode := ChoiceBar.new(MainMenu.modes(), [Color("1d3a55"), Color("6b1f1c"), Color("4a2a63")], TRACK.x + 2 * (SIDE_COLUMN + GAP))
 var side := Switch.new(["White", "Black"], [Color("e8dfca"), Color("121118")], [Color("231d18"), Look.IVORY])
 var level := StopLine.new(MainMenu.LEVEL_NAME)
 var time := StopLine.new(MainMenu.TIME_NAME)

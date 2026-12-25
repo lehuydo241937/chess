@@ -59,6 +59,16 @@ godot --headless --path . --export-release Windows build/ChessWar.exe
 In the editor: *Project > Export > Windows > Export Project*, without *Export With Debug*.
 The result is one file of about 1 GB that needs nothing else to run.
 
+**For strangers** there is a version without online play. It is built without `data/online.json`, so the
+address of the server is not in it, and the menu only offers PVE and Local PVP. `LICENSES.txt` has to
+go with it. The text of the page on itch.io is `docs/ITCH_PAGE.md`.
+
+```
+mkdir build/itch
+godot --headless --path . --export-release "Windows offline" build/itch/ChessWar.exe
+godot --headless --path . -s tools/licenses.gd -- build/itch/LICENSES.txt
+```
+
 ## Checks
 
 ```
