@@ -147,8 +147,8 @@ its own, so a change to them also has to go to the server (`server/README.md`).
 | Part | Files |
 |---|---|
 | Look | `look.gd` (colours, fonts, building blocks), `dress.gd` (frames of each faction), `skin_box.gd` (a frame made from a picture) |
-| Before a match | `cover.gd`, `setup_view.gd`, `deck_half.gd`, `flip_tray.gd`, `match_config.gd`, `room_half.gd` (finding somebody online) |
-| Controls | `switch.gd`, `stop_line.gd`, `key_guide.gd` |
+| Before a match | `cover.gd`, `setup_view.gd`, `deck_half.gd`, `flip_tray.gd`, `match_config.gd`, `room_half.gd` (rooms for a friend online) |
+| Controls | `choice_bar.gd`, `switch.gd`, `stop_line.gd`, `key_guide.gd` |
 | Cards | `card_view.gd`, `hand_view.gd`, `deck_pile.gd`, `deck_view.gd` |
 | Around the board | `side_plate.gd`, `mana_rim.gd`, `standing_view.gd`, `timeline.gd`, `overlay.gd` (life bars, numbers), `hint_bar.gd`, `coach.gd` (first hints), `title_card.gd` |
 | Pieces | `piece_panel.gd`, `area_map.gd` |

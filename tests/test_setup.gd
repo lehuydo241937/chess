@@ -97,14 +97,14 @@ func test_locked_logos_cannot_be_picked() -> void:
 	yes(logo.disabled, "it cannot be pressed")
 	yes(ELD in logo.tooltip_text, "and says what opens it: " + logo.tooltip_text)
 	no(v.halves[1].option(AET).disabled, "the computer plays everything")
-	v.menu.choose_opponent(false)
+	v.menu.choose_mode(MainMenu.LOCAL)
 	yes(v.halves[1].option(AET).disabled, "a second player does not")
 	shut(v)
 
 func test_a_half_that_loses_its_faction_shows_the_logos() -> void:
 	var v := open_setup([IRON])
 	v.halves[1].pick(AET)
-	v.menu.choose_opponent(false)
+	v.menu.choose_mode(MainMenu.LOCAL)
 	eq(v.halves[1].shown(), GameData.FACTIONS, "the decks of Aether are gone")
 	eq(v.menu.faction_of(1), IRON, "with a faction that is open")
 	shut(v)
@@ -170,22 +170,37 @@ func test_the_settings_stand_on_the_line() -> void:
 	var box := v.config.get_global_rect()
 	near(box.get_center().x, v.size.x / 2, "in the middle")
 	var c := v.config
-	eq(c.mode.size, c.side.size, "both switches are as large")
+	near(c.mode.get_global_rect().get_center().x, v.size.x / 2, "the modes too")
 	eq(c.level.line_length(), c.time.line_length(), "both lines are as long")
-	var left := [c.mode, c.side, c.level, c.time].map(func(x): return x.global_position.x)
-	eq(left, [left[0], left[0], left[0], left[0]], "one below the other")
+	var left := [c.side, c.level, c.time].map(func(x): return x.global_position.x)
+	eq(left, [left[0], left[0], left[0]], "one below the other")
 	eq(c.level.size, c.time.size, "both lines take the same room")
+	shut(v)
+
+func test_nothing_moves_when_the_mode_changes() -> void:
+	var v := open_setup()
+	var c := v.config
+	var before := []
+	for i in [MainMenu.PVE, MainMenu.LOCAL, MainMenu.ONLINE, MainMenu.PVE]:
+		c.mode.pick(i)
+		await tree().process_frame
+		await tree().process_frame
+		var now := [c, c.mode, c.side, c.level, c.time, v.start_button(), v.back_button()].map(func(x): return x.get_global_rect())
+		if before.is_empty():
+			before = now
+		eq(now, before, "%s: everything stays where it is" % c.mode.text())
+		yes(v.start_button().is_visible_in_tree() and v.back_button().is_visible_in_tree(), "and nothing is missing")
 	shut(v)
 
 func test_the_switches_say_what_is_on() -> void:
 	var v := open_setup()
 	var c := v.config
 	eq([c.mode.text(), c.side.text()], ["PVE", "White"], "against the computer, as White")
-	c.mode.press()
-	eq(c.mode.text(), "PVP", "switched")
+	c.mode.pick(MainMenu.LOCAL)
+	eq(c.mode.text(), "Local PVP", "switched")
 	v.menu.store_choices()
 	eq(Session.computer, [false, false], "two people")
-	c.mode.press()
+	c.mode.pick(MainMenu.PVE)
 	c.side.press()
 	eq([c.mode.text(), c.side.text()], ["PVE", "Black"], "and back, as Black")
 	v.menu.store_choices()
@@ -200,7 +215,7 @@ func test_the_left_half_is_always_the_player() -> void:
 	eq(v.halves[0].picture().texture.resource_path, Look.splash(ELD, v.menu.style_of(1)), "and it still shows it")
 	yes("You" in texts(v.halves[0]) and "Computer" in texts(v.halves[1]), "who is who: %s %s" % [texts(v.halves[0]), texts(v.halves[1])])
 	yes("Black" in texts(v.halves[0]) and "White" in texts(v.halves[1]), "and which side")
-	v.config.mode.press()
+	v.config.mode.pick(MainMenu.LOCAL)
 	yes("Player 1" in texts(v.halves[0]) and "Player 2" in texts(v.halves[1]), "two people")
 	v.halves[1].pick(AET)
 	v.menu.store_choices()
@@ -226,11 +241,11 @@ func test_the_buttons_on_the_lines_can_be_dragged() -> void:
 func test_two_people_need_no_difficulty() -> void:
 	var v := open_setup()
 	var c := v.config
-	c.mode.press()
+	c.mode.pick(MainMenu.LOCAL)
 	c.level.drag_to(1.0)
 	eq(c.level.text(), "Easy", "it does not move")
 	yes(c.level.off, "and looks like it")
-	c.mode.press()
+	c.mode.pick(MainMenu.PVE)
 	c.level.drag_to(1.0)
 	eq(c.level.text(), "Hard", "it does again")
 	shut(v)

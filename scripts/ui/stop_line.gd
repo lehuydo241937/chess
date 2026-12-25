@@ -3,6 +3,7 @@ class_name StopLine
 extends Control
 
 signal moved(to: int)
+signal let_go
 
 const SLIDE := 0.12
 const THICK := 10.0
@@ -14,7 +15,7 @@ var off := false:  ## it cannot be moved now
 		mouse_default_cursor_shape = Control.CURSOR_ARROW if off else Control.CURSOR_POINTING_HAND
 var _names: Array
 var _place := 0.0  ## where the button is, 0 to 1
-var _held := false
+var held := false  ## it follows the mouse
 var _tween: Tween
 
 func _init(names: Array) -> void:
@@ -31,7 +32,7 @@ func line_length() -> float:
 
 func set_at(to: int) -> void:
 	at = to
-	if not _held:
+	if not held:
 		_glide()
 
 ## The button is held over this part of the line, 0 to 1. The nearest stop counts.
@@ -43,7 +44,7 @@ func drag_to(part: float) -> void:
 		at = to
 		Sound.play("tick")
 		moved.emit(to)
-	if not _held:
+	if not held:
 		_glide()
 
 func _glide() -> void:
@@ -65,12 +66,13 @@ func _gui_input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
-		_held = e.pressed
-		if _held:
+		held = e.pressed
+		if held:
 			_follow(e.position.x)
 		else:
 			_glide()
-	elif e is InputEventMouseMotion and _held:
+			let_go.emit()
+	elif e is InputEventMouseMotion and held:
 		accept_event()
 		_follow(e.position.x)
 

@@ -56,13 +56,29 @@ func test_a_full_room_takes_nobody_else() -> void:
 	eq(last(3).why, "code", "too late")
 
 func test_strangers_are_put_together() -> void:
-	ask(1, "any", {"time": 0})
+	ask(1, "any", {"time": 180})
 	eq([last(1).t, last(1).code], ["wait", ""], "nobody there yet")
 	ask(2, "open")
 	eq(last(2).t, "wait", "a room for a friend stays closed to strangers")
-	ask(3, "any")
+	ask(3, "any", {"time": 180})
 	eq([last(1).t, last(3).t], ["start", "start"], "the next one is the opponent")
-	eq(last(1).time, 120, "with the usual time")
+	eq([last(1).time, last(3).time], [180, 180], "with the time both want")
+
+func test_strangers_want_the_same_time() -> void:
+	ask(1, "any", {"time": 0})
+	ask(2, "any", {"time": 60})
+	eq([last(1).t, last(2).t], ["wait", "wait"], "these two do not")
+	lobby.hear(1, {"t": "change", "faction": ELD, "style": "The Virus", "time": 60})
+	eq([last(1).t, last(2).t], ["start", "start"], "until one of them changes it")
+	eq([last(1).time, lobby.matches().size()], [60, 1], "one match with that time")
+	yes(ELD in last(2).factions and IRON in last(2).factions, "with the decks of both")
+	ask(3, "any", {"time": 0})
+	eq(last(3).t, "wait", "nobody is left behind")
+
+func test_a_strange_time_becomes_the_usual_one() -> void:
+	ask(1, "any", {"time": 7})
+	ask(2, "any", {"time": 120})
+	eq([last(1).t, last(2).time], ["start", 120], "2 minutes")
 
 func test_an_older_game_is_told_so() -> void:
 	ask(1, "open", {"version": "old"})

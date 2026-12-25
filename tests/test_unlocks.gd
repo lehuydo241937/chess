@@ -139,7 +139,7 @@ func test_a_second_player_is_a_person_too() -> void:
 	Session.factions = [IRON, DRG]
 	var m := open_menu()
 	m.open_setup()
-	m.choose_opponent(false)
+	m.choose_mode(MainMenu.LOCAL)
 	yes(Session.is_unlocked(m.faction_of(1)), "gets one that is open: " + m.faction_of(1))
 	yes(m.style_of(1) in GameData.styles(m.faction_of(1)), "with a deck of it")
 	m.choose(1, AET, "")

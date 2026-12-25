@@ -11,7 +11,7 @@ func open_menu() -> MainMenu:
 func test_the_choices_reach_the_match() -> void:
 	var m := open_menu()
 	m.open_setup()
-	m.choose_opponent(true)
+	m.choose_mode(MainMenu.PVE)
 	m.set_human_side(1)
 	m.choose(1, ELD, "The Virus")
 	m.choose(0, AET, "Scrap Evolution")
@@ -28,10 +28,10 @@ func test_one_button_leads_to_both_kinds_of_match() -> void:
 	var names := m.find_children("*", "Button", true, false).map(func(b): return b.text)
 	eq(names, ["Play", "Compendium", "How to play", "Settings", "Quit"], "the title")
 	m.open_setup()
-	eq(m.setup().config.mode.text(), "PVP" if not m.against_computer() else "PVE", "a switch between them")
-	m.setup().config.mode.press()
-	m.setup().config.mode.press()
-	eq(m.setup().config.mode.text(), "PVP" if not m.against_computer() else "PVE", "there and back")
+	var mode: ChoiceBar = m.setup().config.mode
+	for i in [2, 1, 0]:
+		mode.pick(i)
+		eq([mode.text(), m.mode()], [["PVE", "Local PVP", "Online PVP"][i], i], "one of three")
 	close(m)
 
 func test_the_last_opponent_is_offered_again() -> void:
@@ -51,7 +51,7 @@ func test_the_last_opponent_is_offered_again() -> void:
 func test_two_players_means_no_computer() -> void:
 	var m := open_menu()
 	m.open_setup()
-	m.choose_opponent(false)
+	m.choose_mode(MainMenu.LOCAL)
 	m.store_choices()
 	eq(Session.computer, [false, false], "nobody is a computer")
 	close(m)
@@ -59,7 +59,7 @@ func test_two_players_means_no_computer() -> void:
 func test_changing_faction_offers_that_factions_decks() -> void:
 	var m := open_menu()
 	m.open_setup()
-	m.choose_opponent(false)
+	m.choose_mode(MainMenu.LOCAL)
 	m.choose(0, DRG, "")
 	yes(m.style_of(0) in GameData.styles(DRG), "a dragon deck: " + m.style_of(0))
 	close(m)

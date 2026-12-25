@@ -53,8 +53,8 @@ func hear(who: int, m: Dictionary) -> void:
 				_leave_room(who)
 				_play(who, m)
 		"change":
-			if r != null and r.state == null:
-				_take_wishes(r, r.seats[0], m)
+			if r != null and r.state == null and _take_wishes(r, r.seats[0], m) and r.code == "":
+				_meet(r)
 		"do":
 			if r != null and r.state != null:
 				_do(r, who, Wire.clean(m.get("a")))
@@ -113,11 +113,10 @@ func _play(who: int, m: Dictionary) -> void:
 	var there: Room = null
 	match m.get("want"):
 		"any":
-			there = _waiting("")
-			r.time = USUAL_TIME
+			there = _waiting("", r.time)
 		"join":
 			var code: String = m.code.strip_edges().to_upper() if m.get("code") is String else ""
-			there = _waiting(code) if code != "" else null
+			there = _waiting(code) if code != "" else null  # whose time counts
 			if there == null:
 				send.call(who, {"t": "no", "why": "code"})
 				return
@@ -141,15 +140,25 @@ func _take_wishes(r: Room, seat: Seat, m: Dictionary) -> bool:
 		return false
 	seat.faction = m.faction
 	seat.style = m.style
-	if m.get("time") is int and m.time in TIMES and (r.code != "" or r.seats.is_empty()):
+	if m.get("time") is int and m.time in TIMES:
 		r.time = m.time
 	return true
 
-func _waiting(code: String) -> Room:
+## The open room with this code. Strangers ("") only meet if they want the same time.
+func _waiting(code: String, time := 0, but: Room = null) -> Room:
 	for r in _rooms:
-		if r.state == null and r.code == code:
+		if r.state == null and r.code == code and r != but and (code != "" or r.time == time):
 			return r
 	return null
+
+## A stranger wants another time now. Maybe somebody is waiting for that one.
+func _meet(r: Room) -> void:
+	var there := _waiting("", r.time, r)
+	if there != null:
+		_rooms.erase(r)
+		there.seats.append(r.seats[0])
+		_room_of[r.seats[0].who] = there
+		_start(there)
 
 func _new_code() -> String:
 	while true:

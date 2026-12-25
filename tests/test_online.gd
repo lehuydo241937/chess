@@ -379,25 +379,77 @@ func open_setup() -> SetupView:
 
 func test_two_people_play_here_or_online() -> void:
 	var v := open_setup()
-	no(v.config.place.is_visible_in_tree(), "the computer is always here")
-	v.config.mode.press()
-	yes(v.config.place.is_visible_in_tree() and not v.config.level.is_visible_in_tree(), "the place instead of the difficulty")
-	eq(v.config.place.text(), "Here", "one PC")
+	eq(v.start_button().text, "Start", "against the computer")
+	v.config.mode.pick(MainMenu.LOCAL)
 	yes(v.halves[1].visible and not v.room.visible, "the second player chooses")
-	v.config.place.press()
-	eq(v.config.place.text(), "Online", "somewhere else")
-	yes(v.room.visible and not v.halves[1].visible, "the opponent's half is about finding one")
-	no(v.start_button().visible, "that starts the match")
+	eq(v.start_button().text, "Start", "at once")
+	v.config.mode.pick(MainMenu.ONLINE)
+	yes(v.room.visible and not v.halves[1].visible, "the opponent's half is about a friend")
+	eq(v.start_button().text, "Find match", "somebody has to be found first")
+	yes(v.config.side.off and v.config.level.off and not v.config.time.off, "only the time can be chosen")
 	yes("You" in texts(v.halves[0]), "the left half is still the player: %s" % [texts(v.halves[0])])
-	v.config.mode.press()
+	v.config.mode.pick(MainMenu.PVE)
 	no(v.room.visible, "back to the computer")
-	yes(v.start_button().visible, "which is ready")
+	eq(v.start_button().text, "Start", "which is ready")
+	v.menu.free()
+	end()
+
+func test_a_stranger_from_the_menu() -> void:
+	var v := open_setup()
+	v.config.mode.pick(MainMenu.ONLINE)
+	v.config.time.drag_to(1.0)
+	v.menu.start()
+	pump()
+	eq([Online.stage, Online.code], [Connection.WAITING, ""], "looking for anybody")
+	yes(v.start_button().disabled, "once is enough")
+	yes("no limit" in " ".join(texts(v.room)).to_lower(), "and for which turn length: %s" % [texts(v.room)])
+	v.config.time.drag_to(0.0)
+	yes("1 minute" in " ".join(texts(v.room)), "which can still be changed: %s" % [texts(v.room)])
+	befriend({"want": "any", "time": 0})
+	eq(friend.t, "wait", "nobody for this length any more")
+	befriend({"want": "any", "time": 60})
+	eq([friend.t, friend.time], ["start", 60], "found")
+	v.menu.free()
+	end()
+
+func test_looking_for_a_stranger_can_be_stopped() -> void:
+	var v := open_setup()
+	v.config.mode.pick(MainMenu.ONLINE)
+	v.menu.start()
+	pump()
+	v.room.stop()
+	no(v.start_button().disabled, "and begun again")
+	v.menu.free()
+	end()
+
+func test_a_time_is_only_wished_for_once_the_button_rests() -> void:
+	var v := open_setup()
+	v.config.mode.pick(MainMenu.ONLINE)
+	v.menu.start()
+	pump()
+	befriend({"want": "any", "time": 120})
+	var line := v.config.time
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	e.position = Vector2(line.size.y / 2, 10)
+	line._gui_input(e)
+	var way := InputEventMouseMotion.new()
+	for part in [0.33, 0.66, 1.0]:
+		way.position = Vector2(lerpf(line.size.y / 2, line.size.x - line.size.y / 2, part), 10)
+		line._gui_input(way)
+	eq(line.text(), "Endless", "dragged past the others")
+	eq(friend.t, "wait", "without meeting whoever waits there")
+	e.pressed = false
+	line._gui_input(e)
+	befriend({"want": "any", "time": 0})
+	eq([friend.t, friend.time], ["start", 0], "it counts when let go")
 	v.menu.free()
 	end()
 
 func test_a_room_from_the_menu() -> void:
 	var v := open_setup()
-	v.menu.set_online(true)
+	v.menu.choose_mode(MainMenu.ONLINE)
 	v.halves[0].pick(ELD)
 	v.halves[0].pick("The Virus")
 	v.room.open_room()
@@ -413,7 +465,7 @@ func test_a_room_from_the_menu() -> void:
 
 func test_a_code_is_typed_in() -> void:
 	var v := open_setup()
-	v.menu.set_online(true)
+	v.menu.choose_mode(MainMenu.ONLINE)
 	v.room.code_field().text = "zzzz"
 	v.room.join()
 	pump()
@@ -427,7 +479,7 @@ func test_a_code_is_typed_in() -> void:
 
 func test_going_back_closes_the_room() -> void:
 	var v := open_setup()
-	v.menu.set_online(true)
+	v.menu.choose_mode(MainMenu.ONLINE)
 	v.room.open_room()
 	pump()
 	v.menu.open_title()

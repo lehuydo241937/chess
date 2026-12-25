@@ -1,5 +1,5 @@
-## The right half of the setup screen when the other player sits somewhere else: here one
-## finds them. A stranger, or a friend with the code of a room.
+## The right half of the setup screen when the other player sits somewhere else: a friend with
+## the code of a room. While somebody is looked for, it shows how that goes.
 class_name RoomHalf
 extends Control
 
@@ -40,7 +40,6 @@ func _init(m: MainMenu) -> void:
 		_code.text = t.to_upper()
 		_code.caret_column = at)
 	_code.text_submitted.connect(func(_t): join())
-	Online.changed.connect(refresh)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and is_instance_valid(_code) and _code.get_parent() == null:
@@ -50,9 +49,6 @@ func code_field() -> LineEdit:
 	return _code
 
 # --- What can be done ----------------------------------------------------
-
-func find_anyone() -> void:
-	menu.play_online("any")
 
 func open_room() -> void:
 	menu.play_online("open")
@@ -67,7 +63,7 @@ func stop() -> void:
 # --- Showing -------------------------------------------------------------
 
 func refresh() -> void:
-	var now := [Online.stage, Online.code, Online.problem]
+	var now := [Online.stage, Online.code, Online.problem, menu.turn_time()]
 	if now == _shown:
 		return
 	_shown = now
@@ -82,17 +78,15 @@ func refresh() -> void:
 		_show_waiting()
 
 func _show_ways() -> void:
-	_say("Find an opponent", 38, Look.IVORY, true)
+	_say("Play a friend", 38, Look.IVORY, true)
 	if Online.problem != "":
 		_say(Online.problem, 22, Look.BAD.lightened(0.25))
-	var anyone := Look.button("Play a stranger", find_anyone, 28, WIDE)
-	anyone.tooltip_text = "Always with 2 minutes for a turn."
-	_col.add_child(anyone)
-	_col.add_child(Look.button("Open a room for a friend", open_room, 28, WIDE))
+	_col.add_child(Look.button("Open a room", open_room, 28, WIDE))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	row.add_child(_code)
-	var go := Look.button("Join a friend", join, 28)
+	var go := Look.button("Join a room", join, 28)
+	go.tooltip_text = "Whoever opened the room has chosen the turn length."
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(go)
 	_col.add_child(row)
@@ -104,6 +98,7 @@ func _show_waiting() -> void:
 		Connection.WAITING:
 			if Online.code == "":
 				_say("Looking for an opponent", 38, Look.IVORY, true)
+				_say("Turn length: " + MainMenu.TIME_NOTE[MainMenu.TIMES.find(menu.turn_time())], 22, Look.MUTED)
 			else:
 				_say("Your friend needs this code", 28, Look.IVORY)
 				_say(Online.code, 96, Look.GOLD, true)

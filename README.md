@@ -20,7 +20,7 @@ the computer. Made with Godot 4.6.
 | Transformation scenes | `scripts/view/entrance.gd` (who does what when), `scripts/view/stage_props.gd` (dragon, tentacles), `scr/shader/transform.gdshader` (new model), `scr/shader/old_piece.gdshader` (old piece) |
 | Playing online | `scripts/net/lobby.gd` (the server: rooms, matches, who is told what), `wire.gd` (a match as one player may know it), `connection.gd` (the game's end, autoload `Online`), `scripts/ui/room_half.gd`; address of the server: `data/online.json`; running it: `server/README.md` |
 | Menus and HUD | `scripts/menu.gd`, `scripts/ui.gd`, `scripts/ui/` |
-| Screen before a match | `scripts/ui/setup_view.gd` (the whole), `deck_half.gd` (one player), `flip_tray.gd` (logos that turn into decks), `match_config.gd` (settings), `switch.gd`, `stop_line.gd`, `key_guide.gd`; what was chosen: `scripts/menu.gd` |
+| Screen before a match | `scripts/ui/setup_view.gd` (the whole), `deck_half.gd` (one player), `flip_tray.gd` (logos that turn into decks), `match_config.gd` (settings), `choice_bar.gd` (PVE, Local PVP, Online PVP), `switch.gd`, `stop_line.gd`, `key_guide.gd`; what was chosen: `scripts/menu.gd` |
 | Pictures of the decks | `scr/ui/decks/`, large versions in `art/decks/`, drawn by `tools/cover/decks.py`; which piece stands for a deck: `hero` in `data/cards.json` |
 | Look of each faction on the screen | `scripts/ui/dress.gd` (colours, frames, buttons), pictures in `scr/ui/skin/` |
 | Tag of a player and their deck | `scripts/view/standing.gd` (what the signs say), `scripts/ui/side_plate.gd`, `scripts/ui/deck_view.gd` |

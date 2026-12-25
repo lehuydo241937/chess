@@ -10,6 +10,7 @@ var halves: Array[DeckHalf] = []
 var config: MatchConfig
 var room: RoomHalf  ## in the place of the right half, if the opponent is online
 var _go: Button
+var _back: Button
 
 func _init(m: MainMenu) -> void:
 	menu = m
@@ -46,7 +47,8 @@ func _init(m: MainMenu) -> void:
 	_go.add_theme_stylebox_override("normal", Dress.button(Dress.NONE, Color(1.45, 1.3, 1.0), 0.42))
 	_go.add_theme_color_override("font_color", Look.GOLD)
 	col.add_child(_go)
-	col.add_child(_button("Back", "Esc", m.open_title, 24, 220))
+	_back = _button("Back", "Esc", m.open_title, 24, 220)
+	col.add_child(_back)
 	refresh()
 
 func refresh() -> void:
@@ -55,11 +57,19 @@ func refresh() -> void:
 	config.refresh()
 	halves[1].visible = not menu.is_online()
 	room.visible = menu.is_online()
-	_go.visible = not menu.is_online()
+	show_line()
+
+## What the line to the server is doing.
+func show_line() -> void:
 	room.refresh()
+	_go.text = "Find match" if menu.is_online() else "Start"
+	_go.disabled = menu.is_online() and Online.stage != Connection.OFF
 
 func start_button() -> Button:
 	return _go
+
+func back_button() -> Button:
+	return _back
 
 func _button(text: String, key: String, pressed: Callable, letters: int, wide: float) -> Button:
 	var b := Look.button(text, pressed, letters, wide)
@@ -87,7 +97,7 @@ func take_key(e: InputEventKey) -> bool:
 			menu.open_title()
 			return true
 		KEY_ENTER, KEY_KP_ENTER:
-			if menu.is_online():
+			if _go.disabled:
 				return false
 			Sound.play("click")
 			menu.start()

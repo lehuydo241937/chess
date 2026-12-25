@@ -5,6 +5,8 @@ extends Control
 ## The name of the game, drawn by tools/cover like the covers.
 const LOGO := "res://scr/ui/cover/logo.png"
 
+enum {PVE, LOCAL, ONLINE}
+const MODE_NAME := ["PVE", "Local PVP", "Online PVP"]
 const LEVEL_NAME := ComputerPlayer.LEVELS
 const LEVEL_NOTE := ["many mistakes", "few mistakes", "thinks ahead"]
 ## What can be chosen as the time for one turn, in seconds, from short to long.
@@ -18,8 +20,7 @@ static var opens_setup := false
 var _cover := Cover.new()
 var _root := Control.new()
 var _page: Control
-var _against_computer := true
-var _online := false
+var _mode := PVE
 var _human := 0
 var _faction: Array = Session.factions.duplicate()
 var _style: Array = Session.styles.duplicate()
@@ -29,8 +30,7 @@ var _time := 120
 func _ready() -> void:
 	_level = Session.level
 	_time = Session.turn_time
-	_online = Session.play_online
-	_against_computer = Session.computer.has(true) and not _online
+	_mode = ONLINE if Session.play_online else PVE if Session.computer.has(true) else LOCAL
 	_human = 1 if Session.computer[0] and not Session.computer[1] else 0
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_cover)
@@ -129,26 +129,20 @@ func _refresh() -> void:
 	if setup() != null:
 		setup().refresh()
 
-func choose_opponent(computer: bool) -> void:
-	_against_computer = computer
-	if computer:
-		set_online(false)
+## Against the computer, or two people: at this PC, or one of them somewhere else.
+func choose_mode(to: int) -> void:
+	if is_online() and to != ONLINE:
+		Online.leave()
+	_mode = to
+	Session.play_online = is_online()
 	_check_choices()
 	_refresh()
 
-## Two people: at this PC, or one of them somewhere else.
-func set_online(on: bool) -> void:
-	if on:
-		_against_computer = false
-	elif _online:
-		Online.leave()
-	_online = on
-	Session.play_online = on
-	_check_choices()
-	_refresh()
+func mode() -> int:
+	return _mode
 
 func is_online() -> bool:
-	return _online
+	return _mode == ONLINE
 
 func play_online(want: String, code := "") -> void:
 	store_choices()
@@ -156,12 +150,14 @@ func play_online(want: String, code := "") -> void:
 	Online.play(want, _faction[_human], _style[_human], _time, code)
 
 func _on_line() -> void:
-	if _online and Online.stage == Connection.PLAYING and not Session.instant:
+	if setup() != null:
+		setup().show_line()
+	if is_online() and Online.stage == Connection.PLAYING and not Session.instant:
 		get_tree().change_scene_to_file("res://scenes/world.tscn")
 
 ## A room that is open already takes over what is changed.
-func _tell_room() -> void:
-	if _online:
+func tell_room() -> void:
+	if is_online():
 		Online.change(_faction[_human], _style[_human], _time)
 
 ## The player takes faction and deck along to the other side.
@@ -174,7 +170,7 @@ func set_human_side(side: int) -> void:
 
 ## People play what they have unlocked. The computer plays everything.
 func may_play(side: int, faction: String) -> bool:
-	return Session.is_unlocked(faction) or (_against_computer and side != _human)
+	return Session.is_unlocked(faction) or (against_computer() and side != _human)
 
 func _check_choices() -> void:
 	for side in 2:
@@ -191,21 +187,22 @@ func choose(side: int, faction: String, style: String) -> void:
 		return
 	_faction[side] = faction
 	_style[side] = style if style in GameData.styles(faction) else GameData.styles(faction)[0]
-	_tell_room()
+	tell_room()
 	_refresh()
 
 func choose_level(to: int) -> void:
 	_level = to
 	_refresh()
 
-## Seconds for each turn, 0 without a clock.
-func choose_time(seconds: int) -> void:
+## Seconds for each turn, 0 without a clock. An open room hears of it if this is the last word.
+func choose_time(seconds: int, for_good := true) -> void:
 	_time = seconds
-	_tell_room()
+	if for_good:
+		tell_room()
 	_refresh()
 
 func against_computer() -> bool:
-	return _against_computer
+	return _mode == PVE
 
 ## The side of the left half: the person at the screen, or the first of two.
 func human_side() -> int:
@@ -226,12 +223,15 @@ func style_of(side: int) -> String:
 func store_choices() -> void:
 	Session.factions = _faction.duplicate()
 	Session.styles = _style.duplicate()
-	Session.computer = [_against_computer and _human == 1, _against_computer and _human == 0]
+	Session.computer = [against_computer() and _human == 1, against_computer() and _human == 0]
 	Session.level = _level
 	Session.match_seed = 0
 	Session.turn_time = _time
 
 func start() -> void:
+	if is_online():
+		play_online("any")
+		return
 	store_choices()
 	Session.save()
 	get_tree().change_scene_to_file("res://scenes/world.tscn")

@@ -197,8 +197,9 @@ Capture the enemy King. **[mine]** Turn 150 is a draw.
 
 ## Online [mine]
 
-- **Two ways to an opponent:** *Play a stranger* takes the next one who asks for it, always with 2
-  minutes for a turn. *Open a room* gives a code of 4 letters for a friend; the room decides about the time.
+- **Two ways to an opponent:** *Find match* brings two strangers together who have chosen the same
+  turn length; it can still be changed while waiting. *Open a room* gives a code of 4 letters for a
+  friend, and whoever opened the room decides about the turn length.
 - **Sides** are drawn by lot. Only unlocked factions can be played, as at one PC.
 - **The server plays the match.** It has the only complete copy, checks every action by the real
   rules, and tells each player only what they may know: of the enemy's cards the number, of their
