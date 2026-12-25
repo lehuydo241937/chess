@@ -77,9 +77,6 @@ func test_every_picture_and_model_the_game_asks_for_exists() -> void:
 					missing.append(h.model)
 				if not ResourceLoader.exists(Look.hero_art(faction, base, role)):
 					missing.append("portrait " + h.name)
-	for n in Sound.NAMES:
-		if not ResourceLoader.exists("res://scr/audio/%s.wav" % n):
-			missing.append("sound " + n)
 	eq(missing, [] as Array[String], "nothing missing")
 
 func test_the_title_stands_before_a_drawn_cover() -> void:

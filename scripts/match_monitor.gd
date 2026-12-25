@@ -73,7 +73,7 @@ func _ready() -> void:
 		load_state(GameState.new_match(Session.factions, Session.styles, match_seed))
 	if not Session.instant:
 		Models.prepare(state.players.map(func(p): return p.faction))
-	Sound.play("turn")
+	Sound.side(state.players[state.turn].faction, "turn")
 	_next_step()
 
 func _exit_tree() -> void:
@@ -311,7 +311,7 @@ func tick(delta: float) -> void:
 		Sound.play("warn")
 		do({"t": "end"})
 	elif ceili(_seconds) < before and Timeline.stage(time_left()) == "danger":
-		Sound.play("tick", 1.0 if before % 2 == 0 else 1.12)
+		Sound.play("tick")
 	ui.timeline.show_time(time_left(), maxf(0.0, _seconds))
 
 # --- Playing -------------------------------------------------------------
@@ -551,19 +551,19 @@ func _show_event(e: Dictionary) -> void:
 			await _show_damage(p, e)
 		"blocked":
 			p.info.shield -= e.n
-			Sound.play("block")
+			Sound.act(p.info, "block")
 			effects.ring(p.chest(), Color("a8dcff"), 1.1)
 			ui.overlay.float_text(p.head(), "Blocked", Color("d8f6ff"), 28)
 			await _wait(0.15)
 		"heal":
 			p.info.hp = mini(p.info.max_hp, p.info.hp + e.n)
-			Sound.play("heal")
+			Sound.act(p.info, "heal")
 			effects.burst(p.foot(), Color("7dffa0"), 10, 2.0, 2.0)
 			ui.overlay.float_text(p.head(), "+%d" % e.n, Look.GOOD)
 			await _wait(0.06)
 		"shield":
 			p.info.shield = e.n
-			Sound.play("shield")
+			Sound.act(p.info, "shield")
 			effects.ring(p.foot() + Vector3(0, 0.3, 0), Color("a8dcff"), 1.2)
 			await _wait(0.05)
 		"death":
@@ -578,12 +578,12 @@ func _show_event(e: Dictionary) -> void:
 				await _wait(0.22)
 		"infect":
 			p.info.infection = e.n
-			Sound.play("infect")
+			Sound.cast("infect")
 			effects.burst(p.chest(), Color("c2ff5e"), 12, 2.4)
 			ui.overlay.float_text(p.head(), "Infected %d" % e.n, Look.SPORE, 26)
 			await _wait(0.12)
 		"convert":
-			Sound.play("transform", 0.7)
+			Sound.cast("convert")
 			effects.burst(p.chest(), Color("b06bff"), 30, 4.5)
 			_rebuild(e.id)
 			p.swell()
@@ -599,57 +599,57 @@ func _show_event(e: Dictionary) -> void:
 		"guard":
 			ui.overlay.float_text(p.head(), "Takes the hit", Look.IVORY, 28)
 			effects.ring(p.foot() + Vector3(0, 0.2, 0), Color("ffffff"), 1.4)
-			Sound.play("shield")
+			Sound.act(p.info, "shield")
 			await _wait(0.2)
 		"trap":
-			Sound.play("trap")
+			Sound.cast("trap")
 			effects.burst(p.chest(), Look.TYPE_COLOR.Trap, 26, 5.0)
 			await ui.show_card(e.card, p.info.faction, false)
 		"trap_set":
 			effects.ring(p.foot() + Vector3(0, 0.1, 0), Look.GOLD)
 		"equip":
-			Sound.play("buff")
+			Sound.act(p.info, "buff")
 			_rebuild(e.id)
 			effects.ring(p.foot() + Vector3(0, 0.2, 0), Look.GOLD)
 			p.swell()
 			await _wait(0.15)
 		"buff":
-			Sound.play("buff")
+			Sound.act(p.info, "buff")
 			effects.burst(p.foot(), Look.GOLD, 12, 2.2, 2.0)
 			await _wait(0.12)
 		"transform":
-			await _show_entrance(e.id, "transform", Look.FACTIONS[p.info.faction].color)
+			await _show_entrance(e.id, Look.FACTIONS[p.info.faction].color)
 		"promote":
 			if state.winner == -1:
-				await _show_entrance(e.id, "transform", Look.GOLD)
+				await _show_entrance(e.id, Look.GOLD)
 			else:
 				_rebuild(e.id)  # the match is over: nothing may come before the result
 		"evolve":
-			await _show_change(e.id, "mech", Color("53f0ff"))
+			await _show_change(e.id, Color("53f0ff"))
 		"egg":
-			await _show_entrance(e.id, "transform", Color("ff8a2b"))
+			await _show_entrance(e.id, Color("ff8a2b"))
 		"hatch":
 			var mine: bool = p.info.side == viewer
 			ui.toast("%s egg has hatched. %s" % ["Your" if mine else "The enemy", "The King is an Elder Dragon now, with 4 scales." if e.form == "dragon" else "The King has 2 scales, and all %s heroes +1 HP, damage and ability power." % ("your" if mine else "enemy")])
-			await _show_entrance(e.id, "roar", Color("ff8a2b"))
+			await _show_entrance(e.id, Color("ff8a2b"))
 		"reshape":
 			_rebuild(e.id)
 		"part_lost":
-			Sound.play("mech", 1.4)
+			Sound.cast("part_lost")
 			effects.burst(p.chest(), Color("53f0ff"), 30, 6.0)
 			camera.shake(0.5)
 			_rebuild(e.id)
 			await _wait(0.2)
 		"disassemble":
 			Sound.act(p.info, "death")
-			await _show_change(e.id, "mech", Color("53f0ff"))
+			await _show_change(e.id, Color("53f0ff"))
 		"assemble":
 			for id in e.absorbed:
 				if pieces.has(id):
 					pieces[id].fly_into(p.chest() + Vector3(0, 1, 0))
 					pieces.erase(id)
 			await _wait(0.4)
-			await _show_entrance(e.id, "mech", Color("53f0ff"))
+			await _show_entrance(e.id, Color("53f0ff"))
 		"join":
 			for id in e.absorbed:
 				if pieces.has(id):
@@ -673,14 +673,14 @@ func _show_event(e: Dictionary) -> void:
 				Sound.cast("scrap")
 			board.set_scrap(e.to, e.n)
 		"scrap_taken":
-			Sound.play("buff", 1.3)
+			Sound.cast("scrap_taken")
 			effects.burst(p.foot(), Color("53f0ff"), 10, 2.0, 2.0)
 			ui.overlay.float_text(p.head(), "+%d Scrap" % e.n, Color("53f0ff"), 28)
 		"land":
 			await _show_land(e)
 		"tier":
 			ui.toast("Research: all %s heroes now have %s." % ["your" if e.side == viewer else "enemy", ["", "+1 HP (not a King)", "+1 ability power", "+1 damage"][e.tier]])
-			Sound.play("tier")
+			Sound.cast("tier")
 			for q: ChessPiece in pieces.values():
 				if q.info.side == e.side and q.info.form == "hero":
 					effects.ring(q.foot() + Vector3(0, 0.2, 0), Color("8fe4ff"))
@@ -709,22 +709,22 @@ func _show_turn(side: int) -> void:
 			camera.look_from(side)
 			board.show_names(side)
 			_sync()
-	Sound.play("turn")
+	Sound.side(state.players[side].faction, "turn")
 	ui.announce({"You": "Your turn", "Enemy": "Enemy turn"}.get(ui.who(side), "%s to move" % Look.SIDE_NAME[side]), side)
 	await _wait(0.45)
 
 ## A piece becomes something new: a scene the first time, a short version after that.
-func _show_entrance(id: int, sound: String, color: Color) -> void:
+func _show_entrance(id: int, color: Color) -> void:
 	var u: UnitState = state.units.get(id)
 	var p := pieces[id] as ChessPiece
 	if Session.instant or u == null or Entrance.key(u) == Entrance.key(p.info):
-		await _show_change(id, sound, color)
+		await _show_change(id, color)
 		return
-	await entrance.play(p, u, sound, color)
+	await entrance.play(p, u, color)
 
-func _show_change(id: int, sound: String, color: Color) -> void:
+func _show_change(id: int, color: Color) -> void:
 	var p := pieces[id] as ChessPiece
-	Sound.play(sound)
+	Sound.act(state.units.get(id, p.info), "change")
 	effects.burst(p.chest(), color, 34, 5.0)
 	effects.ring(p.foot() + Vector3(0, 0.15, 0), color, 2.2)
 	await _wait(0.12)
@@ -763,7 +763,7 @@ func _show_damage(p: ChessPiece, e: Dictionary) -> void:
 	await _wait(0.2)
 
 func _show_land(e: Dictionary) -> void:
-	Sound.play("land")
+	Sound.side(state.players[e.side].faction, "land")
 	var grew: bool = not board.squares.has(e.cells[0])
 	for i in e.cells.size():
 		var c: Vector2i = e.cells[i]

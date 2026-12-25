@@ -91,7 +91,7 @@ func test_a_piece_stands_still_while_it_is_transformed() -> void:
 	next.form = "hero"
 	next.role = "Fighter"
 	var p: ChessPiece = w.pieces[u.id]
-	w.entrance.play(p, next, "transform", Color.WHITE)
+	w.entrance.play(p, next, Color.WHITE)
 	await tree().process_frame
 	eq(playing(p), [""], "nothing moves by itself while the armour flies in")
 	for sk: Skeleton3D in p.find_children("*", "Skeleton3D", true, false):
@@ -113,7 +113,7 @@ func test_the_hero_shows_off_when_it_is_complete() -> void:
 	next.form = "hero"
 	next.role = "Fighter"
 	var p: ChessPiece = w.pieces[u.id]
-	w.entrance.play(p, next, "transform", Color.WHITE)
+	w.entrance.play(p, next, Color.WHITE)
 	yes(await does(p, "skill"), "it strikes a pose")
 	while w.entrance.is_playing():
 		await tree().process_frame

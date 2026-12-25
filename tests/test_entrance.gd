@@ -329,7 +329,7 @@ func test_the_ring_of_an_evolved_unit_waits_until_the_model_is_there() -> void:
 	var piece: ChessPiece = w.pieces[pawn.id]
 	var next := pawn.copy()
 	next.role = "Tanker"
-	w.entrance.play(piece, next, "transform", Color.WHITE)
+	w.entrance.play(piece, next, Color.WHITE)
 	await tree().process_frame
 	var old := rings(w.entrance.old_piece())
 	var now := rings(piece)
@@ -353,7 +353,7 @@ func test_a_scene_ends_cleanly_when_its_piece_is_gone() -> void:
 	var piece: ChessPiece = w.pieces[pawn.id]
 	var next := pawn.copy()
 	next.role = "Tanker"
-	w.entrance.play(piece, next, "transform", Color.WHITE)
+	w.entrance.play(piece, next, Color.WHITE)
 	await tree().process_frame
 	w.pieces.erase(pawn.id)
 	piece.free()

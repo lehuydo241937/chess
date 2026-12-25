@@ -61,12 +61,14 @@ const AWAY := 3.10
 const FULL := 3.55
 const SHORT := 0.62
 const LONGER := {"become": 0.6}  ## growing into a dragon takes its time
+const APART := 0.07  ## two parts that land closer together are heard as one
 
 var _world: MatchMonitor
 var _seen := {}
 var _tween: Tween
 var _skipping := false
 var _full := false
+var _strokes := []  ## when parts are heard
 var _piece: ChessPiece
 var _old: UnitState
 var _new: UnitState
@@ -180,7 +182,7 @@ func _input(event: InputEvent) -> void:
 		skip()
 
 ## Turns the piece on screen into `u`. Returns when the stage is clear again.
-func play(p: ChessPiece, u: UnitState, sound: String, color: Color) -> void:
+func play(p: ChessPiece, u: UnitState, color: Color) -> void:
 	_piece = p
 	_old = p.info.copy()
 	_new = u.copy()
@@ -207,7 +209,7 @@ func play(p: ChessPiece, u: UnitState, sound: String, color: Color) -> void:
 	if _full:
 		_keep_old()
 	_switch()
-	_plan(sound, color)
+	_plan(color)
 	if _full:
 		_set_stage()
 	shown.emit(u.title(), _full)
@@ -227,21 +229,24 @@ func _cue(time: float, what: Callable) -> void:
 func _when(p: float) -> float:
 	return lerpf(START, _built, p) if _full else p * 0.5
 
-func _plan(sound: String, color: Color) -> void:
+func _plan(color: Color) -> void:
 	_cues.clear()
 	var fx := _world.effects
 	var at := _mid + Vector3(0, 0.15, 0)
 	if _full:
-		_cue(0.0, func(): Sound.play("turn", 0.7))
 		_plan_way(at)
 		_cue(_built, func(): _piece.act("skill"))
 		_cue(_hit, _finish)
-		_cue(_hit - 0.06, func(): Sound.play(sound))
 	else:
-		_cue(0.0, func(): Sound.play(sound))
+		_cue(0.0, _sound.bind("change"))
 		_cue(0.40, func(): fx.ring(at, _glow if _glow != Color.WHITE else color, 1.8 * _reach))
 	_plan_arrivals()
 	_cues.sort_custom(func(a, b): return a[0] < b[0])
+
+## The faction of the hero plays the whole scene: open, some moments of its own, a stroke for
+## every kind of part, and in the end the class (tools/audio/match.py).
+func _sound(what: String, pitch := 1.0) -> void:
+	Sound.side(_new.faction, what, pitch)
 
 ## The noises and sparks that belong to the way the piece is transformed.
 func _plan_way(at: Vector3) -> void:
@@ -249,76 +254,75 @@ func _plan_way(at: Vector3) -> void:
 	var chest := _mid + Vector3(0, 0.9, 0)
 	match _way:
 		"armoury":
-			_cue(0.25, func(): Sound.play("mech", 0.7))
+			_cue(0.0, _sound.bind("open"))
 			_cue(_when(0.02), func(): fx.burst(at, _glow, 16, 3.0, 3.0))
 			for i in 3:
-				_cue(_when(0.10 + 0.2 * i), func(): Sound.play("shoot", 0.55 + 0.05 * i))
+				_cue(_when(0.10 + 0.2 * i), _sound.bind("rivet", 0.94 + 0.05 * i))
 		"infest":
-			_cue(0.10, func(): Sound.play("infect", 0.6))
-			_cue(_when(0.10), func(): Sound.play("infect", 0.75))
-			_cue(_when(0.22), func(): Sound.play("hit", 0.9))
+			_cue(0.0, _sound.bind("open"))
+			_cue(_when(0.06), _sound.bind("crawl"))
+			_cue(_when(0.22), _sound.bind("crack"))
 			_cue(_when(0.39), func():
-				Sound.play("death", 0.8)
-				Sound.play("hit", 0.7)
+				_sound("burst")
 				_world.camera.shake(0.7)
 				fx.burst(chest, _glow, 46, 6.5)
 				fx.burst(chest, GORE, 40, 5.0))
 			_cue(_when(0.50), func(): fx.burst(chest, GORE, 24, 5.5))
 		"ritual":
-			_cue(0.10, func(): Sound.play("infect", 0.45))
-			_cue(_when(0.02), func(): Sound.play("roar", 0.5))
+			_cue(0.0, _sound.bind("call"))
 			_cue(_when(0.18), func():
-				Sound.play("hit", 0.55)
+				_sound("crack", 0.8)
 				_world.camera.shake(0.4)
 				fx.burst(chest, _glow, 20, 3.5))
 			_cue(_when(0.40), func():
-				Sound.play("death", 0.55)
+				_sound("drag")
 				fx.ring(at, _glow, 2.2 * _reach)
 				fx.burst(at, _glow, 30, 4.5, 2.0))
-			_cue(_when(0.56), func(): Sound.play("spawn", 0.5))
-			_cue(_when(0.70), func(): fx.burst(at, _glow, 24, 3.0, 3.0))
+			_cue(_when(0.70), func():
+				_sound("rise")
+				fx.burst(at, _glow, 24, 3.0, 3.0))
 		"warrior":
-			_cue(0.12, func(): Sound.play("roar", 1.15))
+			_cue(0.0, _sound.bind("open"))
 			for i in 4:
 				_cue(_when(0.24 + 0.12 * i), func():
-					Sound.play("spawn", 0.8 + 0.12 * i)
+					_sound("flame", 0.88 + 0.08 * i)
 					fx.burst(at + Vector3(0, 0.5 * i, 0), _glow, 14, 3.0, 3.5))
 			_cue(_when(0.86), func():
-				Sound.play("beam", 0.8)
+				_sound("clash")
 				fx.burst(chest, _glow, 30, 5.0))
 		"rider":
-			_cue(0.10, func(): Sound.play("roar", 1.0))
-			_cue(_when(0.12), func(): Sound.play("move", 0.6))
+			_cue(0.0, _sound.bind("open"))
+			_cue(_when(0.08), _sound.bind("wings"))
 			_cue(_when(0.43), func():
-				Sound.play("land", 0.8)
+				_sound("stomp")
 				_world.camera.shake(0.8)
 				fx.ring(at, Color("d8c9a8"), 2.6 * _reach)
 				fx.burst(at, Color("d8c9a8"), 30, 4.5))
-			_cue(_when(0.50), func(): Sound.play("spawn", 0.9))
+			_cue(_when(0.58), _sound.bind("flame"))
 		"become":
 			for i in 3:
 				_cue(0.12 + 0.24 * i, func():
-					Sound.play("hit", 0.45)
+					_sound("heart")
 					_world.camera.shake(0.2 + 0.1 * i))
 			_cue(_when(0.30), func():
-				Sound.play("spawn", 0.55)
+				_sound("shell")
 				_world.camera.shake(0.9)
 				fx.burst(chest, _glow, 50, 6.5)
 				fx.ring(at, _glow, 2.6 * _reach))
-			_cue(_when(0.62), func(): Sound.play("move", 0.5))
-			_cue(_when(0.80), func(): Sound.play("roar", 0.75))
+			_cue(_when(0.56), _sound.bind("wings"))
+			_cue(_when(0.80), Sound.cast.bind("roar"))
 		"unfold":
+			_cue(0.0, _sound.bind("open"))
 			for i in 3:
-				_cue(_when(-0.06 + 0.11 * i), func(): Sound.play("snap", 0.7 + 0.1 * i))
+				_cue(_when(-0.06 + 0.11 * i), _sound.bind("crank"))
 			for i in 3:
-				_cue(_when(0.29 + 0.08 * i), func(): Sound.play("block", 0.9 + 0.1 * i))
-			_cue(_when(0.17), func():
-				Sound.play("mech", 1.1)
-				fx.burst(chest, _glow, 22, 3.5))
-			_cue(_when(0.60), func(): Sound.play("mech", 0.85))
+				_cue(_when(0.29 + 0.08 * i), _sound.bind("lock"))
+			_cue(_when(0.17), func(): fx.burst(chest, _glow, 22, 3.5))
+			_cue(_when(0.60), _sound.bind("whir"))
 
 ## Every kind of part makes itself heard when it arrives.
 func _plan_arrivals() -> void:
+	_strokes.clear()
 	if _way == "ritual":
 		return
 	var groups := {}
@@ -330,6 +334,7 @@ func _plan_arrivals() -> void:
 			groups[m.kind] = []
 		groups[m.kind].append([landed, m.at])
 	var i := 0
+	var firsts := []  # the first part of each kind
 	for kind in groups:
 		var spots: Array = groups[kind]
 		if kind in ["base", "body", "mount"]:
@@ -338,29 +343,34 @@ func _plan_arrivals() -> void:
 		i += 1
 		var step := maxi(1, spots.size() / 3)
 		for j in range(0, spots.size(), step):
-			_cue(_when(spots[j][0]), _arrive.bind(kind, spots[j][1], j == 0, i))
+			_cue(_when(spots[j][0]), _arrive.bind(kind, spots[j][1], j == 0))
+		if _full:
+			firsts.append([_when(spots[0][0]), "plate" if _way == "armoury" and kind in ["weapon", "torso"] else "part", 0.9 + 0.05 * (i % 5)])
+	firsts.sort_custom(func(a, b): return a[1] == "plate" and b[1] != "plate" if a[1] != b[1] else a[0] < b[0])
+	for f in firsts:  # the heavy ones before the others
+		if _strokes.all(func(t): return absf(t - f[0]) >= APART):
+			_strokes.append(f[0])
+			_cue(f[0], _sound.bind(f[1], f[2]))
+	_strokes.sort()
 
-func _arrive(kind: String, at: Vector3, first: bool, n: int) -> void:
+## Seconds into the scene at which a part can be heard landing.
+func strokes() -> Array:
+	return _strokes
+
+func _arrive(kind: String, at: Vector3, first: bool) -> void:
 	var fx := _world.effects
 	match _way:
 		"armoury":
 			fx.burst(at, Color("ffb45a"), 5, 4.6)
-			if first:
-				Sound.play("hit" if kind in ["weapon", "torso"] else "block", 0.75 + 0.07 * (n % 5))
-				if _full:
-					_world.camera.shake(0.35 if kind in ["weapon", "torso"] else 0.18)
+			if first and _full:
+				_world.camera.shake(0.35 if kind in ["weapon", "torso"] else 0.18)
 		"infest":
-			fx.burst(at, GORE if n % 2 else _glow, 8, 3.6)
-			if first:
-				Sound.play("infect", 0.8 + 0.09 * (n % 6))
+			fx.burst(at, GORE if randf() < 0.5 else _glow, 8, 3.6)
 		"unfold":
 			if first:
-				Sound.play("snap" if n % 2 else "block", 1.0 + 0.12 * (n % 5))
 				fx.burst(at, _glow, 7, 3.0)
 		_:
 			fx.burst(at, _glow, 7, 2.8, 2.2)
-			if first:
-				Sound.play("block", 1.1 + 0.08 * (n % 5))
 
 ## The parts of the new model with their places in the world.
 func _parts() -> Array:
@@ -380,22 +390,19 @@ func _finish() -> void:
 	var floor_at := _mid + Vector3(0, 0.2, 0)
 	var top := _mid + Vector3(0, _piece.height, 0)
 	var act: String = _new.role if _new.form == "hero" else {"dragon": "Fighter", "dragoneye": "Fighter", "megamech": "Tanker"}.get(_new.form, "Supporter")
+	_sound(act.to_lower())
 	match act:
 		"Supporter":
-			Sound.play("heal", 0.85)
 			for i in 3:
 				_later(0.13 * i, func(): fx.ring(floor_at + Vector3(0, 0.5 * i, 0), Color("8dffb0"), (3.4 - 0.7 * i) * _reach))
 			fx.burst(floor_at, Color("8dffb0"), 30, 3.0, 4.0)
 		"Archer":
-			Sound.play("beam", 1.1)
 			fx.beam(top, top + Vector3(0, 12, 0), _glow, 0.16 * _reach)
 			for i in 5:
 				var a := TAU * i / 5.0 + 0.4
-				_later(0.05 * i, func():
-					Sound.play("shoot", 1.0 + 0.07 * i)
+				_later(0.13 + 0.065 * i, func():
 					fx.shoot(top, floor_at + Vector3(cos(a), 0, sin(a)) * 2.6 * _reach, _glow, 2.2, 0.12))
 		"Fighter":
-			Sound.play("roar" if _new.form != "hero" or _style == 2 else "hit", 0.8)
 			_world.camera.shake(1.1 if _new.form != "hero" else 0.6)
 			fx.ring(floor_at, _glow.lightened(0.4), 2.7 * _reach)
 			fx.ring(floor_at + Vector3(0, 0.9, 0), _glow, 1.8 * _reach)
@@ -403,8 +410,6 @@ func _finish() -> void:
 				var a := TAU * i / 6.0
 				fx.burst(floor_at + Vector3(cos(a), 0, sin(a)) * _reach, _glow, 8, 5.0)
 		"Tanker":
-			Sound.play("land", 1.1)
-			_later(0.12, func(): Sound.play("shield"))
 			_world.camera.shake(0.8)
 			fx.dome(_mid, _glow.lerp(Color("cfefff"), 0.5), 1.6 * _reach + 0.3)
 			fx.ring(floor_at, Color("cfefff"), 2.4 * _reach)

@@ -102,8 +102,4 @@ if __name__ == "__main__":
                     y *= min(wanted / loudness(y), .85 / np.abs(y).max())
                 save(f"ui/{matter}_{way}{i + 1}", y)
                 count += 1
-    # The clock in the last seconds of a turn.
-    I.rng = np.random.default_rng(3)
-    y = I.struck([(1480, 1, 90), (2390, .7, 130), (3900, .4, 200), (410, .8, 55), (690, .5, 70)], .3, .3, crisp=.8)
-    save("tick", (y + .12 * I.fftconvolve(y, room)[:len(y)]) * .5 / np.abs(y).max())
     print(count, "sounds of buttons")

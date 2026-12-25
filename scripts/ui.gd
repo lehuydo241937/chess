@@ -517,7 +517,8 @@ func show_result() -> void:
 	if Session.instant:
 		return
 	var lost: bool = s.winner != -1 and _world.is_away(s.winner) and not _world.is_away(1 - s.winner)
-	Sound.play("lose" if lost else "win")
+	var played_by: int = _world.viewer if s.is_draw or s.winner == -1 else 1 - s.winner if lost else s.winner
+	Sound.side(s.players[played_by].faction, "lose" if lost else "win")
 	_open_dialog(_result, Look.GOLD if s.is_draw else Look.SIDE[s.winner], ending_text(), [
 		["Play again", _restart], ["Look at the board", close_dialog], ["Main menu", _to_menu]], _world.opened.map(func(f): return UnlockView.new(f)))
 

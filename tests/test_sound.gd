@@ -37,23 +37,30 @@ func press(c: Node, text: String) -> void:
 
 # --- Files ----------------------------------------------------------------
 
-func test_every_sound_exists() -> void:
-	for n in Sound.NAMES:
-		yes(ResourceLoader.exists("res://scr/audio/%s.wav" % n), n)
+func test_every_button_has_its_sounds() -> void:
 	for matter in Sound.MATTERS:
 		for way in Sound.WAYS:
-			for i in Sound.WAYS[way]:
-				var s: AudioStream = load(Sound.press_file(matter, way, i))
-				yes(s != null and s.get_length() < 0.6, "%s %s %d is short" % [matter, way, i])
+			var all: Array = Sound.versions("%s_%s" % [matter, way])
+			yes(all.size() >= 3, "%s %s: %d versions" % [matter, way, all.size()])
+			for file in all:
+				var s: AudioStream = load(file)
+				yes(s != null and s.get_length() < 0.6, file + " is short")
 
 func test_every_piece_and_ability_has_its_sounds() -> void:
 	for who in ["chess", "iron", "eldritch", "dragon", "aether"]:
 		for what in Sound.ACTS:
 			if who + what != "chessshot":  # they only strike what they reach
-				for i in Sound.ACTS[what]:
-					yes(ResourceLoader.exists(Sound.act_file(who, what, i)), "%s %s %d" % [who, what, i])
+				yes(Sound.versions("%s_%s" % [who, what]).size() >= 2, "%s %s: more than one, it comes often" % [who, what])
 	for skill in GameData.skills.keys() + Sound.OTHER:
-		yes(ResourceLoader.exists(Sound.cast_file(skill)), skill)
+		eq(Sound.versions("skill_" + skill).size(), 1, skill)
+
+func test_every_side_has_its_sounds() -> void:
+	for f in GameData.FACTIONS:
+		for what in ["turn", "land", "win", "lose"]:
+			eq(Sound.versions("%s_%s" % [Dress.SETS[f].key, what]).size(), 1, f + " " + what)
+
+func test_nothing_is_left_of_the_computed_sounds() -> void:
+	eq(Array(ResourceLoader.list_directory("res://scr/audio")).filter(func(n): return n.ends_with(".wav")), [], "all of them are in action and ui")
 
 func test_all_music_is_as_long() -> void:
 	eq(Sound.LAYERS, LAYERS, "the menu, two layers for each faction, and danger")
@@ -264,3 +271,133 @@ func test_the_compendium_lets_them_be_heard() -> void:
 	eq(heard_in(book.play.bind("skill")), ["skill_flame_line"], "its ability")
 	eq(heard_in(book.play.bind("idle")), [], "it stands there")
 	m.free()
+
+# --- What happens to them -----------------------------------------------------
+
+## Everything that was heard has a file.
+func all_exist(sounds: Array, why: String) -> void:
+	for sound in sounds:
+		yes(not Sound.versions(sound).is_empty(), "%s: %s" % [why, sound])
+
+func test_what_happens_to_a_piece_sounds_like_the_piece() -> void:
+	for f in [IRON, ELD, DRG, AET]:
+		var key: String = Dress.SETS[f].key
+		var w := open([f, f])
+		var s := duel(f, f)
+		var hero := s.add_hero(0, "Rook", "Tanker", sq("d4"))
+		var plain := s.add_piece(0, "Rook", sq("f4"))
+		set_up(w, s)
+		for e in {"heal": "heal", "shield": "shield", "blocked": "block", "buff": "buff", "equip": "buff", "guard": "shield"}:
+			var sound: String = {"heal": "heal", "shield": "shield", "blocked": "block", "buff": "buff", "equip": "buff", "guard": "shield"}[e]
+			eq(heard_in(w._show_event.bind({"e": e, "id": hero.id, "n": 1})), [key + "_" + sound], f + " " + e)
+			eq(heard_in(w._show_event.bind({"e": e, "id": plain.id, "n": 1})), ["chess_" + sound], "a plain piece: " + e)
+		close(w)
+
+func test_other_events_have_a_sound_of_their_own() -> void:
+	var w := open([ELD, IRON])
+	var s := duel(ELD, IRON)
+	var u := s.add_hero(0, "Rook", "Tanker", sq("d4"))
+	set_up(w, s)
+	eq(heard_in(w._show_event.bind({"e": "infect", "id": u.id, "n": 1})), ["skill_infect"], "infected")
+	eq(heard_in(w._show_event.bind({"e": "convert", "id": u.id, "side": 0})), ["skill_convert"], "it changes sides")
+	eq(heard_in(w._show_event.bind({"e": "scrap_taken", "id": u.id, "n": 1})), ["skill_scrap_taken"], "Scrap is picked up")
+	eq(heard_in(w._show_event.bind({"e": "part_lost", "id": u.id, "role": "Tanker"})), ["skill_part_lost"], "a part falls off")
+	eq(heard_in(w._show_event.bind({"e": "tier", "side": 0, "tier": 1})), ["skill_tier"], "research")
+	eq(heard_in(w._show_event.bind({"e": "evolve", "id": u.id})), ["eldritch_change"], "something new")
+	eq(heard_in(w._show_event.bind({"e": "land", "side": 1, "section": "A", "cells": [sq("a1")], "level": 1})), ["iron_land"], "the land of the enemy")
+	close(w)
+
+func test_the_turn_is_called_by_whose_it_is() -> void:
+	var w := open([IRON, DRG])
+	set_up(w, duel(IRON, DRG))
+	yes(heard_in(w.do.bind({"t": "end"})).has("dragon_turn"), "Black")
+	yes(heard_in(w.do.bind({"t": "end"})).has("iron_turn"), "White")
+	close(w)
+
+func test_the_end_is_played_by_the_side_it_is_about() -> void:
+	var w := open([IRON, DRG], [false, true])
+	set_up(w, duel(IRON, DRG))
+	Session.instant = false
+	w.state.winner = 0
+	eq(heard_in(w.ui.show_result), ["iron_win"], "you win")
+	w.ui.close_dialog()
+	w.state.winner = 1
+	eq(heard_in(w.ui.show_result), ["iron_lose"], "you lose")
+	w.ui.close_dialog()
+	Session.instant = true
+	close(w)
+
+func test_a_transformation_is_played_by_the_faction() -> void:
+	Session.scenes = true
+	for who in [[IRON, "Pawn"], [ELD, "Pawn"], [ELD, "King"], [DRG, "Pawn"], [DRG, "Knight"], [DRG, "Rook"], [AET, "Pawn"]]:
+		var key: String = Dress.SETS[who[0]].key
+		var w := open([who[0], who[0]])
+		for role in ["Supporter", "Archer", "Fighter", "Tanker"]:
+			var s := duel(who[0], who[0])
+			var u := s.add_piece(0, who[1], sq("d4"))
+			var next := u.copy()
+			next.form = "hero"
+			next.role = role
+			set_up(w, s)
+			Session.instant = false
+			Session.speed = 40.0
+			for full in [true, false]:
+				var got := []
+				var note := func(sound: String): got.append(sound)
+				Sound.heard.connect(note)
+				await w.entrance.play(w.pieces[u.id], next, Color.WHITE)
+				Sound.heard.disconnect(note)
+				var name := "%s %s %s %s" % [who[0], who[1], role, "full" if full else "short"]
+				all_exist(got, name)
+				if full:
+					yes(got.size() >= 5, "%s: %s" % [name, got])
+					eq(got[-1], "%s_%s" % [key, role.to_lower()], name + ": in the end its class")
+					eq(got.filter(func(n): return not n.begins_with(key + "_") and n != "skill_roar"), [], name + ": nobody else plays")
+				else:
+					eq(got, [key + "_change"], name)
+			Session.instant = true
+			Session.speed = 1.0
+		close(w)
+
+func test_parts_do_not_land_on_top_of_each_other() -> void:
+	for f in [IRON, DRG, AET]:
+		var w := open([f, f])
+		var s := duel(f, f)
+		var u := s.add_piece(0, "Rook", sq("d4"))
+		var next := u.copy()
+		next.form = "hero"
+		next.role = "Tanker"
+		set_up(w, s)
+		Session.instant = false
+		w.entrance.play(w.pieces[u.id], next, Color.WHITE)
+		var strokes: Array = w.entrance.strokes()
+		yes(strokes.size() >= 3, "%s: %s" % [f, strokes])
+		for i in range(1, strokes.size()):
+			yes(strokes[i] - strokes[i - 1] >= Entrance.APART, "%s: one can be told from the next: %s" % [f, strokes])
+		w.entrance.skip()
+		await tree().process_frame
+		Session.instant = true
+		close(w)
+
+func test_the_table_has_its_sounds() -> void:
+	for what in {"card": 3, "draw": 2, "warn": 1, "tick": 2}:
+		eq(Sound.versions(what).size(), {"card": 3, "draw": 2, "warn": 1, "tick": 2}[what], what)
+
+## All names of sounds in the code, wherever they are asked for.
+func test_no_script_asks_for_a_sound_that_is_missing() -> void:
+	var ask := RegEx.create_from_string("Sound\\.(play|cast|act|side|press)\\b(.*)")
+	var name := RegEx.create_from_string("\"([a-z_]+)\"")
+	var found := 0
+	for dir in ["res://scripts/", "res://scripts/ui/", "res://scripts/view/"]:
+		for f in DirAccess.get_files_at(dir):
+			if not f.ends_with(".gd") or f == "sound.gd":
+				continue
+			for call in ask.search_all(FileAccess.get_file_as_string(dir + f)):
+				for n in name.search_all(call.get_string(2)):
+					var what := n.get_string(1)
+					var there: bool = {"play": not Sound.versions(what).is_empty(), "cast": not Sound.versions("skill_" + what).is_empty(),
+						"act": what in Sound.ACTS, "press": what in Sound.WAYS,
+						"side": GameData.FACTIONS.all(func(k): return not Sound.versions("%s_%s" % [Dress.SETS[k].key, what]).is_empty())}[call.get_string(1)]
+					yes(there, "%s asks for %s" % [f, what])
+					found += 1
+	yes(found > 40, "they were found: %d" % found)

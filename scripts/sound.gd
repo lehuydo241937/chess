@@ -1,18 +1,19 @@
-## Autoload. Sound.play("hit"), Sound.press("tap", button), Sound.act(unit, "step") and Sound.cast("roar")
-## from anywhere. The files come from tools/audio.
+## Autoload. From anywhere: Sound.press("tap", button), Sound.act(unit, "step"), Sound.cast("roar"),
+## Sound.side(faction, "turn"), and Sound.play("card") for everything else.
+## The files come from tools/audio. "card" is card1.wav, card2.wav and so on: never the same one twice.
 ## The music is one song in ten layers that all run at once. `want` says which of them are heard.
 extends Node
 
-const NAMES := ["beam", "block", "buff", "card", "death", "draw", "heal", "hit", "infect", "land", "lose", "mech",
-	"move", "roar", "shield", "shoot", "snap", "spawn", "tick", "tier", "transform", "trap", "turn", "warn", "win"]
+const DIRS := ["res://scr/audio/ui/", "res://scr/audio/action/"]
 const MATTERS := ["wood", "iron", "eldritch", "dragon", "aether"]
 ## A button, one that begins or ends something, one that leads back, a switch, and the mouse that
-## only comes in. How many versions there are.
-const WAYS := {"tap": 4, "heavy": 3, "back": 3, "notch": 4, "touch": 5}
+## only comes in.
+const WAYS := ["tap", "heavy", "back", "notch", "touch"]
 ## What every piece can do: it is picked, leaves, arrives, strikes, shoots, is hit, dies, comes onto the board.
-const ACTS := {"select": 2, "go": 2, "step": 3, "swing": 3, "shot": 3, "hurt": 3, "death": 2, "appear": 2}
+## And what happens to it: it is healed, gets a shield, the shield holds, it gets stronger, it becomes something else.
+const ACTS := ["select", "go", "step", "swing", "shot", "hurt", "death", "appear", "heal", "shield", "block", "buff", "change"]
 ## Is made like the sound of an ability, but is none.
-const OTHER := ["warp", "stun", "scrap"]
+const OTHER := ["warp", "stun", "scrap", "infect", "convert", "trap", "part_lost", "scrap_taken", "tier"]
 ## Small ones are higher, large ones lower.
 const PITCH := {"Pawn": 1.12, "Knight": 1.03, "Bishop": 1.06, "Rook": 0.93, "Queen": 0.97, "King": 0.90, "Helling": 1.25}
 const HEAVY := {1: 1.0, 2: 0.92, 4: 0.80}
@@ -26,7 +27,8 @@ signal heard(sound: String)
 
 var wanted := {}  ## layer -> 0 to 1
 
-var _files := {}
+var _files := {}  ## name -> its versions
+var _streams := {}
 var _last := {}
 var _voices: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -37,14 +39,15 @@ var _heard := {}
 
 func _ready() -> void:
 	add_child(_music)
+	for dir in DIRS:
+		for f in ResourceLoader.list_directory(dir):
+			if f.ends_with(".wav"):
+				_files.get_or_add(f.get_basename().rstrip("0123456789"), []).append(dir + f)
 	if DisplayServer.get_name() == "headless":
 		return
-	for n in NAMES:
-		_files[n] = load("res://scr/audio/%s.wav" % n)
-	for dir in ["ui", "action"]:
-		for f in ResourceLoader.list_directory("res://scr/audio/" + dir):
-			if f.ends_with(".wav"):
-				_files["res://scr/audio/%s/%s" % [dir, f]] = load("res://scr/audio/%s/%s" % [dir, f])
+	for all in _files.values():
+		for file in all:
+			_streams[file] = load(file)
 	for i in VOICES:
 		var v := AudioStreamPlayer.new()
 		add_child(v)
@@ -69,18 +72,34 @@ func _input(e: InputEvent) -> void:
 		_entered = null
 
 func play(sound: String, pitch := 1.0) -> void:
-	heard.emit(sound)
-	_sound(sound, pitch * randf_range(0.96, 1.04))
+	_sound(sound, pitch * randf_range(0.97, 1.03))
 
-func _sound(file: String, pitch: float) -> void:
+func _sound(sound: String, pitch := 1.0) -> void:
+	heard.emit(sound)
 	if _voices.is_empty() or Session.effects <= 0.01:
+		return
+	var all := versions(sound)
+	if all.is_empty():
+		push_error("There is no sound " + sound)
 		return
 	var v := _voices[_next]
 	_next = (_next + 1) % VOICES
-	v.stream = _files[file]
+	v.stream = _streams[all[another(sound, all.size())]]
 	v.volume_db = linear_to_db(Session.effects)
 	v.pitch_scale = pitch
 	v.play()
+
+## The files of a sound.
+func versions(sound: String) -> Array:
+	return _files.get(sound, [])
+
+## Which version comes now: never the one from before.
+func another(what: String, count: int) -> int:
+	var i := randi() % count
+	if i == _last.get(what, -1):
+		i = (i + 1) % count
+	_last[what] = i
+	return i
 
 # --- Buttons ---------------------------------------------------------------
 
@@ -98,39 +117,22 @@ func touch(on: Control) -> void:
 		_press("touch", Dress.of(on))
 
 func _press(way: String, faction: String) -> void:
-	var m := "wood" if faction == Dress.NONE else String(Dress.SETS[faction].key)
-	heard.emit("%s_%s" % [m, way])
-	_sound(press_file(m, way, another(way, WAYS[way])), 1.0)
+	_sound("%s_%s" % ["wood" if faction == Dress.NONE else String(Dress.SETS[faction].key), way])
 
-## Which version comes now: never the one from before.
-func another(what: String, versions: int) -> int:
-	var i := randi() % versions
-	if i == _last.get(what, -1):
-		i = (i + 1) % versions
-	_last[what] = i
-	return i
+# --- The match -------------------------------------------------------------
 
-static func press_file(m: String, way: String, i: int) -> String:
-	return "res://scr/audio/ui/%s_%s%d.wav" % [m, way, i + 1]
-
-# --- Pieces ----------------------------------------------------------------
-
-## `what` is one of ACTS.
+## A piece does something, or something happens to it: one of ACTS.
 func act(u: UnitState, what: String) -> void:
 	var who := "chess" if u.form == "normal" else String(Dress.SETS[u.faction].key)
-	heard.emit("%s_%s" % [who, what])
-	_sound(act_file(who, what, another(what, ACTS[what])), PITCH.get(u.base, 1.0) * HEAVY.get(u.offsets.size(), 1.0) * randf_range(0.97, 1.03))
+	play("%s_%s" % [who, what], PITCH.get(u.base, 1.0) * HEAVY.get(u.offsets.size(), 1.0))
 
 ## An ability, or one of OTHER.
 func cast(skill: String) -> void:
-	heard.emit("skill_" + skill)
-	_sound(cast_file(skill), randf_range(0.97, 1.03))
+	play("skill_" + skill)
 
-static func act_file(who: String, what: String, i: int) -> String:
-	return "res://scr/audio/action/%s_%s%d.wav" % [who, what, i + 1]
-
-static func cast_file(skill: String) -> String:
-	return "res://scr/audio/action/skill_%s.wav" % skill
+## Something a whole side does: its turn begins, its land comes, it wins or loses. Or a moment of a transformation.
+func side(faction: String, what: String, pitch := 1.0) -> void:
+	play("%s_%s" % [Dress.SETS[faction].key, what], pitch)
 
 # --- Music -----------------------------------------------------------------
 
