@@ -124,8 +124,9 @@ func _build_top() -> void:
 		_pause.add_theme_stylebox_override(look, StyleBoxEmpty.new())
 	_pause.add_theme_color_override("icon_hover_color", Color(1.35, 1.35, 1.35))
 	_pause.add_theme_color_override("icon_pressed_color", Color(0.75, 0.75, 0.75))
+	Look.touchable(_pause)
 	_pause.pressed.connect(func():
-		Sound.press("tap")
+		Sound.press("tap", _pause)
 		open_pause())
 	_put(_pause, Control.PRESET_TOP_RIGHT, Rect2(-EDGE - 66, EDGE - 10, 66, 66))
 
@@ -562,11 +563,11 @@ func _open_page(page: String) -> void:
 	close_dialog()
 	var panel: PanelContainer
 	match page:
-		"help": panel = HelpPanel.new()
+		"help": panel = HelpPanel.new(faction())
 		"compendium":
 			panel = Compendium.new()
 			panel.open(faction(), Compendium.TABS[0])
-		_: panel = SettingsPanel.new()
+		_: panel = SettingsPanel.new(faction())
 	panel.closed.connect(func():
 		close_dialog()
 		open_pause())

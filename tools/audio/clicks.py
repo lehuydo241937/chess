@@ -1,6 +1,6 @@
 """The sounds of buttons, switches and sliders. python tools/audio/clicks.py
-Out of a match a wooden chess piece is put on a wooden board; in a match things are made of what
-the faction is made of. Each sound comes in a few versions, so it is never quite the same."""
+A button sounds like what it is drawn as: wood in the menu, and in a match the steel, flesh, lacquer
+or machine of the faction. Each sound comes in a few versions, so it is never quite the same."""
 import os
 import wave
 
@@ -18,14 +18,15 @@ MATTER = {
                  board=((214, .9, 46), (377, 1, 58), (655, .7, 72)), contact=.35, soft=0, crisp=.9),
     "eldritch": dict(piece=((520, .5, 95), (870, .3, 130)),
                      board=((148, .8, 34), (236, 1, 42), (371, .8, 55)), contact=2.6, soft=.5, crisp=0),
-    "dragon": dict(piece=((1760, 1, 66), (2960, .55, 92), (4780, .3, 140)),
-                   board=((318, .7, 56), (548, .9, 70), (930, .5, 92)), contact=.35, soft=0, crisp=.5),
+    "dragon": dict(piece=((890, 1, 78), (1610, .9, 110), (2700, .5, 170), (4150, .25, 240)),
+                   board=((246, .7, 52), (418, 1, 66), (702, .7, 88)), contact=.4, soft=0, crisp=.7),
     "aether": dict(piece=((2900, .8, 150), (4650, .7, 200), (7050, .35, 260)),
                    board=((265, .9, 60), (505, .8, 78), (1180, .5, 100)), contact=.25, soft=0, crisp=.8),
 }
 #        pitch, board, hardness, loudness, second touch after, versions
 WAYS = {"tap": (1.0, .55, 1.0, .75, .034, 4), "heavy": (.74, 1.5, 1.5, 1.0, .062, 3),
-        "back": (.82, .75, 1.6, .55, 0, 3), "notch": (1.32, .16, .6, .34, 0, 4)}
+        "back": (.82, .75, 1.6, .55, 0, 3), "notch": (1.32, .16, .6, .34, 0, 4),
+        "touch": (1.55, .04, 1.3, .13, 0, 5)}  # the mouse comes in: a fingertip, nothing more
 
 
 def touch(m, way, seed):
@@ -46,13 +47,17 @@ def touch(m, way, seed):
 
 
 def more(matter, way, y):
-    """What wood, iron and jade do not do."""
+    """What wood and iron do not do."""
     r = I.rng
     if matter == "eldritch":  # something wet lets go
-        f = {"tap": 330, "heavy": 190, "back": 260, "notch": 520}[way] * r.uniform(.9, 1.12)
+        f = {"tap": 330, "heavy": 190, "back": 260, "notch": 520, "touch": 640}[way] * r.uniform(.9, 1.12)
         d = I.drip(f)
         i = int(r.uniform(.012, .022) * SR)
         y[i:i + len(d)] += .9 * d[:len(y) - i]
+    if matter == "dragon":  # lacquer with a golden ring in it
+        x = I.time(len(y) / SR + .01)[:len(y)]
+        f = {"tap": 2790, "heavy": 2090, "back": 2350, "notch": 3520, "touch": 3730}[way] * r.uniform(.995, 1.005)
+        y += np.abs(y).max() * {"heavy": .16, "touch": .30}.get(way, .11) * (np.sin(2 * np.pi * f * x) + .5 * np.sin(2 * np.pi * f * 2.76 * x)) * np.exp(-x * 17) * np.minimum(x / .002, 1)
     if matter == "aether":  # a relay closes, and for a heavy one an arm moves
         k = int(r.uniform(.011, .015) * SR)
         y[k:] += .55 * y[:-k]

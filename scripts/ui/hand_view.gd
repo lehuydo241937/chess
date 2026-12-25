@@ -48,6 +48,7 @@ func set_cards(cards: Array, faction: String) -> void:
 			if deck_at != Vector2.INF:
 				view.position = deck_at - global_position - Vector2(CardView.SIZE.x / 2, CardView.SIZE.y * (1.0 - SMALL / 2.0))
 				fresh.append(view)
+			Look.touchable(view)
 			view.mouse_entered.connect(_on_hover.bind(view))
 			view.mouse_exited.connect(_on_leave.bind(view))
 			view.gui_input.connect(_on_input.bind(view))

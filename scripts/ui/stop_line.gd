@@ -25,6 +25,7 @@ func _init(names: Array) -> void:
 	custom_minimum_size = MatchConfig.TRACK
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	off = false
+	Look.touchable(self)
 
 func text() -> String:
 	return _names[at]
@@ -44,7 +45,7 @@ func drag_to(part: float) -> void:
 	var to := mini(roundi(clampf(part, 0.0, 1.0) * (_names.size() - 1)), last)
 	if to != at:
 		at = to
-		Sound.press("notch")
+		Sound.press("notch", self)
 		moved.emit(to)
 	if not held:
 		_glide()

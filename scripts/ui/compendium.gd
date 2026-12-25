@@ -129,6 +129,7 @@ func _draw_side() -> void:
 	for f in [""] + GameData.FACTIONS:
 		var on: bool = f == _faction
 		var b := Look.button("", open.bind(f, _tab), 20)
+		b.set_meta("faction", f)
 		b.custom_minimum_size = Vector2(262, 128)
 		b.add_theme_stylebox_override("normal", Dress.button(f, Color.WHITE if on else Color(0.55, 0.55, 0.6), 0.45))
 		b.add_theme_stylebox_override("hover", Dress.button(f, Color(1.25, 1.25, 1.25), 0.45))
@@ -281,6 +282,20 @@ func piece_shown() -> ChessPiece:
 
 func play(move: String) -> void:
 	_stage.play(move)
+	if move == "idle":
+		return
+	var u := _stage.piece.info
+	var sound := Sound.act.bind(u, "shot" if MoveFunctions.is_ranged(u) else "swing")
+	var wait := Models.STRIKE if MoveFunctions.is_ranged(u) else Models.STRIKE - 0.15
+	if move == "skill":
+		sound = Sound.cast.bind(SkillRules.ids(u)[0])
+		wait = Models.CAST
+	if Session.instant:
+		sound.call()
+		return
+	var t := create_tween().set_speed_scale(Session.speed)
+	t.tween_interval(wait)
+	t.tween_callback(sound)
 
 func _models() -> void:
 	var grid := GridContainer.new()
@@ -437,6 +452,7 @@ func _cards() -> void:
 		v.scale = Vector2.ONE * small
 		v.position = Vector2(10, 10)
 		v.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		Look.touchable(v)
 		v.gui_input.connect(func(event):
 			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 				Sound.play("card")

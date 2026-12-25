@@ -26,6 +26,8 @@ func _init() -> void:
 
 func _point(on: bool) -> void:
 	_pointed = on
+	if on and near:
+		Sound.enter(self)
 	queue_redraw()
 
 func press() -> void:

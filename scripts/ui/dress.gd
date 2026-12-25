@@ -14,6 +14,9 @@ const SETS := {
 	"Aether-Mech": {"key": "aether", "fill": Color("091619"), "accent": Color("8fe3ee"), "glow": Color("46d8ff"), "mana": "Spark bulbs"},
 }
 
+const KNOB := 72
+const TRACK := '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="72"><rect x="8" y="16" width="112" height="40" rx="20" fill="#%s" stroke="#%s" stroke-width="4"/></svg>'
+
 static var _themes := {}
 ## Pictures that are drawn by hand have to be held by somebody, or they vanish at once.
 static var _held := {}
@@ -58,12 +61,49 @@ static func theme(faction: String) -> Theme:
 		t.set_stylebox("hover", "Button", button(faction, Color(1.35, 1.35, 1.35)))
 		t.set_stylebox("pressed", "Button", button(faction, Color(0.75, 0.75, 0.75)))
 		t.set_stylebox("disabled", "Button", button(faction, Color(0.62, 0.62, 0.66, 0.8)))
+		for look in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
+			var wide: SkinBox = button(faction, t.get_stylebox(look if look != "hover_pressed" else "hover", "Button").tint)
+			wide.content_margin_left = 34  # its text stands at the side, where the ornaments are
+			t.set_stylebox(look, "CheckButton", wide)
 		t.set_color("font_pressed_color", "Button", accent(faction))
+		t.set_meta("faction", faction)
 		t.set_stylebox("panel", "TooltipPanel", Look.box(fill(faction), accent(faction), 1, 6, 10))
 		t.set_stylebox("grabber_area", "HSlider", Look.box(accent(faction).darkened(0.35), accent(faction), 0, 4, 3))
 		t.set_stylebox("grabber_area_highlight", "HSlider", Look.box(accent(faction), accent(faction), 0, 4, 3))
+		for look in ["grabber", "grabber_highlight", "grabber_disabled"]:
+			t.set_icon(look, "HSlider", _drawn(faction, "", 0))
+		for look in [["checked", true], ["unchecked", false]]:
+			t.set_icon(look[0], "CheckButton", _drawn(faction, TRACK % [(accent(faction).darkened(0.35) if look[1] else Color("0b0b12")).to_html(false), accent(faction).darkened(0.45).to_html(false)], 56 if look[1] else 0))
 		_themes[faction] = t
 	return _themes[faction]
+
+## What this is drawn as: the nearest thing above it that wears something decides.
+static func of(n: Node) -> String:
+	while n != null:
+		if n.has_meta("faction"):
+			return n.get_meta("faction")
+		if n is Control and n.theme != null and n.theme.has_meta("faction"):
+			return n.theme.get_meta("faction")
+		n = n.get_parent()
+	return NONE
+
+## The sign of the faction as the button of a line or a switch, twice as large as it is shown.
+## `track` is the drawing of what it slides in, `x` where in it the sign is.
+static func _drawn(faction: String, track: String, x: int) -> Texture2D:
+	var sign := picture(faction, "emblem").get_image()
+	if sign.is_compressed():
+		sign.decompress()
+	sign.convert(Image.FORMAT_RGBA8)
+	sign.resize(KNOB, KNOB, Image.INTERPOLATE_LANCZOS)
+	var all := sign
+	if track != "":
+		all = Image.new()
+		all.load_svg_from_string(track)
+		all.convert(Image.FORMAT_RGBA8)
+		all.blend_rect(sign, Rect2i(0, 0, KNOB, KNOB), Vector2i(x, 0))
+	var t := ImageTexture.create_from_image(all)
+	t.set_size_override(all.get_size() / 2)
+	return t
 
 ## A soft round light, white in the middle.
 static func halo() -> Texture2D:

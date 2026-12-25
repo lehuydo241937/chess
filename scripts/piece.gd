@@ -270,18 +270,21 @@ func warp_to(c: Vector2i) -> void:
 		await t.finished
 
 ## Swings and jumps at the target; the match scene plays the hit when this returns.
-func lunge(at: Vector3, what := "attack") -> void:
+## `rush` is called when the jump begins.
+func lunge(at: Vector3, what: String, rush: Callable) -> void:
 	if Session.instant:
+		rush.call()
 		return
 	act(what)
 	var home := position
 	var way := at - (global_position + middle())
 	way.y = 0
 	var reach := maxf(way.length() - (1.1 if info.offsets.size() == 1 else 2.2), 0.35)
-	var rush := minf(0.10 + reach * 0.018, 0.24)
+	var leap := minf(0.10 + reach * 0.018, 0.24)
 	var t := _tween()
-	t.tween_property(self, "position", home - way.normalized() * 0.25, (Models.STRIKE if what == "attack" else Models.CAST) - rush).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
-	t.tween_property(self, "position", home + way.normalized() * reach + Vector3(0, 0.35, 0), rush).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	t.tween_property(self, "position", home - way.normalized() * 0.25, (Models.STRIKE if what == "attack" else Models.CAST) - leap).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(rush)
+	t.tween_property(self, "position", home + way.normalized() * reach + Vector3(0, 0.35, 0), leap).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	await t.finished
 
 func return_to(c: Vector2i) -> void:

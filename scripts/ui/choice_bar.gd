@@ -53,12 +53,14 @@ func _at(p: Vector2) -> int:
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
-		_over = _at(e.position)
-		queue_redraw()
+		if _at(e.position) != _over:
+			_over = _at(e.position)
+			Sound.touch(self)
+			queue_redraw()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
 		if _at(e.position) != on:
-			Sound.press("notch")
+			Sound.press("notch", self)
 		pick(_at(e.position))
 
 func _draw() -> void:

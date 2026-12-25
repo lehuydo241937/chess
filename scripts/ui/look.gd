@@ -101,9 +101,14 @@ static func button(text: String, pressed: Callable, size := 24, wide := 0.0) -> 
 	b.add_theme_font_size_override("font_size", size)
 	b.custom_minimum_size = Vector2(wide, 0)
 	b.pressed.connect(func():
-		Sound.press(way_of(b.text))
+		Sound.press(way_of(b.text), b)
 		pressed.call())
-	return b
+	return touchable(b)
+
+## The mouse is heard when it comes onto this.
+static func touchable(c: Control) -> Control:
+	c.mouse_entered.connect(Sound.enter.bind(c))
+	return c
 
 static func picture(path: String, side: float) -> TextureRect:
 	var t := TextureRect.new()

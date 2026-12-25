@@ -210,6 +210,7 @@ func _outline(l: Label) -> void:
 func _logo(faction: String, on: bool) -> Button:
 	var info: Dictionary = Look.FACTIONS[faction]
 	var b := Look.button("", pick.bind(faction))
+	b.set_meta("faction", faction)
 	b.tooltip_text = faction
 	b.add_theme_stylebox_override("normal", Look.box(Color(info.color.darkened(0.78), 0.92), Dress.accent(faction) if on else Color(info.color, 0.45), 4 if on else 1, 12, 6))
 	b.add_theme_stylebox_override("hover", Look.box(Color(info.color.darkened(0.62), 0.95), Dress.accent(faction), 4 if on else 2, 12, 6))
@@ -229,6 +230,7 @@ func _logo(faction: String, on: bool) -> Button:
 
 func _deck(faction: String, style: String, on: bool) -> Button:
 	var b := Look.button("", pick.bind(style))
+	b.set_meta("faction", faction)
 	b.add_theme_stylebox_override("normal", Dress.button(faction, Color(1.25, 1.2, 1.1) if on else Color(0.62, 0.62, 0.66), 0.42))
 	b.add_theme_stylebox_override("hover", Dress.button(faction, Color(1.4, 1.35, 1.25) if on else Color(0.95, 0.95, 0.95), 0.42))
 	b.add_theme_stylebox_override("pressed", Dress.button(faction, Color(0.8, 0.8, 0.8), 0.42))

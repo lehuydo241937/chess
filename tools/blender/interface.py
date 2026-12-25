@@ -188,10 +188,10 @@ def button(k, s, lit=False):
         k.plate(octagon(x, z, .07), .10, "Lacquer", bevel=.028)
         rope(k, x - .040, z - .040, .020, "DragonAccent", -.05, .07)
         for sx in (1, -1):
-            with k.at((sx * (x - .125), -.062, 0), s=(sx, 1, 1)):
-                cloud(k, .25, r=.075)
+            with k.at((sx * (x - .110), -.062, 0), s=(sx, 1, 1)):
+                cloud(k, .17, r=.075)  # no longer than a corner, or its tail is repeated along the button
     elif s == "aether":
-        k.plate(octagon(x, z, .09), .10, "AetherDeep", bevel=.018)
+        k.plate(octagon(x, z, .09), .10, "AetherAccent", bevel=.018)
         beams(k, x - .050, z - .050, .070, .05, "AetherMain", -.045, .014)
         rope(k, x - .105, z - .105, .011, "AetherGlow", -.045)
         for sx in (1, -1):

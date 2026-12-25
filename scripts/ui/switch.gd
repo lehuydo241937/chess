@@ -24,6 +24,7 @@ func _init(names: Array, fill: Array, letters: Array) -> void:
 	custom_minimum_size = MatchConfig.TRACK
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	Look.touchable(self)
 
 func text() -> String:
 	return _names[on]
@@ -56,7 +57,7 @@ func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
 		if not off:
-			Sound.press("notch")
+			Sound.press("notch", self)
 		press()
 
 func _draw() -> void:

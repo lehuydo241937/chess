@@ -17,12 +17,16 @@ const PAGES := [
 ]
 
 var _text := RichTextLabel.new()
+var _faction: String
 var _title := Look.label("", 38, Look.GOLD, true)
 var _art := HBoxContainer.new()
 var _tabs: Array[Button] = []
 
-func _init() -> void:
-	add_theme_stylebox_override("panel", Dress.frame(Dress.NONE, 0.40, 34.0))
+func _init(faction := Dress.NONE) -> void:
+	_faction = faction
+	theme = Dress.theme(faction)
+	add_theme_stylebox_override("panel", Dress.frame(faction, 0.40, 34.0))
+	_title.add_theme_color_override("font_color", Dress.accent(faction))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 26)
 	add_child(row)
@@ -55,9 +59,9 @@ func _init() -> void:
 func show_page(page: int) -> void:
 	_title.text = PAGES[page][0]
 	var words: bool = PAGES[page][0] == "Words"
-	_text.text = PAGES[page][1] if not words else "\n\n".join(Glossary.words_of("").map(func(w): return "[color=#f0c35e][b]%s[/b][/color]  %s" % [w.name, w.text])) + "\n\nThe words of one faction, such as research or infection, stand with it in the Compendium."
+	_text.text = (PAGES[page][1] if not words else "\n\n".join(Glossary.words_of("").map(func(w): return "[color=#f0c35e][b]%s[/b][/color]  %s" % [w.name, w.text])) + "\n\nThe words of one faction, such as research or infection, stand with it in the Compendium.").replace("f0c35e", Dress.accent(_faction).to_html(false))
 	for i in _tabs.size():
-		_tabs[i].add_theme_color_override("font_color", Look.GOLD if i == page else Look.IVORY)
+		_tabs[i].add_theme_color_override("font_color", Dress.accent(_faction) if i == page else Look.IVORY)
 	for c in _art.get_children():
 		_art.remove_child(c)
 		c.queue_free()

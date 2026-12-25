@@ -3,8 +3,9 @@ extends PanelContainer
 
 signal closed
 
-func _init() -> void:
-	add_theme_stylebox_override("panel", Dress.frame(Dress.NONE, 0.40, 38.0))
+func _init(faction := Dress.NONE) -> void:
+	theme = Dress.theme(faction)
+	add_theme_stylebox_override("panel", Dress.frame(faction, 0.40, 38.0))
 	var col := VBoxContainer.new()
 	col.custom_minimum_size = Vector2(560, 0)
 	col.add_theme_constant_override("separation", 18)
@@ -27,7 +28,10 @@ func _switch(col: Control, text: String, on: bool, changed: Callable) -> void:
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.button_pressed = on
-	b.toggled.connect(changed)
+	b.toggled.connect(func(to):
+		changed.call(to)
+		Sound.press("notch", b))
+	Look.touchable(b)
 	col.add_child(b)
 
 func _slider(col: Control, text: String, value: float, low: float, high: float, changed: Callable) -> void:
@@ -44,6 +48,9 @@ func _slider(col: Control, text: String, value: float, low: float, high: float, 
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	s.custom_minimum_size = Vector2(0, 24)
-	s.value_changed.connect(changed)
+	s.value_changed.connect(func(to):
+		changed.call(to)
+		Sound.press("notch", s))
+	Look.touchable(s)
 	row.add_child(s)
 	col.add_child(row)

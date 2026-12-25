@@ -177,6 +177,7 @@ func _row(e: Dictionary, moves: bool) -> Control:
 	row.add_theme_stylebox_override("panel", rest)
 	if usable:
 		row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		Look.touchable(row)
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.mouse_entered.connect(func():
 		row.add_theme_stylebox_override("panel", lit)
@@ -186,6 +187,7 @@ func _row(e: Dictionary, moves: bool) -> Control:
 		pointed.emit({}))
 	row.gui_input.connect(func(event):
 		if usable and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			Sound.press("tap", row)
 			row.accept_event()  # choosing rebuilds the panel, and the board must not get the click instead
 			skill_picked.emit(skill.id))
 	_rows[e.title] = [row, e]

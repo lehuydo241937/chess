@@ -135,7 +135,7 @@ func click_cell(c: Vector2i) -> void:
 func select(u: UnitState) -> void:
 	tool = {}
 	selected = u.id
-	Sound.press("tap")
+	Sound.act(u, "select")
 	_show_choices()
 
 func cancel() -> void:
@@ -461,8 +461,7 @@ func _wait(seconds: float) -> void:
 
 ## The side at the screen hears its own faction: louder drums in a fight, and its King's heart if he is threatened.
 func _set_music() -> void:
-	var name: String = Sound.MATTERS[1 + GameData.FACTIONS.find(state.players[viewer].faction)]
-	Sound.matter = name
+	var name: String = Dress.SETS[state.players[viewer].faction].key
 	if state.winner != -1 or state.is_draw:
 		Sound.want({name + "_calm": 0.35})
 	else:
@@ -528,11 +527,14 @@ func _show_event(e: Dictionary) -> void:
 			p.info.pos = e.to
 			if e.id == _lunged:
 				_lunged = 0
-			Sound.play("move" if e.e != "dash" else "shoot")
 			if e.e == "warp":
+				Sound.cast("warp")
 				await p.warp_to(e.to)
 			else:
+				if e.e != "dash":
+					Sound.act(p.info, "go")
 				await p.walk_to(e.to, e.e)
+				Sound.act(p.info, "step")
 			if e.e != "aside":
 				board.mark("last", p.info.offsets.map(func(o): return from + o) + p.info.offsets.map(func(o): return e.to + o))
 		"swap":
@@ -540,6 +542,7 @@ func _show_event(e: Dictionary) -> void:
 			var a := p.info.pos
 			p.info.pos = q.info.pos
 			q.info.pos = a
+			Sound.cast("warp")
 			p.warp_to(p.info.pos)
 			await q.warp_to(q.info.pos)
 		"attack":
@@ -564,7 +567,7 @@ func _show_event(e: Dictionary) -> void:
 			effects.ring(p.foot() + Vector3(0, 0.3, 0), Color("a8dcff"), 1.2)
 			await _wait(0.05)
 		"death":
-			Sound.play("death")
+			Sound.act(p.info, "death")
 			effects.burst(p.chest(), ChessPiece.TEAM[p.info.side].lightened(0.15), 22, 5.0)
 			pieces.erase(e.id)
 			p.die()
@@ -589,6 +592,7 @@ func _show_event(e: Dictionary) -> void:
 			await _wait(0.35)
 		"stun":
 			p.info.stunned = 2
+			Sound.cast("stun")
 			effects.burst(p.chest(), Color("9fe8ff"), 14, 3.0)
 			ui.overlay.float_text(p.head(), "Stunned", Color("9fe8ff"), 28)
 			await _wait(0.2)
@@ -637,7 +641,8 @@ func _show_event(e: Dictionary) -> void:
 			_rebuild(e.id)
 			await _wait(0.2)
 		"disassemble":
-			await _show_change(e.id, "death", Color("53f0ff"))
+			Sound.act(p.info, "death")
+			await _show_change(e.id, "mech", Color("53f0ff"))
 		"assemble":
 			for id in e.absorbed:
 				if pieces.has(id):
@@ -652,19 +657,20 @@ func _show_event(e: Dictionary) -> void:
 					pieces.erase(id)
 			_rebuild(e.id)
 			p.swell()
-			Sound.play("infect", 0.8)
 			await _wait(0.1)
 		"spawn":
 			if state.units.has(e.id):
 				# At the start of a turn the scene is already up to date and has it.
 				if p == null:
 					p = _new_piece(state.units[e.id])
-				Sound.play("spawn")
+				Sound.act(p.info, "appear")
 				effects.burst(p.foot(), Look.FACTIONS[p.info.faction].color, 12, 2.5)
 				if p.info.form == "hero":
 					ui.overlay.float_text(p.head(), "Is back", Look.IVORY, 28)
 				await p.grow_in()
 		"scrap":
+			if e.n > 0:
+				Sound.cast("scrap")
 			board.set_scrap(e.to, e.n)
 		"scrap_taken":
 			Sound.play("buff", 1.3)
@@ -733,22 +739,22 @@ func _show_attack(p: ChessPiece, e: Dictionary) -> void:
 	board.mark("last", p.info.offsets.map(func(o): return p.info.pos + o) + [Board.cell_at(at)])
 	if e.ranged:
 		await p.strike()
-		Sound.play("shoot")
+		Sound.act(p.info, "shot")
 		p.recoil(at - p.chest())
 		await effects.shoot(p.chest(), at, ATTACK_COLOR.get(p.info.faction, Color.WHITE), 0.35, 0.2)
 	else:
 		_lunged = e.id
-		await p.lunge(at)
+		await p.lunge(at, "attack", Sound.act.bind(p.info, "swing"))
 
 func _show_damage(p: ChessPiece, e: Dictionary) -> void:
 	if not _volley.is_empty() and pieces.has(_volley.id):
-		Sound.play("shoot", 1.2)
+		Sound.cast("missiles")
 		await effects.shoot(pieces[_volley.id].head(), p.chest(), _volley.color, 1.4, 0.12)
 	if p.info.armor > 0:
 		p.info.armor = maxi(0, p.info.armor - e.n)
 	elif p.info.form != "megamech":
 		p.info.hp = maxi(0, p.info.hp - e.n)
-	Sound.play("hit")
+	Sound.act(p.info, "hurt")
 	effects.burst(p.chest(), Color("ffb08a"), 12, 4.0)
 	ui.overlay.float_text(p.head(), "-%d" % e.n, Look.BAD, 40)
 	p.shake()
@@ -781,13 +787,13 @@ func _show_skill(p: ChessPiece, e: Dictionary) -> void:
 	match e.skill:
 		"railgun":
 			await p.strike("skill")
-			Sound.play("beam")
+			Sound.cast(e.skill)
 			p.recoil(at - p.chest())
 			effects.beam(p.chest(), at + (at - p.chest()).normalized() * 1.5, color)
 			await _wait(0.2)
 		"flame_line", "fire_breath":
 			await p.strike("skill")
-			Sound.play("roar" if e.skill == "fire_breath" else "beam", 1.2)
+			Sound.cast(e.skill)
 			var way := (at - p.chest()).normalized()
 			var reach := 2.0 * float(GameData.skills[e.skill].range)
 			effects.beam(p.chest(), p.chest() + way * reach, color, 0.3)
@@ -799,33 +805,33 @@ func _show_skill(p: ChessPiece, e: Dictionary) -> void:
 			await p.strike("skill")
 		"spore_burst", "triage", "blessing":
 			await p.strike("skill")
-			Sound.play({"spore_burst": "infect", "triage": "heal", "blessing": "buff"}[e.skill])
+			Sound.cast(e.skill)
 			await effects.shoot(p.head(), at, color, 1.2)
 			effects.ring(at - Vector3(0, 0.8, 0), color, 3.0 if e.skill == "spore_burst" else 1.4)
 		"devour", "dragon_fist":
-			Sound.play("roar", 1.5 if e.skill == "devour" else 1.1)
 			_lunged = e.id
-			await p.lunge(at, "skill")
+			await p.lunge(at, "skill", Sound.cast.bind(e.skill))
 		"rocket_dash":
 			p.act("skill")
+			Sound.cast(e.skill)
 			effects.burst(p.foot(), color, 20, 3.0)
 			await _wait(0.1)
 		"magnet":
 			await p.strike("skill")
-			Sound.play("beam", 0.7)
+			Sound.cast(e.skill)
 			effects.beam(p.chest(), at, color, 0.18)
 			await _wait(0.2)
 		"claw_sweep", "roar":
 			await p.strike("skill")
-			Sound.play("roar")
+			Sound.cast(e.skill)
 			effects.ring(p.foot() + Vector3(0, 0.4, 0), color, 3.2)
 			camera.shake(0.3)
 			await _wait(0.2)
 		"assemble", "reconnect":
-			Sound.play("mech")
+			Sound.cast(e.skill)
 		_:
 			await p.strike("skill")
-			Sound.play("buff")
+			Sound.cast(e.skill)
 			effects.burst(p.foot(), color, 16, 2.4, 2.4)
 			effects.ring(p.foot() + Vector3(0, 0.2, 0), color)
 			await _wait(0.15)
@@ -836,7 +842,7 @@ func _show_card(p: ChessPiece, e: Dictionary) -> void:
 	if e.side != viewer or is_away(e.side):
 		await ui.show_card(e.card, state.players[e.side].faction, secret)
 	if e.card == "wyrmfire":
-		Sound.play("roar", 1.2)
+		Sound.cast("flame_line")
 		effects.beam(p.chest() + Vector3(0, 9, 0), p.foot(), Color("ff8a2b"), 0.5)
 		await _wait(0.12)
 

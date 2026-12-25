@@ -78,7 +78,7 @@ each player what that player may know. The answer holds the events and the new s
 | Name | File | For |
 |---|---|---|
 | `Session` | `scripts/session.gd` | choices for the next match, settings, unlocked factions; saved in `user://settings.cfg` |
-| `Sound` | `scripts/sound.gd` | `Sound.play("hit")`, `Sound.press("tap")` for buttons, `Sound.want({...})` for the layers of the music |
+| `Sound` | `scripts/sound.gd` | `Sound.press("tap", button)` for buttons, `Sound.act(unit, "step")` and `Sound.cast("roar")` for pieces, `Sound.play("card")` for the rest, `Sound.want({...})` for the layers of the music |
 | `Online` | `scripts/net/connection.gd` | the line to the server |
 
 ## Data
@@ -166,12 +166,20 @@ Scripts make the pictures, models and sounds in `scr/`; only the fonts and the s
 | `tools/blender/portraits.py` | pictures of the other cards in `scr/ui/cards/` | `ui/card_view.gd` |
 | `tools/blender/interface.py` | frames, card backs, mana in `scr/ui/skin/` | `ui/dress.gd` |
 | `tools/cover/` | `art/`, and from there by `into_game.py` `scr/ui/cover/` and `scr/ui/decks/` | `ui/cover.gd`, `ui/look.gd` |
-| `tools/audio/make_audio.py` | what happens on the board: `scr/audio/*.wav` | `sound.gd` |
+| `tools/audio/actions.py` | what pieces do, `scr/audio/action/<who>_<what><number>.wav`, and `skill_<ability>.wav` | `sound.gd` |
+| `tools/audio/make_audio.py` | everything else in a match (cards, shields, traps, transformations): `scr/audio/*.wav` | `sound.gd` |
 | `tools/audio/clicks.py` | buttons, `scr/audio/ui/<material>_<way><number>.wav`, and the clock, `tick.wav` | `sound.gd` |
 | `tools/audio/music.py`, then `encode.py` | `build/music/*.wav`, then `scr/audio/music/*.ogg` | `sound.gd` |
 
 The names are put together in the code (`"%s_%s_%s.png"`), so searching for a file name often
 finds nothing although the file is used.
+
+### Buttons look and sound alike
+
+`Dress.of(control)` tells what something is drawn as: the nearest theme or `faction` mark above it
+decides. `Sound` asks it for every button, so steel sounds like steel wherever it is shown. A new
+window only needs `Dress.theme(faction)`; buttons come from `Look.button`, and anything else that can
+be clicked gets `Look.touchable`, so that the mouse is heard when it comes in.
 
 ### Music
 
