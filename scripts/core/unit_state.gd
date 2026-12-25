@@ -24,6 +24,8 @@ var stunned := 0
 
 var has_moved := false
 var acted := false
+## Moves or attacks it may still make this turn after its own one.
+var extra := 0
 ## Came into play or changed sides this turn, and so has to wait for the next one.
 var fresh := false
 var guard_ready := true
@@ -62,6 +64,7 @@ func copy() -> UnitState:
 	u.stunned = stunned
 	u.has_moved = has_moved
 	u.acted = acted
+	u.extra = extra
 	u.fresh = fresh
 	u.guard_ready = guard_ready
 	u.charge_used = charge_used

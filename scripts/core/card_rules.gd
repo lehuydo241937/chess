@@ -2,6 +2,9 @@
 class_name CardRules
 extends RefCounted
 
+## The pieces a card has to be used near to ("from" in cards.json), in words.
+const NEAR := {"hero king": "your heroes or your King", "hero helling": "your heroes or Hellings"}
+
 static func cost(card: String, target: UnitState = null) -> int:
 	var c := int(GameData.cards[card].cost)
 	if c >= 0:
@@ -23,6 +26,8 @@ static func why_not(s: GameState, card: String) -> String:
 		return "No actions left"
 	if p.mana < cost(card):
 		return "Needs %d mana, you have %d" % [cost(card), p.mana]
+	if GameData.cards[card].has("reach"):
+		return "No enemy " + _reach_text(card)
 	return {"ally_hurt": "No piece is hurt", "ally_acted": "No piece has moved yet", "ally_trap": "Traps go on heroes with a free place",
 		"ally_item_hero": "Only for a hero with a free place", "ally_hero_body": "Needs a hero with 2 HP or more", "ally_item_slider": "Only for a Rook, Bishop or Queen",
 		"ally_rite": "No plain piece you can pay for", "king_egg": "Your King has been an egg already", "dead_host": "No Virus host is on its way back",
@@ -41,7 +46,9 @@ static func why_not_on(s: GameState, card: String, u: UnitState) -> String:
 	if fits and p.mana >= cost(card, u) and p.ap >= ap_cost(card, u):
 		return ""
 	if target == "enemy_body":
-		return "Only for an enemy" if u.side == side else "Not on this piece"
+		if u.side == side:
+			return "Only for an enemy"
+		return "Too far: only " + _reach_text(card) if _can_suffer(u, card) and not _in_reach(s, u, card, side) else "Not on this piece"
 	if u.side != side:
 		return "Only for your own pieces"
 	if target == "ally_rite":
@@ -63,6 +70,18 @@ static func why_not_on(s: GameState, card: String, u: UnitState) -> String:
 	if target in ["ally_trap", "ally_item", "ally_item_body", "ally_rune", "ally_item_hero"] and u.base != "King":
 		return "No free place on this piece" if u.form in ["normal", "hero"] else "This piece cannot carry anything"
 	return "Not on the King" if u.base == "King" else "Not on this piece"
+
+## "within 2 squares of your heroes or your King"
+static func _reach_text(card: String) -> String:
+	return "within %d squares of %s" % [int(GameData.cards[card].reach), NEAR[GameData.cards[card]["from"]]]
+
+## The own pieces a card with a range is used from.
+static func sources(s: GameState, card: String, side: int) -> Array:
+	var kinds: String = GameData.cards[card]["from"]
+	return s.units.values().filter(func(u): return u.side == side and (u.form in kinds or (u.base == "King" and "king" in kinds)))
+
+static func _in_reach(s: GameState, u: UnitState, card: String, side: int) -> bool:
+	return not GameData.cards[card].has("reach") or sources(s, card, side).any(func(t): return s.units_dist(t, u) <= int(GameData.cards[card].reach))
 
 ## Every way the active player can play this card right now, as ready-made actions.
 static func options(s: GameState, card: String) -> Array:
@@ -106,13 +125,15 @@ static func sections(s: GameState, side: int) -> Array:
 				out.append(key)
 	return out
 
+## Does a harmful card do anything to this piece?
+static func _can_suffer(u: UnitState, card: String) -> bool:
+	if card == "infest" and u.armor > 0:
+		return true
+	return u.base != "King" and (card != "infest" or not (u.is_token() or u.form == "thrall"))
+
 static func _fits(s: GameState, u: UnitState, target: String, card: String, side: int) -> bool:
 	if target == "enemy_body":
-		if u.side != side and card == "infest" and u.armor > 0:
-			return true
-		if u.side == side or u.base == "King":
-			return false
-		return card != "infest" or not (u.is_token() or u.form == "thrall")
+		return u.side != side and _can_suffer(u, card) and _in_reach(s, u, card, side)
 	if u.side != side:
 		return false
 	var king := u.base == "King"
@@ -263,7 +284,7 @@ static func _spell(s: GameState, card: String, u: UnitState, to: Vector2i) -> vo
 			u.hp -= 1
 			s.ev({"e": "damage", "id": u.id, "n": 1, "at": u.pos})
 			u.next_bonus += 2
-			u.acted = false
+			s.grant_move(u)
 			s.ev({"e": "buff", "id": u.id})
 		"conscription":
 			var pawn := s.add_piece(side, "Pawn", to)

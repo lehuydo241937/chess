@@ -53,6 +53,38 @@ func test_stim_lets_a_fighter_hit_harder_and_again() -> void:
 	go(s, "d4", "d7")
 	eq(h.hp, 0, "6 - 2 - 4")
 
+func test_stim_before_the_first_move_gives_two_moves() -> void:
+	var s := duel()
+	var f := s.add_hero(0, "Rook", "Fighter", sq("d4"))
+	s.players[0].ap = 4
+	yes(use(s, f, "stim"), "the Breacher Tank takes it first")
+	yes(go(s, "d4", "d6"), "its own move")
+	yes(go(s, "d6", "f6"), "and one more")
+	no(go(s, "f6", "f4"), "but not a third")
+	s.players[0].ap = 3
+	f.cooldowns = {}
+	f.acted = false
+	use(s, f, "stim")
+	pass_turns(s, 2)
+	yes(go(s, "f6", "f4"), "the next turn")
+	no(go(s, "f4", "f6"), "the second move was only for that turn")
+
+func test_overdrive_before_the_first_move_gives_two_moves() -> void:
+	var s := duel()
+	s.add_hero(0, "Pawn", "Fighter", sq("d4"))
+	s.players[0].ap = 4
+	yes(play(s, "overdrive", sq("d4")), "played")
+	yes(go(s, "d4", "d5"), "its own move")
+	yes(go(s, "d5", "d6"), "and one more")
+	no(go(s, "d6", "d7"), "but not a third")
+
+func test_whoever_changes_sides_brings_no_second_move() -> void:
+	var s := duel(IRON, ELD)
+	var f := s.add_hero(0, "Pawn", "Fighter", sq("d4"))
+	use(s, f, "stim")
+	s.infect(f, 5, 1)
+	eq([f.side, f.extra], [1, 0], "gone with the infection")
+
 func test_ability_cooldown() -> void:
 	var s := duel()
 	var t := s.add_hero(0, "Pawn", "Tanker", sq("d4"))
@@ -140,6 +172,7 @@ func test_one_kill_never_flips_the_killer_at_once() -> void:
 func test_enough_infection_flips_a_piece_into_a_thrall() -> void:
 	var s := duel(ELD)
 	var r := s.add_piece(1, "Rook", sq("d6"))
+	s.add_hero(0, "Pawn", "Archer", sq("e4"))
 	s.players[0].ap = 4
 	play(s, "infest", sq("d6"))
 	play(s, "infest", sq("d6"))
@@ -150,12 +183,64 @@ func test_enough_infection_flips_a_piece_into_a_thrall() -> void:
 	pass_turns(s, 2)
 	eq(moves(s, "d6"), "b6 c6 d4 d5 d7 d8 e6 f6", "range 2 only")
 
+func test_infest_only_reaches_enemies_near_a_hero_or_a_helling() -> void:
+	var s := duel(ELD)
+	s.add_piece(1, "Queen", sq("d6"))
+	s.add_piece(0, "Rook", sq("d5"))
+	eq(targets(s, "infest"), "", "a plain piece carries no infection")
+	var h := helling(s, 0, sq("g6"))
+	eq(targets(s, "infest"), "", "3 squares are too far")
+	s.place(h, sq("f6"))
+	eq(targets(s, "infest"), "d6", "2 squares are near enough")
+	s.remove(h)
+	s.add_hero(0, "Pawn", "Archer", sq("b4"))
+	eq(targets(s, "infest"), "d6", "a hero does as well")
+
+func test_wyrmfire_only_reaches_enemies_near_a_hero_or_the_king() -> void:
+	var s := duel(DRG)
+	s.add_piece(1, "Queen", sq("d6"))
+	s.add_piece(1, "Rook", sq("c3"))
+	s.add_piece(0, "Rook", sq("d5"))
+	eq(targets(s, "wyrmfire"), "c3", "the King burns what comes near him, a plain piece nobody")
+	no(play(s, "wyrmfire", sq("d6")), "the Queen is out of reach")
+	s.add_hero(0, "Pawn", "Tanker", sq("f4"))
+	eq(targets(s, "wyrmfire"), "c3 d6", "until a hero stands 2 squares from her")
+	yes(play(s, "wyrmfire", sq("d6")), "burnt")
+	eq(s.unit_at(sq("d6")), null, "and gone")
+
+func test_a_spell_reaches_every_square_of_a_big_piece() -> void:
+	var s := duel(DRG)
+	var tank := s.add_hero(1, "Rook", "Fighter", sq("e7"))
+	s.add_hero(0, "Pawn", "Tanker", sq("a7"))
+	var nearest: int = s.cells_of(tank).map(func(c): return GameState.dist(c, sq("a7"))).min()
+	eq(nearest, 3, "its nearest square")
+	eq(targets(s, "wyrmfire"), "", "too far")
+	s.place(s.unit_at(sq("a7")), sq("b7"))
+	eq(targets(s, "wyrmfire"), names([tank.pos]), "near enough")
+
+func test_a_spell_out_of_reach_says_why() -> void:
+	var s := duel(DRG)
+	s.players[0].hand = ["wyrmfire"]
+	var q := s.add_piece(1, "Queen", sq("d6"))
+	eq(CardRules.why_not(s, "wyrmfire"), "No enemy within 2 squares of your heroes or your King", "the card")
+	eq(CardRules.why_not_on(s, "wyrmfire", q), "Too far: only within 2 squares of your heroes or your King", "the piece")
+	s = duel(ELD)
+	q = s.add_piece(1, "Queen", sq("d6"))
+	eq(CardRules.why_not_on(s, "infest", q), "Too far: only within 2 squares of your heroes or Hellings", "Infest")
+
+func test_no_spell_hurts_an_enemy_from_anywhere() -> void:
+	for card in GameData.cards:
+		if GameData.cards[card].target.begins_with("enemy"):
+			yes(GameData.cards[card].has("reach"), card + " has a range")
+			yes("within %d squares" % int(GameData.cards[card].reach) in GameData.cards[card].text, card + " says so")
+
 func test_a_virus_host_comes_back_once() -> void:
 	var s := duel(IRON, ELD)
 	eq(s.add_hero(1, "Pawn", "Fighter", sq("d6")).lives, 1, "one more life")
 
 func test_kings_cannot_be_infected() -> void:
 	var s := duel(ELD)
+	s.add_hero(0, "Pawn", "Archer", sq("g7"))
 	no(play(s, "infest", sq("h8")), "not a target")
 
 func dragon(s: GameState, side: int) -> UnitState:
@@ -169,6 +254,7 @@ func test_infection_eats_dragon_scales() -> void:
 	var s := duel(ELD, DRG)
 	var k := dragon(s, 1)
 	var scales := k.armor
+	s.add_hero(0, "Pawn", "Archer", sq("f6"))
 	yes(play(s, "infest", k.pos), "a target while it has scales")
 	eq(k.armor, scales - 1, "one scale less")
 	eq(k.infection, 0, "but never on its way to change sides")
@@ -176,6 +262,7 @@ func test_infection_eats_dragon_scales() -> void:
 func test_infection_never_harms_the_king_under_the_scales() -> void:
 	var s := duel(ELD, DRG)
 	var k := dragon(s, 1)
+	s.add_hero(0, "Pawn", "Archer", sq("f6"))
 	k.armor = 1
 	s.infect(k, 3, 0)
 	eq([k.armor, k.hp, k.side, k.form], [0, 1, 1, "dragon"], "only the scale is gone")

@@ -138,6 +138,8 @@ static func of_card(card: String, offsets := ONE, side := 0) -> Dictionary:
 			return _map(_of_kind(around(offsets, 1), "foe"))
 		"royal_switch":
 			return _map(_of_kind(around(offsets, 2), "king"))
+		"infest", "wyrmfire":
+			return _map(_of_kind(around(offsets, int(GameData.cards[card].reach)), "foe"))
 		"brood_surge":
 			return _map(_of_kind(around(offsets, 1), "new"))
 	return {}

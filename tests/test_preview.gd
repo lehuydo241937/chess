@@ -77,6 +77,7 @@ func test_a_spell_tells_what_it_will_do() -> void:
 	var w := open([DRG, IRON], [false, true])
 	var s := duel(DRG, IRON)
 	s.add_piece(1, "Queen", sq("d6"))
+	s.add_hero(0, "Pawn", "Tanker", sq("d4"))
 	s.players[0].hand = ["wyrmfire"]
 	set_up(w, s)
 	w.pick_card("wyrmfire")
@@ -273,21 +274,6 @@ func test_every_square_of_a_big_enemy_can_be_clicked() -> void:
 	yes(w.state.units[big.id].hp < big.max_hp, "it is attacked all the same")
 	close(w)
 
-func test_a_match_is_not_thrown_away_by_one_click() -> void:
-	var w := open([IRON, DRG])
-	set_up(w, duel(IRON, DRG))
-	w.ui.open_pause()
-	var done := [0]
-	w.ui.ask_twice("Main menu", func(): done[0] += 1)
-	eq(done[0], 0, "asked first")
-	yes(w.ui.find_children("*", "Button", true, false).any(func(b): return b.text == "Click again to end this match"), "the button asks")
-	w.ui.ask_twice("Restart match", func(): done[0] += 1)
-	eq(done[0], 0, "another button asks for itself")
-	yes(w.ui.find_children("*", "Button", true, false).any(func(b): return b.text == "Main menu"), "and the first has its name back")
-	w.ui.ask_twice("Restart match", func(): done[0] += 1)
-	eq(done[0], 1, "meant")
-	close(w)
-
 func test_a_new_piece_does_not_claim_to_have_moved() -> void:
 	var s := duel(ELD, IRON)
 	var h := s.spawn_helling(0, sq("d4"))
@@ -342,7 +328,6 @@ func test_an_ability_without_target_is_shown_before_it_is_used() -> void:
 	w.pick_skill("fortify")
 	eq([w.state.players[0].ap, w.state.units[t.id].shield], [s.players[0].ap, 0], "nothing is spent yet")
 	eq(marks(w, "skill"), "d2", "its own square glows")
-	yes("Click again to use it." in w.ui.unit_text(), "and the panel says how to go on")
 	w.click_cell(sq("d2"))
 	yes(w.state.units[t.id].shield > 0, "a click on it uses it")
 	close(w)

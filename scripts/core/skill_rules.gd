@@ -212,7 +212,7 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 	u.cooldowns = u.cooldowns.duplicate()
 	u.cooldowns[id] = every(u, id)
 	if id in USES_MOVE:
-		u.acted = true
+		s.spend_move(u)
 	s.ev({"e": "skill", "id": u.id, "skill": id, "to": to})
 	var t := s.unit_at(to)
 	match id:
@@ -226,7 +226,7 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 				u.hp -= 1
 				s.ev({"e": "damage", "id": u.id, "n": 1, "at": u.pos})
 			u.next_bonus += n
-			u.acted = false
+			s.grant_move(u)
 		"fortify":
 			s.add_shield(u, n)
 			for x in s.near(u, u.side, 1):

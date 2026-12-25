@@ -36,6 +36,12 @@ tuned without touching code.
   turn. Damage beyond the last scale, or beyond a MegaMech part, does not reach the King.
 - **[mine]** Parasite Crown infects whoever takes the hit, also a Bodyguard.
 - **[mine]** Stim Pack costs a hero 1 HP. A King hero has only one, so he pays none.
+- **[mine]** Stim Pack and Overdrive Stim give one more move or attack this turn, no matter whether the
+  piece has already used its own. Each of the two still costs 1 action. What is not used is lost at
+  the end of the turn. Haste is only for a piece that has already moved.
+- **[mine]** No card harms an enemy from anywhere on the board. Wyrmfire needs one of the own heroes or
+  the own King within 2 squares of the target, Infest one of the own heroes or Hellings. A big piece
+  is in reach if one of its squares is. (`reach` and `from` in `data/cards.json`.)
 - **[mine]** Abilities in a line go in all 8 directions and past own pieces. Railgun hits the first two
   enemies, Flame Arrow and Fire Breath every enemy in the line, a big piece only once. Rocket
   Dash and Magnet need a free line.
@@ -126,6 +132,12 @@ of this changes the rules.
 - **An enemy that is clicked** shows the squares it can go to and the pieces it can attack, in red.
 - **An ability without a target** is shown first (its square glows, the pointer tells the result) and
   used with a second click, like a card.
+- **The line at the bottom** says how to go on with the ability or card that has just been chosen, for
+  example "Stim Pack: click the glowing Breacher Tank to use it." (`scripts/ui/hint_bar.gd`). Nothing
+  in the panels and on the buttons gives such instructions.
+- **Questions**: before a match is given up (*Restart match*, *Main menu*) and before a turn is ended
+  while the King is in danger, a window asks and offers two answers.
+- **A spell with a range** lights up the squares it reaches while it is chosen.
 - **King warning**: names the enemies whose attacks could kill the King in the next turn, and says
   "together" when one of them is not enough. It counts
   his shield, scales or parts, the Tankers that would take a hit and the own traps that stop an
@@ -136,7 +148,8 @@ of this changes the rules.
   know (`Chronicle.preview`), so it never gives a hidden trap away. A Hero rite over a piece shows the finished hero in the
   piece panel and names the friends that have to step aside. Resting on land explains the land.
 - **Hints**: the first match explains itself in three turns, a new faction its plan once
-  (`scripts/ui/coach.gd`). *Got it* closes them.
+  (`scripts/ui/coach.gd`). *Got it* closes them. *Settings > Hints* turns these and the line at the
+  bottom off.
 - **Words** with a fixed meaning (attack, shield, stunned, infection and so on) are explained in
   one place, `scripts/ui/glossary.gd`, and shown wherever a text uses them; for a card in the hand,
   beside it.
@@ -187,17 +200,18 @@ Capture the enemy King. **[mine]** Turn 150 is a draw.
 players of level Normal play them. Measured on 2026-12-25 with 22400 matches (a draw is half a
 win, chance moves a deck by up to 1.3 points):
 
-| Deck | Easy | Normal | Hard |
-|---|---|---|---|
-| Technology Advancing | 54.6 % | 51.3 % | 47.2 % |
-| Stim Mania | 50.6 % | 50.2 % | 50.5 % |
-| Helling Spawner | 55.2 % | 49.1 % | 50.1 % |
-| The Virus | 56.0 % | 48.8 % | 46.0 % |
-| Wings and Claws | 50.0 % | 50.4 % | 47.4 % |
-| The Eye and the Dragon Fist | 51.9 % | 49.5 % | 53.7 % |
-| MegaMech Assembly | 44.4 % | 51.2 % | 52.3 % |
-| Scrap Evolution | 37.2 % | 49.5 % | 52.8 % |
+| Deck | Easy | Normal |
+|---|---|---|
+| Technology Advancing | 57.2 % | 50.8 % |
+| Stim Mania | 51.5 % | 51.0 % |
+| Helling Spawner | 53.9 % | 49.4 % |
+| The Virus | 55.7 % | 48.9 % |
+| Wings and Claws | 46.1 % | 49.7 % |
+| The Eye and the Dragon Fist | 48.3 % | 50.3 % |
+| MegaMech Assembly | 47.4 % | 49.8 % |
+| Scrap Evolution | 39.9 % | 50.2 % |
 
-Easy and Hard were measured with fewer matches (up to 2.6 and 2.9 points). Single pairings still
-favor one side: The Virus wins 63 % against The Eye and 37 % against Scrap Evolution.
+Easy was measured with 5600 matches (up to 2.6 points). Hard has not been measured since Stim Pack,
+Wyrmfire and Infest changed; before that it was between 46 and 54 %. Single pairings still favor
+one side: The Virus wins 63 % against The Eye and 32 % against Scrap Evolution.
 Measure again with `tools/sim/balance.py` after a change to cards, abilities or heroes.

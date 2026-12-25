@@ -35,7 +35,6 @@ var _hover_cell := Vector2i(999, 999)
 var _mouse := Vector2(-1, -1)
 var _lunged := 0
 var _volley := {}
-var _warned := false
 var _seconds := 0.0  ## left on the clock of this turn
 var opened: Array = []  ## factions that this match has unlocked
 var _counted := false
@@ -113,7 +112,6 @@ func click_cell(c: Vector2i) -> void:
 func select(u: UnitState) -> void:
 	tool = {}
 	selected = u.id
-	_warned = false
 	Sound.play("click", 1.2)
 	_show_choices()
 
@@ -158,14 +156,16 @@ func pick_card(card: String) -> void:
 	selected = 0
 	tool = {"card": card}
 	Sound.play("card")
-	if at_once:
-		ui.toast("Click the card again to play it.")
 	_show_choices()
 
 ## A card that is played as it is: it has no target, or only one land to shape.
 func _needs_no_choice(card: String, options: Array) -> bool:
 	var target: String = GameData.cards[card].target
 	return target in UNTARGETED or target == "section" and options.size() == 1
+
+## The picked card is played with a click on itself.
+func plays_at_once() -> bool:
+	return tool.has("card") and _needs_no_choice(tool.card, CardRules.options(state, tool.card))
 
 func pick_section(section: String) -> void:
 	if may_act() and tool.has("card"):
@@ -223,6 +223,8 @@ func _show_choices() -> void:
 					if not _choices.has(part):
 						_choices[part] = _choices[c]
 		board.mark(kind, _choices.keys())
+		if kind == "card" and GameData.cards[tool.card].has("reach"):
+			board.mark("range", _range_of(tool.card))
 	elif may_act() and u != null and state.can_act(u) and state.players[state.turn].ap > 0:
 		var o := MoveFunctions.options(state, u)
 		var walks := MoveFunctions.by_square(state, u, o.moves)
@@ -246,16 +248,24 @@ func _show_choices() -> void:
 	if board.squares.has(_hover_cell):
 		point_at_square(_hover_cell)  # what a click there does has changed
 
+## The free squares and enemies around the pieces that a card with a range is used from.
+func _range_of(card: String) -> Array:
+	var out := {}
+	for u in CardRules.sources(state, card, state.turn):
+		for c in Reach.around(u.offsets, int(GameData.cards[card].reach)):
+			var there := state.unit_at(u.pos + c)
+			if state.tiles.has(u.pos + c) and (there == null or there.side != state.turn):
+				out[u.pos + c] = true
+	return out.keys()
+
 func end_turn() -> void:
 	if not may_act():
 		return
-	if not threats().is_empty() and not _warned and not Session.instant:
-		_warned = true
-		ui.toast(GameUI.danger_text(state, state.turn) + " End turn again if you mean it.")
-		Sound.play("warn")
+	if threats().is_empty():
+		do({"t": "end"})
 		return
-	_warned = false
-	do({"t": "end"})
+	Sound.play("warn")
+	ui.ask("End your turn?", GameUI.danger_text(state, state.turn), "End turn", do.bind({"t": "end"}))
 
 ## The share of the time for this turn that is left, or -1 without a clock.
 func time_left() -> float:
@@ -307,7 +317,7 @@ func do(a: Dictionary) -> bool:
 	_sync()
 	busy = false
 	# Whoever has got a second move is about to make it.
-	if a.t in ["skill", "card"] and state.units.has(actor) and may_act() and state.players[state.turn].ap > 0 and state.can_act(state.units[actor]):
+	if a.t != "end" and state.units.has(actor) and may_act() and state.players[state.turn].ap > 0 and state.can_act(state.units[actor]):
 		selected = actor
 	_show_choices()
 	settled.emit()

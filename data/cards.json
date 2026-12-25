@@ -29,12 +29,12 @@
 		"dimension": {"name": "Dimension Shift", "type": "Dimension", "cost": 3, "target": "section", "faction": "", "text": "Your half becomes the land of your faction. Play it again for a new board.", "texts": {"Iron Sovereignty": "Your half becomes Iron land: +1 research each turn. Play it again for a new board and +1 more.", "Eldritch Pact": "Every 2nd turn your half infects enemies on it by 1 and spawns a Helling. Play it again to spawn one each turn, or for a new board.", "Dragon Soul": "Your half heals your pieces on it by 1 HP each turn. Play it again for a new board.", "Aether-Mech": "Your half gets 1 Scrap each turn. Play it again for a new board and 1 more."}},
 
 		"blueprints": {"name": "Blueprints", "type": "Spell", "cost": 1, "target": "none", "faction": "Iron Sovereignty", "text": "+3 research."},
-		"overdrive": {"name": "Overdrive Stim", "type": "Spell", "cost": 2, "target": "ally_hero_body", "faction": "Iron Sovereignty", "text": "A hero loses 1 HP. It can move or attack again for 1 more action, and its next attack deals +2."},
+		"overdrive": {"name": "Overdrive Stim", "type": "Spell", "cost": 2, "target": "ally_hero_body", "faction": "Iron Sovereignty", "text": "A hero loses 1 HP. It can move or attack one more time this turn, for 1 action, and its next attack deals +2."},
 		"conscription": {"name": "Conscription", "type": "Spell", "cost": 3, "target": "home_empty", "faction": "Iron Sovereignty", "text": "Place a new Pawn on a free square in your half."},
 		"jump_jets": {"name": "Jump Jets", "type": "Item", "cost": 2, "target": "ally_item", "faction": "Iron Sovereignty", "text": "This piece can also jump like a Knight."},
 		"minefield": {"name": "Minefield", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "Iron Sovereignty", "text": "When attacked: the attacker and all enemies next to it take 2 damage first."},
 
-		"infest": {"name": "Infest", "type": "Spell", "cost": 3, "target": "enemy_body", "faction": "Eldritch Pact", "text": "Infect an enemy by 1. A dragon King loses 1 scale instead."},
+		"infest": {"name": "Infest", "type": "Spell", "cost": 3, "target": "enemy_body", "reach": 2, "from": "hero helling", "faction": "Eldritch Pact", "text": "Infect an enemy within 2 squares of one of your heroes or Hellings by 1. A dragon King loses 1 scale instead."},
 		"brood_surge": {"name": "Brood Surge", "type": "Spell", "cost": 3, "target": "none", "faction": "Eldritch Pact", "text": "Spawn 2 Hellings next to your buildings. Without a building: in your half."},
 		"dark_rebirth": {"name": "Dark Rebirth", "type": "Spell", "cost": 1, "target": "dead_host", "faction": "Eldritch Pact", "text": "Virus hosts on their way back return now."},
 		"parasite_crown": {"name": "Parasite Crown", "type": "Item", "cost": 2, "target": "ally_item", "faction": "Eldritch Pact", "text": "The attacks of this piece also infect by 1."},
@@ -43,7 +43,7 @@
 		"egg_wings": {"name": "Egg of Wings", "type": "Spell", "cost": 3, "target": "king_egg", "faction": "Dragon Soul", "text": "Your King becomes an egg and cannot move. After 6 turns the Elder Dragon hatches."},
 		"egg_eye": {"name": "Egg of the Eye", "type": "Spell", "cost": 3, "target": "king_egg", "faction": "Dragon Soul", "text": "Your King becomes an egg and cannot move. After 4 turns he hatches: all your heroes get +1 HP, damage and ability power."},
 		"incubate": {"name": "Incubate", "type": "Spell", "cost": 1, "target": "none", "faction": "Dragon Soul", "text": "Draw a card. Your egg hatches 1 turn sooner."},
-		"wyrmfire": {"name": "Wyrmfire", "type": "Spell", "cost": 3, "target": "enemy_body", "faction": "Dragon Soul", "text": "Deal 2 damage to any enemy piece. Not the King."},
+		"wyrmfire": {"name": "Wyrmfire", "type": "Spell", "cost": 3, "target": "enemy_body", "reach": 2, "from": "hero king", "faction": "Dragon Soul", "text": "2 damage to an enemy within 2 squares of one of your heroes or your King. Not to a King."},
 		"dragonscale": {"name": "Dragonscale", "type": "Item", "cost": 2, "target": "ally_item_body", "faction": "Dragon Soul", "text": "At the start of each of your turns: 1 new shield. Not for the King."},
 		"backdraft": {"name": "Backdraft", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "Dragon Soul", "text": "When attacked: all enemies next to this hero take 1 damage first."},
 
@@ -83,7 +83,7 @@
 			"Wings and Claws": {
 				"hero": "dragon",
 				"text": "Guard the King's egg for 6 turns. What hatches is the strongest piece of the game.",
-				"cards": {"rite_supporter": 4, "rite_archer": 1, "rite_fighter": 2, "rite_tanker": 3, "egg_wings": 2, "incubate": 2, "wyrmfire": 2, "aegis": 1, "backdraft": 1, "royal_switch": 1, "counter_sigil": 1, "dragonscale": 1, "dimension": 1, "insight": 2, "mend": 1}
+				"cards": {"rite_supporter": 4, "rite_archer": 2, "rite_fighter": 2, "rite_tanker": 2, "egg_wings": 2, "incubate": 2, "wyrmfire": 2, "aegis": 1, "backdraft": 1, "royal_switch": 1, "counter_sigil": 1, "dragonscale": 1, "dimension": 1, "insight": 2, "mend": 1}
 			},
 			"The Eye and the Dragon Fist": {
 				"hero": "dragoneye",
@@ -100,7 +100,7 @@
 			"Scrap Evolution": {
 				"hero": "aether_queen_fighter",
 				"text": "Trade pieces, collect their Scrap and evolve a few heroes.",
-				"cards": {"rite_supporter": 2, "rite_archer": 4, "rite_fighter": 3, "rite_tanker": 1, "scrap_drop": 3, "scrap_magnet": 1, "aegis": 1, "overclock": 1, "rebuild": 2, "iron_sword": 1, "vampire_fang": 1, "dimension": 1, "emp": 1, "insight": 1, "haste": 1}
+				"cards": {"rite_supporter": 1, "rite_archer": 5, "rite_fighter": 3, "rite_tanker": 1, "scrap_drop": 3, "scrap_magnet": 1, "aegis": 1, "overclock": 1, "rebuild": 3, "iron_sword": 1, "dimension": 1, "emp": 1, "insight": 1, "haste": 1}
 			}
 		}
 	}

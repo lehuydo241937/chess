@@ -213,10 +213,7 @@ func _row(e: Dictionary, moves: bool) -> Control:
 			top.add_child(Look.label(often if skill.wait == 0 else "ready in %d turn%s" % [skill.wait, "" if skill.wait == 1 else "s"], 16, Look.MUTED if skill.wait == 0 else Look.BAD))
 	if e.text != "":
 		col.add_child(Look.paragraph(e.text, 18, Color("dcd6c8")))
-	if picked:
-		var alone: bool = GameData.skills[skill.id].target.begins_with("self")
-		col.add_child(Look.paragraph("Click again to use it." if alone else "Choose a target.", 18, Look.SPORE.lightened(0.3)))
-	if _act and skill.get("why_not", "") != "":
+	if _act and skill.get("why_not", "") != "" and skill.wait == 0:
 		col.add_child(Look.paragraph(skill.why_not, 17, Look.BAD))
 	if not e.map.is_empty():
 		col.add_child(key(e.map, moves, data.side != _seen_by))

@@ -477,17 +477,31 @@ func _move(id: int, to: Vector2i) -> bool:
 			_own_all()
 			u = units[id]
 		players[turn].ap -= 1
-		u.acted = true
+		spend_move(u)
 		_walk(u, to)
 		return true
 	if to in o.attacks:
 		_own_all()
 		u = units[id]
 		players[turn].ap -= 1
-		u.acted = true
+		spend_move(u)
 		_attack(u, to)
 		return true
 	return false
+
+## The piece has moved, attacked or done something else instead.
+func spend_move(u: UnitState) -> void:
+	if u.extra > 0:
+		u.extra -= 1
+	else:
+		u.acted = true
+
+## One more move or attack this turn, whether it has made its own already or not.
+func grant_move(u: UnitState) -> void:
+	if u.acted:
+		u.acted = false
+	else:
+		u.extra += 1
 
 func _walk(u: UnitState, to: Vector2i) -> void:
 	var from := u.pos
@@ -849,6 +863,7 @@ func infect(t: UnitState, n: int, by_side: int) -> void:
 	t.hp = 1
 	t.max_hp = 1
 	t.acted = true
+	t.extra = 0
 	t.fresh = true
 	ev({"e": "convert", "id": t.id, "side": by_side})
 
@@ -960,6 +975,7 @@ func _start_turn() -> void:
 		if u.side != turn:
 			continue
 		u.acted = false
+		u.extra = 0
 		u.fresh = false
 		u.guard_ready = true
 		u.charge_used = false

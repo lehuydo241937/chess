@@ -19,6 +19,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -84,7 +85,7 @@ def game(changes=()):
             sys.exit("cannot change " + path)
     lines = [f"number\t{k}\t{v}" for k, v in numbers.items()]
     lines += [f"rite\t{k}\t{int(v)}" for k, v in cards["rite_cost"].items()]
-    lines += [f"card\t{k}\t{c['type']}\t{int(c['cost'])}\t{c['target']}\t{c['faction'] or '-'}\t{c.get('role', '-')}" for k, c in cards["cards"].items()]
+    lines += [f"card\t{k}\t{c['type']}\t{int(c['cost'])}\t{c['target']}\t{c['faction'] or '-'}\t{c.get('role', '-')}\t{int(c.get('reach', 0))}\t{c.get('from', '-')}" for k, c in cards["cards"].items()]
     lines += [f"skill\t{k}\t{int(c['ap'])}\t{int(c['cooldown'])}\t{c['target']}\t{int(c['range'])}\t{int(c['power'])}" for k, c in skills.items()]
     for faction in FACTIONS:
         for base, roles in pieces[faction].items():
@@ -146,6 +147,20 @@ def report(rows, names):
         print(f"{names[i]:<28}{100 * rate:5.1f} %   against each: " + " ".join("  -" if math.isnan(x) else f"{100 * x:3.0f}" for x in against[i]))
 
 
+def replay(godot, think, files):
+    """What the real game says about these matches. Now and then a Godot hangs while it starts, so there is a second try."""
+    for _ in range(2):
+        p = subprocess.Popen([godot, "--headless", "--path", str(ROOT), "-s", "tools/sim/check.gd", "--", think, *files],
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+        try:
+            return p.communicate(timeout=600)[0]
+        except subprocess.TimeoutExpired:
+            # The console program of Godot only starts the real one, which has to go as well.
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)] if os.name == "nt" else ["kill", str(p.pid)], capture_output=True)
+            p.communicate()
+    return ""
+
+
 def check(godot, wild, thought):
     """Plays matches with fast.cpp and replays them in the real game."""
     path, _ = write()
@@ -164,19 +179,16 @@ def check(godot, wild, thought):
             running.append(subprocess.Popen([str(EXE), str(path), *args], stdout=f))
     if any(p.wait() for p in running):
         sys.exit("fast.cpp stopped with an error")
-    running = []
     groups = {}
     for i, (file, _, think) in enumerate(jobs):
         groups.setdefault((think, i % 16 if think == "0" else i), []).append(str(file))
-    for (think, _), files in groups.items():
-        running.append((files, subprocess.Popen([godot, "--headless", "--path", str(ROOT), "-s", "tools/sim/check.gd", "--", think, *files],
-                                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")))
+    with ThreadPoolExecutor(len(groups)) as pool:
+        texts = list(pool.map(lambda g: replay(godot, g[0][0], g[1]), groups.items()))
     bad = same = steps = alike = asked = 0
-    for files, p in running:
-        text = p.communicate()[0]
+    for files, text in zip(groups.values(), texts):
         for file in files:
             if not re.search(rf"^(SAME|DIFFERENT) .*{Path(file).name}", text, re.M):
-                print(f"NO RESULT for {Path(file).name}: Godot ended with code {p.returncode}")
+                print(f"NO RESULT for {Path(file).name}")
         for line in text.splitlines():
             if line.startswith("SAME"):
                 same += 1

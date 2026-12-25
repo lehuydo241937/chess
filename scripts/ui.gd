@@ -9,6 +9,8 @@ const SECTIONS := ["home", "left", "right", "back"]
 const EDGE := 16.0
 ## Lifted cards lie above most things, but a window lies above them, and the curtain above all.
 const OVER_CARDS := 60
+## The hint lies on the resting cards, but a card that is read lies on the hint.
+const ON_CARDS := 19
 const OVER_ALL := 80
 
 var overlay := Overlay.new()
@@ -16,6 +18,7 @@ var title_card := TitleCard.new()
 var timeline := Timeline.new()
 var panel := PiecePanel.new()
 var coach := Coach.new()
+var tip := HintBar.new()
 
 var _world: MatchMonitor
 var _root := Control.new()
@@ -39,9 +42,6 @@ var _hint := Look.label("", 22, Look.IVORY)
 var _then: GameState
 ## The same, only while a Hero rite points at a piece.
 var _after: GameState
-const ASK_AGAIN := "Click again to end this match"
-## The button of the open window that has asked whether it is meant.
-var _asked := ""
 ## The pointer has to rest this long on land before it explains itself.
 const LAND_REST := 0.5
 ## Seconds the pointer has rested on one square; below 0 when that has been dealt with.
@@ -189,6 +189,8 @@ func _build_messages() -> void:
 	_put(_show_spot, Control.PRESET_CENTER_LEFT, Rect2(60, -230, 240, 344))
 	_show_spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_put(coach, Control.PRESET_BOTTOM_LEFT, Rect2(EDGE, -EDGE - 158, Coach.WIDE, 0))
+	tip.z_index = ON_CARDS
+	_put(tip, Control.PRESET_CENTER_BOTTOM, Rect2(0, -8, 0, 0))
 
 func _build_curtain() -> void:
 	_curtain.color = Color(0.045, 0.055, 0.10, 1.0)
@@ -238,11 +240,12 @@ func refresh() -> void:
 	timeline.names = [who(0), who(1)]
 	timeline.show_moves(_world.history.map(func(e): return Chronicle.seen_by(e, _world.viewer)), not Session.instant)
 	_warning.text = danger_text(s, side) if not _world.threats().is_empty() else ""
-	coach.refresh(faction(), s.turn_number, Session.known, not _world.is_computer(_world.viewer) and not over and not curtain_is_up())
+	coach.refresh(faction(), s.turn_number, Session.known, Session.hints and not _world.is_computer(_world.viewer) and not over and not curtain_is_up())
 	_warning_box.visible = _warning.text != ""
 	_refresh_hand()
 	_refresh_sections()
 	_refresh_unit()
+	tip.tell(s.units.get(_world.selected), _world.tool if _world.may_act() else {}, _world.plays_at_once(), faction())
 	var mine := _world.may_act()
 	_end.disabled = not mine
 	var idle: bool = mine and s.players[side].ap == 0
@@ -396,6 +399,9 @@ func _refresh_unit() -> void:
 
 # --- Messages ------------------------------------------------------------
 
+func tip_text() -> String:
+	return tip.text()
+
 func toast_text() -> String:
 	return _toast.text
 
@@ -423,7 +429,7 @@ func announce(text: String, side: int) -> void:
 ## Puts the title of a transformation scene up and the rest away; 0 is normal, 1 the scene.
 func show_title(amount: float) -> void:
 	title_card.show_up(amount)
-	for n: Control in [overlay, _hand, _end, panel, timeline, _pause, _warning_box, _hint, coach] + _plates + _decks:
+	for n: Control in [overlay, _hand, _end, panel, timeline, _pause, _warning_box, _hint, coach, tip] + _plates + _decks:
 		n.modulate.a = 1.0 - amount
 	if amount == 0.0:
 		refresh()
@@ -527,21 +533,20 @@ func open_pause() -> void:
 		return
 	_open_dialog("Paused", Look.IVORY, "", [
 		["Continue", close_dialog], ["How to play", _open_page.bind("help")], ["Compendium", _open_page.bind("compendium")], ["Settings", _open_page.bind("settings")],
-		["Restart match", ask_twice.bind("Restart match", _restart)], ["Main menu", ask_twice.bind("Main menu", _to_menu)]])
+		["Restart match", leave.bind("Restart this match?", "Restart", _restart)], ["Main menu", leave.bind("Return to the main menu?", "Main menu", _to_menu)]])
 
-## For what cannot be taken back: the first click only turns the button into a question.
-func ask_twice(what: String, then: Callable) -> void:
-	if _asked == what or _world.state.winner != -1 or _world.state.is_draw:
+## Gives this match up for something else, after a question if there is still something to lose.
+func leave(question: String, yes: String, then: Callable) -> void:
+	if _world.state.winner != -1 or _world.state.is_draw:
 		then.call()
-		return
-	for b: Button in _dialog.find_children("*", "Button", true, false):
-		if b.text == ASK_AGAIN:
-			b.text = _asked
-			b.remove_theme_color_override("font_color")
-		elif b.text == what:
-			b.text = ASK_AGAIN
-			b.add_theme_color_override("font_color", Look.BAD)
-	_asked = what
+	else:
+		ask(question, "This match will not be saved.", yes, then)
+
+## A question before something that cannot be taken back. `yes` stands on the button that does it.
+func ask(question: String, text: String, yes: String, then: Callable) -> void:
+	_open_dialog(question, Look.IVORY, text, [["Keep playing", close_dialog], [yes, func():
+		close_dialog()
+		then.call()]], [], true)
 
 func _open_page(page: String) -> void:
 	close_dialog()
@@ -557,15 +562,15 @@ func _open_page(page: String) -> void:
 		open_pause())
 	_dialog = _dimmed(panel)
 
-## `news` are shown between the text and the choices.
-func _open_dialog(title: String, color: Color, text: String, choices: Array, news := []) -> void:
+## `news` are shown between the text and the choices. `beside`: the choices stand side by side.
+func _open_dialog(title: String, color: Color, text: String, choices: Array, news := [], beside := false) -> void:
 	close_dialog()
 	var panel := PanelContainer.new()
 	var col := VBoxContainer.new()
 	col.custom_minimum_size = Vector2(460, 0)
 	col.add_theme_constant_override("separation", 12)
 	panel.add_child(col)
-	var head := Look.label(title, 48, color.lightened(0.15), true)
+	var head := Look.label(title, 34 if beside else 48, color.lightened(0.15), true)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(head)
 	if text != "":
@@ -574,8 +579,15 @@ func _open_dialog(title: String, color: Color, text: String, choices: Array, new
 		col.add_child(line)
 	for n: Control in news:
 		col.add_child(n)
+	var list: BoxContainer = col
+	if beside:
+		list = HBoxContainer.new()
+		list.add_theme_constant_override("separation", 14)
+		col.add_child(list)
 	for c in choices:
-		col.add_child(Look.button(c[0], c[1], 26))
+		var b := Look.button(c[0], c[1], 26, 250.0 if beside else 0.0)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list.add_child(b)
 		_choices[c[0]] = c[1]
 	_dialog = _dimmed(panel)
 
@@ -596,7 +608,6 @@ func close_dialog() -> void:
 		_dialog.queue_free()
 		_dialog = null
 	_choices = {}
-	_asked = ""
 	_deck_view = null
 
 func _restart() -> void:

@@ -164,6 +164,8 @@ static func _state(s: GameState, u: UnitState, viewer: int) -> Array:
 		out.append(_entry("Stunned", "Cannot act on its next turn.", {}, Color("9fe8ff")))
 	if u.next_bonus > 0:
 		out.append(_entry("Next attack +%d" % u.next_bonus, "Already counted in the damage above.", {}, Look.GOLD))
+	if u.extra > 0:
+		out.append(_entry("One more move", "It can move or attack twice this turn, for 1 action each.", {}, Look.GOLD))
 	for o in u.offsets:
 		var tile: Dictionary = s.tiles.get(u.pos + o, {})
 		if tile.get("env", "") == "Eldritch Pact" and tile.owner != u.side and u.base != "King" and not u.is_token() and u.form != "thrall":

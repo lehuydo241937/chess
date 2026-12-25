@@ -17,6 +17,7 @@ func _init() -> void:
 	_slider(col, "Animation speed", Session.speed, 0.5, 3.0, func(v): Session.speed = v)
 	_switch(col, "Fullscreen", Session.fullscreen, func(on): Session.show_fullscreen(on))
 	_switch(col, "Transformation scenes", Session.scenes, func(on): Session.scenes = on)
+	_switch(col, "Hints", Session.hints, func(on): Session.hints = on)
 	col.add_child(Look.button("Back", func():
 		Session.save()
 		closed.emit(), 26))

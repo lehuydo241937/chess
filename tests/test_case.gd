@@ -65,6 +65,10 @@ func play(s: GameState, card: String, to = null, section := "") -> bool:
 	s.players[s.turn].hand = s.players[s.turn].hand + [card]
 	return s.apply({"t": "card", "card": card, "to": to if to != null else Vector2i.ZERO, "section": section})
 
+## The squares this card could be played on right now.
+func targets(s: GameState, card: String) -> String:
+	return names(CardRules.options(s, card).map(func(a): return a.to))
+
 func pass_turns(s: GameState, n: int) -> void:
 	for i in n:
 		s.apply({"t": "end"})

@@ -22,6 +22,8 @@ var effects := 0.8
 var fullscreen := false
 ## Show the full scene the first time a hero appears in a match.
 var scenes := true
+## Explain on the screen how to go on: the line at the bottom and the advice for a new faction.
+var hints := true
 
 ## The factions a person may play. They are earned in the order of GameData.FACTIONS: a match
 ## that is played to its end opens the one after it.
@@ -69,6 +71,7 @@ func read(from: String) -> void:
 	effects = f.get_value("settings", "effects", effects)
 	fullscreen = f.get_value("settings", "fullscreen", fullscreen)
 	scenes = f.get_value("settings", "scenes", scenes)
+	hints = f.get_value("settings", "hints", hints)
 	turn_time = f.get_value("settings", "turn_time", turn_time)
 	var saved: Array = f.get_value("progress", "unlocked", [])
 	unlocked = GameData.FACTIONS.filter(func(n): return n in saved or key_to(n) == "")
@@ -83,6 +86,7 @@ func write(to: String) -> void:
 	f.set_value("settings", "effects", effects)
 	f.set_value("settings", "fullscreen", fullscreen)
 	f.set_value("settings", "scenes", scenes)
+	f.set_value("settings", "hints", hints)
 	f.set_value("settings", "turn_time", turn_time)
 	f.set_value("settings", "level", level)
 	f.set_value("progress", "unlocked", unlocked)

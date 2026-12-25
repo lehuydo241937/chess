@@ -190,6 +190,8 @@ struct HeroCfg {
 };
 struct CardCfg {
 	int type = 0, cost = 0, target = 0, faction = -1, role = 0;
+	int reach = 0;  // 0: anywhere, else squares from a hero, king or helling of its side
+	bool from_hero = false, from_king = false, from_helling = false;
 };
 struct SkillCfg {
 	int ap = 1, cooldown = 1, target = 0, range = 0, power = 0;
@@ -243,6 +245,7 @@ struct Unit {
 	int8_t hp, max_hp, armor, shield, infection, stunned, lives, timer;
 	uint8_t egg_kind;  // 1 wings, 2 eye
 	bool has_moved, acted, fresh, guard_ready, charge_used, evolved;
+	uint8_t extra;  // moves after its own one this turn
 	uint8_t nslots, nparts, nhitters;
 	uint8_t slots[2];
 	Part parts[4];
@@ -945,6 +948,7 @@ static void infect(State &s, Unit &t, int n, int by_side) {
 	t.evolved = false;
 	t.hp = t.max_hp = 1;
 	t.acted = t.fresh = true;
+	t.extra = 0;
 }
 static void die(State &s, Unit &t, Unit *by) {
 	clear_cells(s, t);
@@ -1448,12 +1452,20 @@ static void remove(State &s, Unit &u) {
 	clear_cells(s, u);
 	u.alive = false;
 }
+static void spend_move(Unit &u) {
+	if (u.extra) u.extra--;
+	else u.acted = true;
+}
+static void grant_move(Unit &u) {
+	if (u.acted) u.acted = false;
+	else u.extra++;
+}
 static void use_skill(State &s, Unit &u, int id, int to) {
 	const SkillCfg &d = SKILLCFG[id];
 	int n = power(s, u, id), reach = d.range, foe = 1 - u.side;
 	s.pl[u.side].ap -= (int16_t)d.ap;
 	u.cd[id] = (uint8_t)every(u, id);
-	if (uses_move(id)) u.acted = true;
+	if (uses_move(id)) spend_move(u);
 	Unit *t = s.at(to);
 	Near list;
 	switch (id) {
@@ -1470,7 +1482,7 @@ static void use_skill(State &s, Unit &u, int id, int to) {
 		case stim:
 			if (u.base != KING) u.hp--;
 			u.next_bonus += (int16_t)n;
-			u.acted = false;
+			grant_move(u);
 			break;
 		case fortify:
 			add_shield(u, n);
@@ -1657,12 +1669,22 @@ static bool can_recall(State &s, const Unit &u) {
 	each_tile(s, [&](int c) { found = found || (c != u.pos && stands_free(s, u, c)); });
 	return found;
 }
-static bool fits(State &s, Unit &u, int target, int card, int side) {
-	if (target == T_ENEMY) {
-		if (u.side != side && card == infest && u.armor > 0) return true;
-		if (u.side == side || u.base == KING) return false;
-		return card != infest || !(u.token() || u.form == THRALL);
+static bool in_reach(const State &s, const Unit &u, const CardCfg &d, int side) {
+	if (!d.reach) return true;
+	for (int i = 0; i < s.nunits; i++) {
+		const Unit &t = s.units[i];
+		if (!t.alive || t.side != side) continue;
+		if (!((d.from_hero && t.form == HERO) || (d.from_king && t.base == KING) || (d.from_helling && t.form == FLOCK))) continue;
+		if (units_dist(t, u) <= d.reach) return true;
 	}
+	return false;
+}
+static bool can_suffer(const Unit &u, int card) {
+	if (card == infest && u.armor > 0) return true;
+	return u.base != KING && (card != infest || !(u.token() || u.form == THRALL));
+}
+static bool fits(State &s, Unit &u, int target, int card, int side) {
+	if (target == T_ENEMY) return u.side != side && can_suffer(u, card) && in_reach(s, u, CARDCFG[card], side);
 	if (u.side != side) return false;
 	bool king = u.base == KING;
 	switch (target) {
@@ -1818,7 +1840,7 @@ static void play_card(State &s, const Action &a) {
 		case overdrive:
 			u->hp--;
 			u->next_bonus += (int16_t)K.overdrive_n;
-			u->acted = false;
+			grant_move(*u);
 			break;
 		case conscription: {
 			Unit &x = add_piece(s, side, PAWN, a.to);
@@ -1953,6 +1975,7 @@ static void start_turn(State &s) {
 		Unit &u = s.units[i];
 		if (!u.alive || u.side != me) continue;
 		u.acted = u.fresh = u.charge_used = false;
+		u.extra = 0;
 		u.guard_ready = true;
 		u.shield = 0;
 		for (int k = 0; k < SKILLS; k++) u.cd[k] = u.cd[k] ? u.cd[k] - 1 : 0;
@@ -2006,7 +2029,7 @@ static void apply(State &s, const Action &a) {
 		case 0: {
 			Unit &u = s.units[a.slot];
 			s.pl[s.turn].ap--;
-			u.acted = true;
+			spend_move(u);
 			if (a.section) attack(s, u, a.to);
 			else walk(s, u, a.to);
 			break;
@@ -2548,7 +2571,7 @@ static std::string show(State &s) {
 			o << X(c) << ":" << Y(c) << ",";
 		}
 		o << " " << (int)u.hp << "/" << (int)u.max_hp << " " << (int)u.armor << " " << (int)u.shield << " " << u.next_bonus << " " << (int)u.infection << " " << (int)u.stunned << " "
-		  << u.has_moved << u.acted << u.fresh << u.guard_ready << u.charge_used << u.evolved << " c";
+		  << u.has_moved << u.acted << u.fresh << u.guard_ready << u.charge_used << u.evolved << (int)u.extra << " c";
 		for (int k = 0; k < SKILLS; k++)
 			if (u.cd[k]) o << SKILL[k] << (int)u.cd[k] << ",";
 		o << " i" << cards_text(u.items, u.nitems) << " s" << cards_text(u.slots, u.nslots) << " h";
@@ -2589,7 +2612,8 @@ static void load(const char *path) {
 		} else if (w[0] == "rite")
 			RITE_COST[find(BASE, w[1])] = num(2);
 		else if (w[0] == "card")
-			CARDCFG[find(CARD, w[1])] = {find(TYPE, w[2]), num(3), find(TARGET, w[4]), w[5] == "-" ? -1 : find(FACTION, w[5]), w[6] == "-" ? 0 : find(ROLE, w[6])};
+			CARDCFG[find(CARD, w[1])] = {find(TYPE, w[2]), num(3), find(TARGET, w[4]), w[5] == "-" ? -1 : find(FACTION, w[5]), w[6] == "-" ? 0 : find(ROLE, w[6]),
+				num(7), w[8].find("hero") != std::string::npos, w[8].find("king") != std::string::npos, w[8].find("helling") != std::string::npos};
 		else if (w[0] == "skill")
 			SKILLCFG[find(SKILL, w[1])] = {num(2), num(3), find(AIM, w[4]), num(5), num(6)};
 		else if (w[0] == "hero") {

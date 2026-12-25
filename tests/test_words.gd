@@ -182,6 +182,7 @@ func test_the_top_line_tells_what_a_card_did() -> void:
 	var w := open([DRG, IRON])
 	var s := duel(DRG, IRON)
 	s.add_piece(1, "Queen", sq("d6"))
+	s.add_hero(0, "Pawn", "Tanker", sq("d4"))
 	s.players[0].hand = ["wyrmfire", "rite_tanker"]
 	s.add_piece(0, "Pawn", sq("b2"))
 	set_up(w, s)
@@ -278,7 +279,7 @@ func test_the_red_square_is_there_after_the_move_of_the_enemy() -> void:
 func test_a_long_message_stays_in_the_middle_and_above_the_cards() -> void:
 	var w := open([IRON, DRG])
 	w.ui.toast("Short.")
-	w.ui.toast("The Rook can kill your King! End turn again if you mean it.")
+	w.ui.toast("Research: all your heroes now have +1 HP (not a King).")
 	await tree().process_frame
 	await tree().process_frame
 	var box: Rect2 = w.ui._toast_box.get_global_rect()
