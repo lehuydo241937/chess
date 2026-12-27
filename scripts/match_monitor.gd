@@ -256,7 +256,7 @@ func _show_choices() -> void:
 		board.mark(kind, _choices.keys())
 		if kind == "card" and GameData.cards[tool.card].has("reach"):
 			board.mark("range", _range_of(tool.card))
-	elif may_act() and u != null and state.can_act(u) and state.players[state.turn].ap > 0:
+	elif may_act() and u != null and state.can_move(u):
 		var o := MoveFunctions.options(state, u)
 		var walks := MoveFunctions.by_square(state, u, o.moves)
 		var strikes := MoveFunctions.by_square(state, u, o.attacks, true)
@@ -376,7 +376,7 @@ func _play_back(a: Dictionary, about: Dictionary, list: Array) -> void:
 	if a.t == "end":
 		_mark_turn()
 	# Whoever has got a second move is about to make it.
-	if a.t != "end" and state.units.has(actor) and may_act() and state.players[state.turn].ap > 0 and state.can_act(state.units[actor]):
+	if a.t != "end" and state.units.has(actor) and may_act() and state.can_move(state.units[actor]):
 		selected = actor
 	_show_choices()
 	settled.emit()
@@ -547,9 +547,7 @@ func _sync() -> void:
 	ui.refresh()
 
 func _has_something_to_do(u: UnitState) -> bool:
-	if u.stunned > 0 or state.players[u.side].ap < 1:
-		return false
-	return not u.acted or SkillRules.ids(u).any(func(id): return SkillRules.why_not(state, u, id) == "")
+	return state.can_move(u) or SkillRules.ids(u).any(func(id): return SkillRules.why_not(state, u, id) == "")
 
 func _new_piece(u: UnitState) -> ChessPiece:
 	var p: ChessPiece = PIECE.instantiate()

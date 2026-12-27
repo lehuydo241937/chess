@@ -130,7 +130,7 @@ func _get_tooltip(at: Vector2) -> String:
 	if _emblem().has_point(at):
 		return emblem_tip()
 	if _stone(0).merge(_stone(maxi(0, _ap_of - 1))).has_point(at):
-		return "Actions left: %d of %d.\nEvery move, attack, card and ability costs 1, some 2." % [_ap, _ap_of] if current else "3 actions each turn."
+		return "Actions left: %d of %d.\nEvery move, attack and card costs 1, an ability 1 or 2." % [_ap, _ap_of] if current else "3 actions each turn."
 	if _count.has_point(at):
 		return mana_tip()
 	return _view.tip_at(at - _view.position)

@@ -262,9 +262,13 @@ func refresh() -> void:
 	tip.tell(s.units.get(_world.selected), _world.tool if _world.may_act() else {}, _world.plays_at_once(), faction())
 	var mine := _world.may_act()
 	_end.disabled = not mine
-	var idle: bool = mine and s.players[side].ap == 0
+	var idle := turn_is_done()
 	_end.add_theme_stylebox_override("normal", Dress.button(_skin, Color(1.5, 1.35, 1.05) if idle else Color.WHITE, 0.45))
 	_end.add_theme_color_override("font_color", Look.GOLD if idle else Look.IVORY)
+
+## Nothing is left to do but to end the turn.
+func turn_is_done() -> bool:
+	return _world.may_act() and not _world.state.can_go_on()
 
 ## Undo is only there against the computer, and the warning stands above it then.
 func _refresh_undo() -> void:

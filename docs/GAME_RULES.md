@@ -46,10 +46,15 @@ tuned without touching code.
 - **[mine]** Parasite Crown infects whoever takes the hit, also a Bodyguard.
 - **[mine]** Stim Pack costs a hero 1 HP. A King hero has only one, so he pays none.
 - **[mine]** Stim Pack and Overdrive Stim give one more move or attack this turn, no matter whether the
-  piece has already used its own. Each of the two still costs 1 action. What is not used is lost at
-  the end of the turn. Haste is only for a piece that has already moved.
-- **[mine]** Haste needs 2 actions: 1 for the card and 1 for the move it gives. The two stims can be
-  used with the last action, because the stronger attack stays; the pointer warns that the move is lost.
+  piece has already used its own. What is not used is lost at the end of the turn. Haste is only for a
+  piece that has already moved.
+- Every card costs exactly 1 action, whatever it is played on. A card that is worth more costs more
+  mana, never a second action.
+- A move that a card gives (Haste, Overdrive Stim) is free: it needs no action, so it also works when
+  none is left. **[mine]** The piece uses up its free move before it pays for one. Only moves and
+  attacks are free, no abilities. A flock has the free move of a member, unless one of them has moved.
+- **[mine]** Stim Pack is an ability and has no price in mana, so the move it gives costs an action.
+  With the last action the pointer warns that the move is lost; the stronger attack stays.
 - **[mine]** A piece that has just arrived waits for the next turn, whatever it is given: neither Haste
   nor a stim wakes it. A flock with a new member waits as well.
 - **[mine]** A card cannot be played on a piece it would do nothing for, and says why
@@ -78,7 +83,7 @@ Knight | A capture refunds 1 AP (once per turn)
 Bishop | Ability recharges 1 turn faster. Iron bishops are Scholars
 Rook | +1 HP
 Queen | Ability power +1
-King | Stays at 1 HP, costs 8 mana and 2 AP, and gives an army-wide aura
+King | Stays at 1 HP, costs 9 mana, and gives an army-wide aura
 
 ## Size
 The PDF only says that flocks take more space, that some heroes are buildings and that
@@ -254,22 +259,22 @@ Capture the enemy King. **[mine]** Turn 150 is a draw.
 
 ## Balance of the decks
 **[mine]** The deck lists are tuned so that all eight decks win equally often when two computer
-players of level Normal play them. Measured on 2026-12-28, after the fixes of the extra moves
-(Haste and the stims), with 16800 matches (a draw is half a win, chance moves a deck by up to
+players of level Normal play them. Measured on 2026-12-28, after cards got
+their free moves and mana prices, with 16800 matches (a draw is half a win, chance moves a deck by up to
 1.5 points):
 
 | Deck | Easy | Normal |
 |---|---|---|
-| Technology Advancing | 54.6 % | 50.9 % |
-| Stim Mania | 49.3 % | 50.0 % |
-| Helling Spawner | 56.3 % | 49.4 % |
-| The Virus | 55.2 % | 49.8 % |
-| Wings and Claws | 47.0 % | 50.8 % |
-| The Eye and the Dragon Fist | 48.7 % | 48.2 % |
-| MegaMech Assembly | 48.3 % | 50.1 % |
-| Scrap Evolution | 40.6 % | 50.7 % |
+| Technology Advancing | 58.8 % | 51.7 % |
+| Stim Mania | 50.2 % | 50.2 % |
+| Helling Spawner | 54.7 % | 50.5 % |
+| The Virus | 54.2 % | 49.8 % |
+| Wings and Claws | 48.0 % | 49.9 % |
+| The Eye and the Dragon Fist | 50.2 % | 49.6 % |
+| MegaMech Assembly | 44.5 % | 49.5 % |
+| Scrap Evolution | 39.5 % | 48.9 % |
 
-Easy was measured before these fixes, with 5600 matches (up to 2.6 points). Hard has not been measured since Stim Pack,
+Easy was measured with 5600 matches (up to 2.6 points). Hard has not been measured since Stim Pack,
 Wyrmfire and Infest changed; before that it was between 46 and 54 %. Single pairings still favor
-one side: The Virus wins 68 % against The Eye and 35 % against Scrap Evolution.
+one side: The Virus wins 65 % against The Eye and 37 % against Scrap Evolution.
 Measure again with `tools/sim/balance.py` after a change to cards, abilities or heroes.

@@ -83,7 +83,7 @@ static func enemy_can_kill(s: GameState) -> bool:
 static func find_kill(s: GameState, budget: Array) -> Array:
 	var strikes: Array = []
 	for u in s.units.values():
-		if not s.can_act(u) or s.players[s.turn].ap < 1:
+		if not s.can_move(u):
 			continue
 		for c in MoveFunctions.options(s, u).attacks:
 			var a := {"t": "move", "id": u.id, "to": c, "hit": true}
@@ -94,7 +94,7 @@ static func find_kill(s: GameState, budget: Array) -> Array:
 					if end.winner == s.turn:
 						return [a]
 			strikes.append(a)
-	if s.players[s.turn].ap < 2:
+	if s.players[s.turn].ap < 2 and not s.units.values().any(func(u): return u.free_moves > 0):
 		return []
 	for a in strikes:
 		budget[0] -= 1

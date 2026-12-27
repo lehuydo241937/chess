@@ -1,7 +1,7 @@
 {
 	"cards": {
 		"mend": {"name": "Mend", "type": "Spell", "cost": 1, "target": "ally_hurt", "faction": "", "text": "Heal a piece for 3 HP."},
-		"haste": {"name": "Haste", "type": "Spell", "cost": 2, "target": "ally_acted", "faction": "", "text": "A piece that has already moved can move or attack again, for 1 more action."},
+		"haste": {"name": "Haste", "type": "Spell", "cost": 3, "target": "ally_acted", "faction": "", "text": "A piece that has already moved can move or attack again for free."},
 		"aegis": {"name": "Aegis", "type": "Spell", "cost": 1, "target": "ally_body", "faction": "", "text": "Give a piece 2 shield until your next turn. Not the King."},
 		"insight": {"name": "Insight", "type": "Spell", "cost": 1, "target": "none", "faction": "", "text": "Draw 2 cards."},
 		"war_cry": {"name": "War Cry", "type": "Spell", "cost": 3, "target": "none", "faction": "", "text": "This turn all your attacks deal +1 damage."},
@@ -29,7 +29,7 @@
 		"dimension": {"name": "Dimension Shift", "type": "Dimension", "cost": 3, "target": "section", "faction": "", "text": "Your half becomes the land of your faction. Play it again for a new board.", "texts": {"Iron Sovereignty": "Your half becomes Iron land: +1 research each turn. Play it again for a new board and +1 more.", "Eldritch Pact": "Every 2nd turn your half infects enemies on it by 1 and spawns a Helling. Play it again to spawn one each turn, or for a new board.", "Dragon Soul": "Your half heals your pieces on it by 1 HP each turn. Play it again for a new board.", "Aether-Mech": "Your half gets 1 Scrap each turn. Play it again for a new board and 1 more."}},
 
 		"blueprints": {"name": "Blueprints", "type": "Spell", "cost": 1, "target": "none", "faction": "Iron Sovereignty", "text": "+3 research."},
-		"overdrive": {"name": "Overdrive Stim", "type": "Spell", "cost": 2, "target": "ally_hero_body", "faction": "Iron Sovereignty", "text": "A hero (not the King) loses 1 HP. It can move or attack one more time this turn, for 1 action, and its next attack deals +2."},
+		"overdrive": {"name": "Overdrive Stim", "type": "Spell", "cost": 3, "target": "ally_hero_body", "faction": "Iron Sovereignty", "text": "A hero (not the King) loses 1 HP. It can move or attack one more time this turn for free, and its next attack deals +2."},
 		"conscription": {"name": "Conscription", "type": "Spell", "cost": 3, "target": "home_empty", "faction": "Iron Sovereignty", "text": "Place a new Pawn on a free square in your half. It can act from your next turn on."},
 		"jump_jets": {"name": "Jump Jets", "type": "Item", "cost": 2, "target": "ally_item", "faction": "Iron Sovereignty", "text": "This piece can also jump like a Knight."},
 		"minefield": {"name": "Minefield", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "Iron Sovereignty", "text": "When attacked: the attacker and all enemies next to it take 2 damage first."},
@@ -53,18 +53,18 @@
 		"scrap_magnet": {"name": "Scrap Magnet", "type": "Item", "cost": 1, "target": "ally_item_hero", "faction": "Aether-Mech", "text": "When this hero moves, it also collects the Scrap next to it."},
 		"emp": {"name": "EMP Charge", "type": "Trap", "cost": 2, "target": "ally_trap", "faction": "Aether-Mech", "text": "When attacked: the attack does nothing, and the attacker is stunned for its next turn."}
 	},
-	"rite_cost": {"Pawn": 2, "Knight": 3, "Bishop": 3, "Rook": 4, "Queen": 5, "King": 8},
+	"rite_cost": {"Pawn": 2, "Knight": 3, "Bishop": 3, "Rook": 4, "Queen": 5, "King": 9},
 	"decks": {
 		"Iron Sovereignty": {
 			"Technology Advancing": {
 				"hero": "iron_bishop_archer",
 				"text": "Slow and strong. Bishop heroes research, and all your heroes get better.",
-				"cards": {"rite_supporter": 1, "rite_archer": 5, "rite_fighter": 3, "rite_tanker": 2, "blueprints": 3, "dimension": 1, "insight": 2, "aegis": 1, "mend": 1, "longscope": 1, "minefield": 1, "royal_switch": 1, "counter_sigil": 1, "plate_armor": 1, "conscription": 1}
+				"cards": {"rite_supporter": 1, "rite_archer": 5, "rite_fighter": 3, "rite_tanker": 2, "blueprints": 3, "dimension": 1, "insight": 1, "aegis": 1, "mend": 2, "longscope": 1, "minefield": 1, "royal_switch": 1, "counter_sigil": 1, "plate_armor": 1, "conscription": 1}
 			},
 			"Stim Mania": {
 				"hero": "iron_queen_fighter",
 				"text": "Fast and risky. Load one Fighter with items and strike early.",
-				"cards": {"rite_supporter": 1, "rite_archer": 3, "rite_fighter": 5, "rite_tanker": 1, "overdrive": 3, "iron_sword": 2, "jump_jets": 2, "rune_might": 1, "war_cry": 1, "haste": 1, "mend": 1, "conscription": 1, "spike_trap": 1, "dimension": 1, "plate_armor": 1}
+				"cards": {"rite_supporter": 1, "rite_archer": 3, "rite_fighter": 4, "rite_tanker": 1, "overdrive": 4, "iron_sword": 2, "jump_jets": 2, "rune_might": 1, "war_cry": 1, "haste": 1, "mend": 1, "conscription": 1, "spike_trap": 1, "dimension": 1, "plate_armor": 1}
 			}
 		},
 		"Eldritch Pact": {

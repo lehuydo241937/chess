@@ -300,7 +300,9 @@ func test_a_card_says_why_it_cannot_be_played() -> void:
 	s.players[0].hand = ["war_cry", "haste", "mend", "rite_fighter", "spike_trap"]
 	set_up(w, s)
 	eq(w.card_problem("war_cry"), "Needs 3 mana, you have 2", "mana")
+	s.players[0].mana = 3
 	eq(w.card_problem("haste"), "No piece has moved yet", "haste")
+	s.players[0].mana = 2
 	eq(w.card_problem("mend"), "No piece is hurt", "mend")
 	w.pick_card("rite_fighter")
 	w.click_cell(sq("b1"))
@@ -412,7 +414,7 @@ func test_the_compendium_can_be_opened_during_a_match() -> void:
 
 func test_a_rite_shows_a_price_for_every_piece() -> void:
 	var v := CardView.new("rite_fighter", IRON)
-	eq(v.prices(), {"Pawn": 2, "Knight": 3, "Bishop": 3, "Rook": 4, "Queen": 5, "King": 8}, "as the rules have it")
+	eq(v.prices(), {"Pawn": 2, "Knight": 3, "Bishop": 3, "Rook": 4, "Queen": 5, "King": 9}, "as the rules have it")
 	v.free()
 
 # --- Warnings and reasons that are true ----------------------------------

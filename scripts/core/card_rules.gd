@@ -1,4 +1,5 @@
-## Cards: what they cost, where they can be played and what they do.
+## Cards: what they cost, where they can be played and what they do. Every card costs one action,
+## whatever it is played on; one that is worth more costs more mana.
 class_name CardRules
 extends RefCounted
 
@@ -10,13 +11,6 @@ static func cost(card: String, target: UnitState = null) -> int:
 	if c >= 0:
 		return c
 	return int(GameData.rite_cost[target.base]) if target != null else 2
-
-static func ap_cost(card: String, target: UnitState = null) -> int:
-	return 2 if GameData.cards[card].type == "Transformation" and target != null and target.base == "King" else 1
-
-## The actions that have to be left. After Haste one more is needed, or it would be for nothing.
-static func ap_needed(card: String, target: UnitState = null) -> int:
-	return ap_cost(card, target) + int(card == "haste")
 
 static func _act(card: String, to := Vector2i.ZERO, section := "") -> Dictionary:
 	return {"t": "card", "card": card, "to": to, "section": section}
@@ -68,8 +62,6 @@ static func why_not(s: GameState, card: String) -> String:
 		return "Needs %d mana, you have %d" % [cost(card), p.mana]
 	if GameData.cards[card].has("reach"):
 		return "No enemy " + _reach_text(card)
-	if s.units.values().any(func(u): return _fits(s, u, GameData.cards[card].target, card, s.turn) and p.ap < ap_needed(card, u)):
-		return _too_few_actions(card)
 	if s.units.values().any(func(u): return u.side == s.turn and useless(u, card) != "" and _may(s, u, GameData.cards[card].target, card, s.turn)):
 		return "It would not help any of your pieces"
 	return {"ally_hurt": "No piece is hurt", "ally_acted": "No piece has moved yet", "ally_trap": "Traps go on heroes with a free place",
@@ -78,9 +70,6 @@ static func why_not(s: GameState, card: String) -> String:
 		"rebuild": "No MegaMech part is lost, and no hero can evolve", "ally_cooling": "All abilities are ready", "ally_item": "No piece has a free place",
 		"ally_item_body": "No piece has a free place", "ally_rune": "No piece has a free place", "section": "You have all the land there is",
 		"home_empty": "Your half is full"}.get(GameData.cards[card].target, "No piece to play it on")
-
-static func _too_few_actions(card: String) -> String:
-	return "Needs 2 actions: 1 for the card, 1 to move" if card == "haste" else "The King needs 2 actions"
 
 ## Why it cannot be played on this piece; empty if it can.
 static func why_not_on(s: GameState, card: String, u: UnitState) -> String:
@@ -91,7 +80,7 @@ static func why_not_on(s: GameState, card: String, u: UnitState) -> String:
 		return ""
 	var fits := _fits(s, u, target, card, side)
 	if fits and p.mana >= cost(card, u):
-		return "" if p.ap >= ap_needed(card, u) else _too_few_actions(card)
+		return "" if p.ap > 0 else "No actions left"
 	if target == "enemy_body":
 		if u.side == side:
 			return "Only for an enemy"
@@ -153,7 +142,7 @@ static func options(s: GameState, card: String) -> Array:
 					out.append(_act(card, c))
 		_:
 			for u in s.units.values():
-				if _fits(s, u, d.target, card, side) and p.mana >= cost(card, u) and p.ap >= ap_needed(card, u):
+				if _fits(s, u, d.target, card, side) and p.mana >= cost(card, u):
 					out.append(_act(card, u.pos))
 	return out
 
@@ -272,7 +261,7 @@ static func play(s: GameState, a: Dictionary) -> bool:
 	var d: Dictionary = GameData.cards[card]
 	var u: UnitState = s.unit_at(a.to) if not d.target in ["none", "section", "home_empty", "dead_host"] else null
 	p.mana -= cost(card, u)
-	p.ap -= ap_cost(card, u)
+	p.ap -= 1
 	p.hand = GameState._without(p.hand, card)
 	p.discard = p.discard + [card]
 	s.ev({"e": "card", "side": side, "card": card, "id": u.id if u != null else 0, "to": a.to})
@@ -313,7 +302,7 @@ static func _spell(s: GameState, card: String, u: UnitState, to: Vector2i) -> vo
 		"mend":
 			s.mend(u, 3)
 		"haste":
-			u.acted = false
+			s.grant_free_move(u)
 			s.ev({"e": "buff", "id": u.id})
 		"aegis":
 			s.add_shield(u, 2)
@@ -333,7 +322,7 @@ static func _spell(s: GameState, card: String, u: UnitState, to: Vector2i) -> vo
 			u.hp -= 1
 			s.ev({"e": "damage", "id": u.id, "n": 1, "at": u.pos})
 			u.next_bonus += 2
-			s.grant_move(u)
+			s.grant_free_move(u)
 			s.ev({"e": "buff", "id": u.id})
 		"conscription":
 			var pawn := s.add_piece(side, "Pawn", to)

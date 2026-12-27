@@ -409,6 +409,7 @@ func king_danger(side: int, attacks := AP_PER_TURN) -> Array:
 			if u.side == t.turn:
 				u.acted = false
 				u.extra = 0
+				u.free_moves = 0
 				u.charge_used = false
 		return foes if t._can_fall(side) else []
 	var blows: Array = foes.map(func(u): return damage_of(u))
@@ -452,12 +453,12 @@ func skill_list(u: UnitState) -> Array:
 ## Every legal action for the player whose turn it is, except ending the turn.
 func actions() -> Array:
 	var out: Array = []
-	if winner != -1 or is_draw or players[turn].ap < 1:
+	if winner != -1 or is_draw or not can_go_on():
 		return out
 	for u in units.values():
 		if u.side != turn:
 			continue
-		if can_act(u):
+		if can_move(u):
 			var o := MoveFunctions.options(self, u)
 			for c in o.attacks:
 				out.append({"t": "move", "id": u.id, "to": c, "hit": true})
@@ -476,6 +477,14 @@ func actions() -> Array:
 
 func can_act(u: UnitState) -> bool:
 	return u.side == turn and not u.acted and u.stunned == 0 and winner == -1
+
+## Whether it can move or attack now, for an action or for free.
+func can_move(u: UnitState) -> bool:
+	return can_act(u) and (players[turn].ap > 0 or u.free_moves > 0)
+
+## Whether an action or a free move is left this turn.
+func can_go_on() -> bool:
+	return players[turn].ap > 0 or units.values().any(func(u): return u.free_moves > 0 and can_act(u))
 
 # --- Actions -------------------------------------------------------------
 
@@ -501,7 +510,7 @@ func ev(data: Dictionary) -> void:
 
 func _move(id: int, to: Vector2i) -> bool:
 	var u: UnitState = units.get(id)
-	if u == null or not can_act(u) or players[turn].ap < 1:
+	if u == null or not can_move(u):
 		return false
 	var o := MoveFunctions.options(self, u)
 	if to in o.moves:
@@ -511,18 +520,23 @@ func _move(id: int, to: Vector2i) -> bool:
 		else:
 			_own_all()
 			u = units[id]
-		players[turn].ap -= 1
-		spend_move(u)
+		_pay_move(u)
 		_walk(u, to)
 		return true
 	if to in o.attacks:
 		_own_all()
 		u = units[id]
-		players[turn].ap -= 1
-		spend_move(u)
+		_pay_move(u)
 		_attack(u, to)
 		return true
 	return false
+
+func _pay_move(u: UnitState) -> void:
+	if u.free_moves > 0:
+		u.free_moves -= 1
+	else:
+		players[turn].ap -= 1
+	spend_move(u)
 
 ## The piece has moved, attacked or done something else instead.
 func spend_move(u: UnitState) -> void:
@@ -530,6 +544,7 @@ func spend_move(u: UnitState) -> void:
 		u.extra -= 1
 	else:
 		u.acted = true
+	u.free_moves = mini(u.free_moves, u.extra + int(not u.acted))
 
 ## One more move or attack this turn, whether it has made its own already or not.
 func grant_move(u: UnitState) -> void:
@@ -537,6 +552,11 @@ func grant_move(u: UnitState) -> void:
 		u.acted = false
 	else:
 		u.extra += 1
+
+## The same from a card: this one costs no action.
+func grant_free_move(u: UnitState) -> void:
+	grant_move(u)
+	u.free_moves += 1
 
 func _walk(u: UnitState, to: Vector2i) -> void:
 	var from := u.pos
@@ -936,6 +956,7 @@ func infect(t: UnitState, n: int, by_side: int) -> void:
 	t.max_hp = 1
 	t.acted = true
 	t.extra = 0
+	t.free_moves = 0
 	t.fresh = true
 	ev({"e": "convert", "id": t.id, "side": by_side})
 
@@ -1020,6 +1041,7 @@ func _end_turn() -> void:
 		if u.side == turn:
 			u.stunned = maxi(0, u.stunned - 1)
 			u.extra = 0
+			u.free_moves = 0
 	players[turn].war_cry = false
 	turn = 1 - turn
 	if turn == 0:

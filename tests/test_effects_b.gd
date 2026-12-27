@@ -507,7 +507,7 @@ func test_b8_rites_make_what_they_say() -> void:
 				var u := s.king_of(0) if base == "King" else s.add_piece(0, base, sq("d3"))
 				s.place(u, sq("d3"))
 				yes(play(s, "rite_" + role.to_lower(), sq("d3")), "%s %s" % [base, role])
-				eq([20 - s.players[0].mana, 3 - s.players[0].ap], [int(GameData.rite_cost[base]), 2 if base == "King" else 1], "%s %s costs" % [base, role])
+				eq([20 - s.players[0].mana, 3 - s.players[0].ap], [int(GameData.rite_cost[base]), 1], "%s %s costs" % [base, role])
 				if "never moves" in text and base != "King":
 					yes(moves(s, "d3") == "" and MoveFunctions.options(s, u).moves.is_empty(), "%s %s never moves" % [f, base])
 				if "2 damage" in text:
@@ -552,7 +552,7 @@ func test_b9_knight_charge() -> void:
 	eq(s.players[0].ap, 3, "a kill by a shot too")
 	play(s, "haste", sq("d4"))
 	go(s, "d4", "c6")
-	eq(s.players[0].ap, 1, "once per turn")
+	eq(s.players[0].ap, 2, "once per turn, and the move from Haste is free")
 
 func test_b9_charge_counts_a_killed_bodyguard() -> void:
 	var s := duel()

@@ -370,6 +370,7 @@ static func _join(s: GameState, u: UnitState) -> void:
 	# A flock whose members had not moved yet can still march this turn.
 	u.acted = others.any(func(t): return t.acted)
 	u.fresh = others.any(func(t): return t.fresh)
+	u.free_moves = 0 if u.acted else others.reduce(func(most, t): return maxi(most, t.free_moves), u.free_moves)
 	u.stunned = others.reduce(func(most, t): return maxi(most, t.stunned), u.stunned)
 	s.ev({"e": "join", "id": u.id, "absorbed": others.map(func(t): return t.id)})
 

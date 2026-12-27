@@ -207,7 +207,7 @@ func test_a_rite_shows_the_hero_before_it_is_made() -> void:
 	w.pick_card("rite_tanker")
 	w.point_at_square(sq("a1"))
 	yes("1/1" in w.ui.unit_text(), "a King stays at 1 HP: " + w.ui.unit_text())
-	yes("8 mana, 2 actions" in w.ui.hint_text(), "and costs more: " + w.ui.hint_text())
+	yes("%d mana" % GameData.rite_cost.King in w.ui.hint_text() and not "action" in w.ui.hint_text(), "costs only more mana: " + w.ui.hint_text())
 	close(w)
 
 func test_a_rite_says_who_has_to_step_aside() -> void:

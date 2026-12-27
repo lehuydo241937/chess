@@ -491,7 +491,7 @@ func _show_card(card: String) -> void:
 		"Rune": "Stays on a piece. A plain piece has room for one item or rune. A hero has 2 places for items, and 2 for runes and traps.", "Trap": "Goes on one of your heroes and works once, when that hero is attacked (Royal Switch: when your King is). Your opponent learns that you have set one, not where or what.",
 		"Transformation": "Turns one of your plain pieces into a hero. The cost depends on the piece.",
 		"Dimension": "Changes the board itself."}[d.type]))
-	facts.add_child(_fact("Cost", "2 to 8 mana and 1 action. For the King 2 actions." if d.cost < 0 else "%d mana and 1 action" % d.cost))
+	facts.add_child(_fact("Cost", "%d to %d mana and 1 action" % [GameData.rite_cost.values().min(), GameData.rite_cost.values().max()] if d.cost < 0 else "%d mana and 1 action" % d.cost))
 	var found: Array[String] = []
 	for f in GameData.FACTIONS:
 		for style in GameData.styles(f):

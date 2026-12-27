@@ -38,8 +38,8 @@ func test_king_hero_stays_at_one_hp_and_costs_more() -> void:
 	var s := duel()
 	yes(play(s, "rite_fighter", sq("a1")), "crown")
 	eq(s.unit_at(sq("a1")).hp, 1, "hp")
-	eq(s.players[0].mana, 12, "8 mana")
-	eq(s.players[0].ap, 1, "2 AP")
+	eq(s.players[0].mana, 11, "9 mana")
+	eq(s.players[0].ap, 2, "and one action like every card")
 
 func test_attack_that_does_not_kill_leaves_the_attacker_in_place() -> void:
 	var s := duel()

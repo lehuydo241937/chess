@@ -246,6 +246,7 @@ struct Unit {
 	uint8_t egg_kind;  // 1 wings, 2 eye
 	bool has_moved, acted, fresh, guard_ready, charge_used, evolved;
 	uint8_t extra;  // moves after its own one this turn
+	uint8_t free_moves;  // how many of its moves cost no action
 	uint8_t nslots, nparts, nhitters;
 	uint8_t lost;                      // bits of the roles of lost parts
 	uint8_t kept_items, kept_slots;  // how many the King has again when he climbs out of the MegaMech
@@ -962,7 +963,7 @@ static void infect(State &s, Unit &t, int n, int by_side) {
 	t.evolved = false;
 	t.hp = t.max_hp = 1;
 	t.acted = t.fresh = true;
-	t.extra = 0;
+	t.extra = t.free_moves = 0;
 }
 static void die(State &s, Unit &t, Unit *by) {
 	clear_cells(s, t);
@@ -1502,10 +1503,15 @@ static void remove(State &s, Unit &u) {
 static void spend_move(Unit &u) {
 	if (u.extra) u.extra--;
 	else u.acted = true;
+	u.free_moves = std::min<uint8_t>(u.free_moves, u.extra + !u.acted);
 }
 static void grant_move(Unit &u) {
 	if (u.acted) u.acted = false;
 	else u.extra++;
+}
+static void grant_free_move(Unit &u) {
+	grant_move(u);
+	u.free_moves++;
 }
 static void use_skill(State &s, Unit &u, int id, int to) {
 	const SkillCfg &d = SKILLCFG[id];
@@ -1575,6 +1581,7 @@ static void use_skill(State &s, Unit &u, int id, int to) {
 				for (int j = 0; j < others[i]->n; j++) cells[nc++] = others[i]->pos + others[i]->ofs[j];
 				acted = acted || others[i]->acted;
 				fresh = fresh || others[i]->fresh;
+				u.free_moves = std::max(u.free_moves, others[i]->free_moves);
 				remove(s, *others[i]);
 			}
 			u.infection = 0;
@@ -1586,6 +1593,7 @@ static void use_skill(State &s, Unit &u, int id, int to) {
 			u.hp = u.max_hp = (int8_t)nc;
 			u.acted = acted;
 			u.fresh = fresh;
+			if (acted) u.free_moves = 0;
 			break;
 		}
 		case blessing:
@@ -1793,9 +1801,6 @@ static int card_cost(int card, const Unit *u) {
 	int c = CARDCFG[card].cost;
 	return c >= 0 ? c : u ? RITE_COST[u->base] : 2;
 }
-static int card_ap(int card, const Unit *u) { return CARDCFG[card].type == RITE && u && u->base == KING ? 2 : 1; }
-/// After Haste one more action is needed, or it would be for nothing.
-static int card_ap_needed(int card, const Unit *u) { return card_ap(card, u) + (card == haste); }
 template <class F> static void card_options(State &s, int card, F f) {
 	int side = s.turn;
 	Player &p = s.pl[side];
@@ -1841,7 +1846,7 @@ template <class F> static void card_options(State &s, int card, F f) {
 		default:
 			for (int i = 0; i < s.nunits; i++) {
 				Unit &u = s.units[i];
-				if (!u.alive || p.mana < card_cost(card, &u) || p.ap < card_ap_needed(card, &u) || !fits(s, u, d.target, card, side)) continue;
+				if (!u.alive || p.mana < card_cost(card, &u) || !fits(s, u, d.target, card, side)) continue;
 				a.to = u.pos;
 				f(a);
 			}
@@ -1855,7 +1860,7 @@ static void play_card(State &s, const Action &a) {
 	bool aimed = d.target != T_NONE && d.target != T_SECTION && d.target != T_HOME && d.target != T_DEADHOST;
 	Unit *u = aimed ? s.at(a.to) : nullptr;
 	p.mana -= (int16_t)card_cost(card, u);
-	p.ap -= (int16_t)card_ap(card, u);
+	p.ap--;
 	for (int i = 0; i < p.nhand; i++)
 		if (p.hand[i] == card) {
 			for (int k = i; k + 1 < p.nhand; k++) p.hand[k] = p.hand[k + 1];
@@ -1898,7 +1903,7 @@ static void play_card(State &s, const Action &a) {
 	}
 	switch (card) {
 		case mend_: mend(*u, K.mend_n); break;
-		case haste: u->acted = false; break;
+		case haste: grant_free_move(*u); break;
 		case aegis: add_shield(*u, K.aegis_n); break;
 		case insight:
 			for (int i = 0; i < K.insight_n; i++) draw(s, side);
@@ -1909,7 +1914,7 @@ static void play_card(State &s, const Action &a) {
 		case overdrive:
 			u->hp--;
 			u->next_bonus += (int16_t)K.overdrive_n;
-			grant_move(*u);
+			grant_free_move(*u);
 			break;
 		case conscription: {
 			Unit &x = add_piece(s, side, PAWN, a.to);
@@ -2085,7 +2090,7 @@ static void end_turn(State &s) {
 		Unit &u = s.units[i];
 		if (!u.alive || u.side != s.turn) continue;
 		if (u.stunned > 0) u.stunned--;
-		u.extra = 0;
+		u.extra = u.free_moves = 0;
 	}
 	s.pl[s.turn].war_cry = false;
 	s.turn = (int8_t)(1 - s.turn);
@@ -2099,7 +2104,8 @@ static void apply(State &s, const Action &a) {
 	switch (a.t) {
 		case 0: {
 			Unit &u = s.units[a.slot];
-			s.pl[s.turn].ap--;
+			if (u.free_moves) u.free_moves--;
+			else s.pl[s.turn].ap--;
 			spend_move(u);
 			if (a.section) attack(s, u, a.to);
 			else walk(s, u, a.to);
@@ -2111,15 +2117,23 @@ static void apply(State &s, const Action &a) {
 	}
 }
 static bool can_act(const State &s, const Unit &u) { return u.side == s.turn && !u.acted && !u.stunned && s.winner == -1; }
+static bool can_move(const State &s, const Unit &u) { return can_act(s, u) && (s.pl[s.turn].ap > 0 || u.free_moves); }
+/// Whether an action or a free move is left this turn.
+static bool can_go_on(const State &s) {
+	if (s.pl[s.turn].ap > 0) return true;
+	for (int i = 0; i < s.nunits; i++)
+		if (s.units[i].alive && s.units[i].free_moves && can_act(s, s.units[i])) return true;
+	return false;
+}
 static void actions(State &s, std::vector<Action> &out) {
 	out.clear();
-	if (s.winner != -1 || s.draw_game || s.pl[s.turn].ap < 1) return;
+	if (s.winner != -1 || s.draw_game || !can_go_on(s)) return;
 	for (int i = 0; i < s.nunits; i++) {
 		Unit &u = s.units[i];
 		if (!u.alive || u.side != s.turn) continue;
 		Action a;
 		a.slot = (int16_t)i;
-		if (can_act(s, u)) {
+		if (can_move(s, u)) {
 			List moves, attacks;
 			options(s, u, &moves, &attacks);
 			a.section = 1;  // an attack
@@ -2400,7 +2414,7 @@ static bool find_kill(State &s, int &budget, Action &first) {
 	bool found = false;
 	for (int i = 0; i < s.nunits && !found; i++) {
 		Unit &u = s.units[i];
-		if (!u.alive || !can_act(s, u) || s.pl[s.turn].ap < 1) continue;
+		if (!u.alive || !can_move(s, u)) continue;
 		List attacks;
 		options(s, u, nullptr, &attacks);
 		for (int k = 0; k < attacks.n && !found; k++) {
@@ -2423,7 +2437,9 @@ static bool find_kill(State &s, int &budget, Action &first) {
 			strikes.push_back(a);
 		}
 	}
-	if (!found && s.pl[s.turn].ap >= 2)
+	bool more = s.pl[s.turn].ap >= 2;
+	for (int i = 0; i < s.nunits && !more; i++) more = s.units[i].alive && s.units[i].free_moves;
+	if (!found && more)
 		for (auto &a : strikes) {
 			if (--budget < 0) break;
 			c.copy(s);
@@ -2538,7 +2554,7 @@ static Action choose(const State &real, int level, int64_t salt) {
 			n.copy(*open[j.plan].s);
 			apply(n, j.a);
 			Known &k = knowledge.take();
-			if (n.winner == -1 && n.pl[side].ap > 0) score(n, side, open[j.plan].s, open[j.plan].known, &k);
+			if (n.winner == -1 && can_go_on(n)) score(n, side, open[j.plan].s, open[j.plan].known, &k);
 			next.push_back({&n, open[j.plan].begun ? open[j.plan].first : j.a, true, j.score, &k});
 			last = j.score;
 		}
@@ -2646,7 +2662,7 @@ static std::string show(State &s) {
 			o << X(c) << ":" << Y(c) << ",";
 		}
 		o << " " << (int)u.hp << "/" << (int)u.max_hp << " " << (int)u.armor << " " << (int)u.shield << " " << u.next_bonus << " " << (int)u.infection << " " << (int)u.stunned << " "
-		  << u.has_moved << u.acted << u.fresh << u.guard_ready << u.charge_used << u.evolved << (int)u.extra << " c";
+		  << u.has_moved << u.acted << u.fresh << u.guard_ready << u.charge_used << u.evolved << (int)u.extra << (int)u.free_moves << " c";
 		for (int k = 0; k < SKILLS; k++)
 			if (u.cd[k]) o << SKILL[k] << (int)u.cd[k] << ",";
 		o << " i" << cards_text(u.items, u.nitems) << " s" << cards_text(u.slots, u.nslots) << " h";
