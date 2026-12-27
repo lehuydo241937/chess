@@ -379,7 +379,7 @@ func _with_rows(grid: GridContainer) -> Control:
 		cell.add_theme_constant_override("separation", 0)
 		if text in GameData.ROLES:
 			var types := HeroType.of(_faction, "Pawn", text)
-			cell.add_child(Look.picture(HeroType.art(types[0]), 44))
+			cell.add_child(Look.picture(HeroType.art(text), 44))
 			cell.tooltip_text = "%s. %s" % [HeroType.names(types), HeroType.texts(types)]
 		var l := Look.label(text, 18, Dress.accent(_faction))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

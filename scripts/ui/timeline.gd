@@ -11,10 +11,11 @@ extends Control
 signal pointed(cells: Array)
 
 const COUNT := 10
-const SIZE := Vector2(740, 150)
+const SIZE := Vector2(680, 150)
 const MID := 62.0      ## height of the middle of all points and of the beam
 const BIG := 46.0      ## radius of the current turn
 const RIM := 57.0      ## where the beam leaves the medallion, counted from its middle
+const GAP := 9.0       ## between two points; before the current turn it is one and a half
 const START := 10.0    ## how far to the left a whole beam reaches
 const BEAM := 10.0     ## half its width at the medallion
 const WARNING := 0.5
@@ -98,12 +99,10 @@ func place_of(i: float) -> Vector2:
 	return Vector2(lerpf(x, _x_of(low + 1), i - low) if i > low else x, MID)
 
 func _x_of(i: int) -> float:
-	if i >= COUNT:
-		return SIZE.x - 66.0
 	var x := 34.0
-	for k in i:
-		x += radius_of(k) + radius_of(k + 1) + 9.0
-	return x
+	for k in mini(i, COUNT - 1):
+		x += radius_of(k) + radius_of(k + 1) + GAP
+	return x if i < COUNT else x + radius_of(COUNT - 1) + GAP * 1.5 + RIM
 
 # --- The beam ------------------------------------------------------------
 

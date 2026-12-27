@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://chrr583vssr65"
-path="res://.godot/imported/wall.png-2f729ef5391dda16cbeb39f68e409453.ctex"
+uid="uid://bev1llipfoshj"
+path="res://.godot/imported/2x1.png-0cfdd7d08b7d63bb9de2629c2f580bb1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://scr/ui/skin/type/wall.png"
-dest_files=["res://.godot/imported/wall.png-2f729ef5391dda16cbeb39f68e409453.ctex"]
+source_file="res://scr/ui/skin/normal/2x1.png"
+dest_files=["res://.godot/imported/2x1.png-0cfdd7d08b7d63bb9de2629c2f580bb1.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

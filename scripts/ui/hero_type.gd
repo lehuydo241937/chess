@@ -1,30 +1,30 @@
-## What kind of hero a piece becomes, for players who do not know the names yet: a medal, two
-## words and a line. The colour of the medal is its group: green helps, blue shoots, red fights
-## at close range, amber protects, violet is a building.
+## What kind of hero a piece becomes, for players who do not know the names yet. The medal tells
+## its class at a glance: support, range, melee or tank. Two words and a line tell the rest.
 class_name HeroType
 extends RefCounted
 
 const TYPES := {
-	"healer": {"name": "Healer", "group": "support", "text": "Heals other pieces."},
-	"caster": {"name": "Spell caster", "group": "support", "text": "Blesses a piece with a shield and a stronger attack."},
-	"collector": {"name": "Scrap collector", "group": "support", "text": "Turns Scrap into mana."},
-	"scholar": {"name": "Scholar", "group": "support", "text": "Researches or makes a card instead of moving."},
-	"spawner": {"name": "Helling spawner", "group": "support", "text": "Spawns Hellings."},
-	"gunner": {"name": "Rail-gunner", "group": "shooter", "text": "Shoots two enemies in one line."},
-	"spore": {"name": "Spore shooter", "group": "shooter", "text": "Shoots, and infects enemies that stand together."},
-	"flame": {"name": "Fire shooter", "group": "shooter", "text": "Shoots, and burns every enemy in a line."},
-	"rocket": {"name": "Missile launcher", "group": "shooter", "text": "Shoots, and fires missiles at the nearest enemies."},
-	"striker": {"name": "Melee striker", "group": "melee", "text": "Can move or attack twice in a turn."},
-	"devourer": {"name": "Melee devourer", "group": "melee", "text": "Bites and infects an enemy, and heals itself."},
-	"slasher": {"name": "Melee sweeper", "group": "melee", "text": "Hits all enemies next to it at once."},
-	"charger": {"name": "Melee charger", "group": "melee", "text": "Flies at an enemy from a distance."},
-	"guard": {"name": "Shield guard", "group": "guard", "text": "Protects your pieces next to it."},
-	"roarer": {"name": "Pushing guard", "group": "guard", "text": "Pushes enemies next to it away."},
-	"magnet": {"name": "Pulling guard", "group": "guard", "text": "Pulls an enemy close."},
-	"husker": {"name": "Husk spawner", "group": "guard", "text": "Spawns Husks."},
-	"tower": {"name": "Spawning tower", "group": "tower", "text": "A building. Spawns Hellings."},
-	"wall": {"name": "Living wall", "group": "tower", "text": "A building. Hits enemies next to it and spawns Husks."},
+	"healer": {"name": "Healer", "text": "Heals other pieces."},
+	"caster": {"name": "Spell caster", "text": "Blesses a piece with a shield and a stronger attack."},
+	"collector": {"name": "Scrap collector", "text": "Turns Scrap into mana."},
+	"scholar": {"name": "Scholar", "text": "Researches or makes a card instead of moving."},
+	"spawner": {"name": "Helling spawner", "text": "Spawns Hellings."},
+	"gunner": {"name": "Rail-gunner", "text": "Shoots two enemies in one line."},
+	"spore": {"name": "Spore shooter", "text": "Shoots, and infects enemies that stand together."},
+	"flame": {"name": "Fire shooter", "text": "Shoots, and burns every enemy in a line."},
+	"rocket": {"name": "Missile launcher", "text": "Shoots, and fires missiles at the nearest enemies."},
+	"striker": {"name": "Melee striker", "text": "Can move or attack twice in a turn."},
+	"devourer": {"name": "Melee devourer", "text": "Bites and infects an enemy, and heals itself."},
+	"slasher": {"name": "Melee sweeper", "text": "Hits all enemies next to it at once."},
+	"charger": {"name": "Melee charger", "text": "Flies at an enemy from a distance."},
+	"guard": {"name": "Shield guard", "text": "Protects your pieces next to it."},
+	"roarer": {"name": "Pushing guard", "text": "Pushes enemies next to it away."},
+	"magnet": {"name": "Pulling guard", "text": "Pulls an enemy close."},
+	"husker": {"name": "Husk spawner", "text": "Spawns Husks."},
+	"tower": {"name": "Spawning tower", "text": "A building. Spawns Hellings."},
+	"wall": {"name": "Living wall", "text": "A building. Hits enemies next to it and spawns Husks."},
 }
+const MEDAL := {"Supporter": "support", "Archer": "range", "Fighter": "melee", "Tanker": "tank"}
 ## In the order of GameData.ROLES: Supporter, Archer, Fighter, Tanker.
 const OF := {
 	"Iron Sovereignty": ["healer", "gunner", "striker", "guard"],
@@ -44,8 +44,8 @@ static func of(faction: String, base: String, role: String) -> Array:
 		out.append("scholar")
 	return out
 
-static func art(type: String) -> String:
-	return Dress.DIR + "type/%s.png" % type
+static func art(role: String) -> String:
+	return Dress.DIR + "type/%s.png" % MEDAL[role]
 
 static func names(types: Array) -> String:
 	return ", ".join(types.map(func(t): return TYPES[t].name))

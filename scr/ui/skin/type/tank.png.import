@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dulxq0cxy3r16"
-path="res://.godot/imported/striker.png-b38b7e48c43e5672f8b5443eac21712f.ctex"
+uid="uid://bp7dwt28mepyy"
+path="res://.godot/imported/tank.png-48accbffb5c795de9215383a5f180a2c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://scr/ui/skin/type/striker.png"
-dest_files=["res://.godot/imported/striker.png-b38b7e48c43e5672f8b5443eac21712f.ctex"]
+source_file="res://scr/ui/skin/type/tank.png"
+dest_files=["res://.godot/imported/tank.png-48accbffb5c795de9215383a5f180a2c.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -59,7 +59,7 @@ func show_piece(d: Dictionary, skin: String, seen_by: int, act: bool, chosen: St
 		for e in part.entries:
 			_box.add_child(_row(e, part.name == "Moves"))
 	if not d.heroes.is_empty():
-		_box.add_child(_heading("A Hero rite turns it into"))
+		_box.add_child(_heading("Transformation"))
 		_box.add_child(_heroes())
 	_fit()
 
@@ -103,30 +103,44 @@ func _head() -> void:
 	title.add_theme_font_override("font", Look.title_font())
 	col.add_child(title)
 	if not data.types.is_empty():
-		col.add_child(_type(data.types, 24, 18))
+		col.add_child(_type(data.role, data.types, 24, 18))
 	var who: String = "%s, %s" % [data.kind, Look.SIDE_NAME[data.side]] if data.side >= 0 else data.kind
 	col.add_child(Look.label(who, 18, Look.SIDE[data.side].lightened(0.1) if data.side >= 0 else Look.MUTED))
-	var tiles := HBoxContainer.new()
-	tiles.add_theme_constant_override("separation", 16)
-	col.add_child(tiles)
 	var hp: String = "%d/%d" % [data.hp, data.max_hp]
 	if data.armor + data.shield > 0:
 		hp += "+%d" % (data.armor + data.shield)
-	tiles.add_child(_number(hp, "HP", Look.GOOD))
-	if data.damage >= 0:
-		tiles.add_child(_number(str(data.damage), "damage", Look.BAD))
-	if data.size != "":
-		tiles.add_child(_number(data.size.get_slice(" ", 0), "squares", Dress.accent(_skin)))
+	col.add_child(_numbers(hp, data.damage, data.offsets, 24, true))
 
-func _number(value: String, what: String, color: Color) -> Control:
+## HP, damage and size, each with its sign instead of a word.
+func _numbers(hp: String, damage: int, offsets: Array, letters: int, title := false) -> Control:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 5)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(Look.label(value, 24, color.lightened(0.2), true))
-	var l := Look.label(what, 16, Look.MUTED)
-	l.size_flags_vertical = Control.SIZE_SHRINK_END
-	row.add_child(l)
+	row.add_theme_constant_override("separation", 3)
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.tooltip_text = numbers_text(hp, damage, offsets)
+	var sign := func(part: String, large := 1.1) -> void: row.add_child(Look.picture(Dress.path(Dress.NONE, part), roundf(letters * large)))
+	var gap := func(wide: float) -> void:
+		var c := Control.new()
+		c.custom_minimum_size.x = wide
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(c)
+	row.add_child(Look.label(hp, letters, Look.GOOD.lightened(0.2), title))
+	sign.call("hp")
+	if title:  # there is a stroke in the HP already
+		gap.call(8.0)
+	else:
+		row.add_child(Look.label("/", letters, Look.MUTED))
+	row.add_child(Look.label(str(maxi(0, damage)), letters, Look.BAD.lightened(0.2), title))
+	sign.call("damage")
+	gap.call(8.0)
+	var size_of := GameData.size_name(offsets)
+	if size_of == "":  # a flock, so many squares in any shape
+		row.add_child(Look.label(str(offsets.size()), letters, Look.IVORY, title))
+	sign.call(size_of if size_of != "" else "1x1", 1.2 if title else 1.4)
 	return row
+
+## The same in words.
+static func numbers_text(hp: String, damage: int, offsets: Array) -> String:
+	return "%s HP, %s, fills %s." % [hp, "%d damage" % damage if damage >= 0 else "cannot attack", "%d square%s" % [offsets.size(), "" if offsets.size() == 1 else "s"]]
 
 ## A picture in the ring of its faction.
 static func portrait(art: String, of: String, wide: float) -> Control:
@@ -248,21 +262,20 @@ static func key(map: Dictionary, moves := false, of_enemy := false) -> Control:
 		flow.add_child(pair)
 	return flow
 
-## The medals of a type, and its name to the right of them.
-func _type(types: Array, wide: float, letters: int) -> Control:
+## The medal of a class, and to the right of it what kind of hero it is.
+func _type(role: String, types: Array, wide: float, letters: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.tooltip_text = HeroType.texts(types)
-	for t in types:
-		row.add_child(Look.picture(HeroType.art(t), wide))
+	row.add_child(Look.picture(HeroType.art(role), wide))
 	var l := Look.label(HeroType.names(types), letters, Look.IVORY)
 	l.add_theme_font_override("font", load("res://scr/ui/fonts/AlegreyaSans-Bold.ttf"))
 	row.add_child(l)
 	return row
 
-## One line for every hero a rite can make of it: how it looks, what kind of hero it is, the
-## class that is on the card, and its numbers.
+## One line for every hero a rite can make of it: how it looks, what kind of hero it is, and
+## its numbers.
 func _heroes() -> Control:
 	var all := VBoxContainer.new()
 	all.add_theme_constant_override("separation", 3)
@@ -270,7 +283,7 @@ func _heroes() -> Control:
 		var frame := PanelContainer.new()
 		frame.add_theme_stylebox_override("panel", Look.box(Color(1, 1, 1, 0.045), Color.TRANSPARENT, 0, 6, 3))
 		frame.mouse_filter = Control.MOUSE_FILTER_PASS
-		frame.tooltip_text = "%s. %s" % [h.name, HeroType.texts(h.types)]
+		frame.tooltip_text = "%s, a %s. %s\n%s" % [h.name, h.role, HeroType.texts(h.types), numbers_text(str(h.hp), h.damage, h.offsets)]
 		all.add_child(frame)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
@@ -283,25 +296,15 @@ func _heroes() -> Control:
 		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(col)
-		var top := HBoxContainer.new()
-		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(top)
-		var type := _type(h.types, 30, 18)
+		var type := _type(h.role, h.types, 30, 18)
 		type.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		type.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		top.add_child(type)
-		top.add_child(Look.label(h.role, 16, Dress.accent(_skin)))
+		col.add_child(type)
 		if h.gift != "":  # a King stays as weak as he is
 			col.add_child(Look.paragraph(h.gift, 16, Color("dcd6c8")))
 			continue
-		var numbers := HBoxContainer.new()
-		numbers.add_theme_constant_override("separation", 12)
+		var numbers := _numbers(str(h.hp), h.damage, h.offsets, 19)
 		numbers.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(numbers)
-		numbers.add_child(Look.label("%d HP" % h.hp, 16, Look.GOOD.lightened(0.2)))
-		if h.damage >= 0:
-			numbers.add_child(Look.label("%d damage" % h.damage, 16, Look.BAD.lightened(0.2)))
-		numbers.add_child(Look.label("fills " + (h.size if h.size != "" else "1 square"), 16, Look.MUTED))
 	return all
 
 # --- For the tests -------------------------------------------------------

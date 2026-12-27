@@ -398,9 +398,9 @@ func test_the_panel_says_how_big_a_piece_is() -> void:
 	w.click_cell(sq("d4"))
 	eq(w.ui.panel.data.size, "4 squares", "a rook hero")
 	w.click_cell(sq("g4"))
-	yes("Fighter\n4 HP\n2 damage\nfills 2 squares" in w.ui.unit_text(), "what a knight will need: " + w.ui.unit_text())
+	eq(w.ui.panel.data.heroes.map(func(h): return GameData.size_name(h.offsets)), ["1x2", "1x2", "1x2", "1x2"], "what a knight will need")
 	w.click_cell(sq("a2"))
-	no("squares" in w.ui.unit_text(), "nothing to say about a bishop: " + w.ui.unit_text())
+	eq(w.ui.panel.data.size, "", "nothing to say about a bishop")
 	close(w)
 
 func test_a_rite_without_room_says_why() -> void:

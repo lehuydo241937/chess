@@ -141,10 +141,12 @@ of this changes the rules.
 - **Time left**: a ray of light that leaves the sign of the current turn and thins outward. The
   moves sit on it like pieces on a skewer, and light up as far as it reaches. It gets shorter, and turns from yellow to orange at one half and to red below one tenth, which
   also ticks. It is the same for every faction; only the sign it comes from differs.
-- **Hero types**: every hero has a type with a medal, two words and a line
-  (`scripts/ui/hero_type.gd`). Its colour is the group: green helps, blue shoots, red fights at close
-  range, amber protects, violet is a building. The panel of a plain piece shows the type and the
-  numbers of the four heroes it can become. The rite cards and the compendium wear the same medals.
+- **Hero types**: a medal tells the class of a hero at a glance (green cross: support, blue
+  crosshair: range, red swords: melee, amber shield: tank), and its name what it does
+  (`scripts/ui/hero_type.gd`). The rite cards and the compendium wear the same four medals. Under
+  *Transformation* the panel of a plain piece shows the four heroes it can become, with their
+  numbers as HP / damage and size: a green heart, a red sword, and the squares it stands on (1x1,
+  1x2, 2x1 or 2x2). Pointing at a row says the same in words.
 
   | | Supporter | Archer | Fighter | Tanker |
   |---|---|---|---|---|

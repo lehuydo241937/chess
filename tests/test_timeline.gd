@@ -86,6 +86,15 @@ func test_the_points_grow_towards_the_turn() -> void:
 		x = line.place_of(i).x
 	close(w)
 
+func test_the_turn_stands_close_to_the_last_move() -> void:
+	var line := Timeline.new()
+	var gap := func(i: int) -> float: return line.place_of(i + 1).x - line.place_of(i).x - line.radius_of(i) - (line.radius_of(i + 1) if i < 9 else Timeline.RIM)
+	for i in 9:
+		near(gap.call(i), gap.call(0), "the points have equal gaps, %d" % i)
+	near(gap.call(9), gap.call(0) * 1.5, "the last gap is one and a half of them")
+	yes(line.place_of(10).x + Timeline.RIM <= Timeline.SIZE.x, "it is all inside")
+	line.free()
+
 func test_pointing_at_a_point_names_the_move_and_shows_its_squares() -> void:
 	var w := open([IRON, DRG])
 	move(w, "b1", "c3")

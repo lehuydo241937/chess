@@ -152,7 +152,7 @@ its own, so a change to them also has to go to the server (`server/README.md`).
 | Controls | `choice_bar.gd`, `switch.gd`, `stop_line.gd`, `key_guide.gd` |
 | Cards | `card_view.gd`, `hand_view.gd`, `deck_pile.gd`, `deck_view.gd` |
 | Around the board | `side_plate.gd`, `mana_rim.gd`, `standing_view.gd`, `timeline.gd`, `overlay.gd` (life bars, numbers), `hint_bar.gd`, `coach.gd` (first hints), `title_card.gd` |
-| Pieces | `piece_panel.gd`, `area_map.gd`, `hero_type.gd` (type of every hero: name, medal, line) |
+| Pieces | `piece_panel.gd`, `area_map.gd`, `hero_type.gd` (type of every hero: name, line, medal of its class) |
 | Windows | `help_panel.gd`, `compendium.gd` with `model_stage.gd`, `glossary.gd`, `settings_panel.gd`, `unlock_view.gd` |
 
 ## Where pictures, models and sounds come from
@@ -165,7 +165,7 @@ The sounds of a match are played on recordings of real instruments, `tools/audio
 | `tools/blender/build.py` and the script of a faction | `scr/model/**/<name>.glb` with `_albedo`, `_normal`, `_orm` | `view/models.gd` |
 | `tools/portraits.gd` | portraits of units and lands in `scr/ui/portraits/` | `ui/look.gd` |
 | `tools/blender/portraits.py` | pictures of the other cards in `scr/ui/cards/` | `ui/card_view.gd` |
-| `tools/blender/interface.py` | frames, card backs, mana in `scr/ui/skin/`, type medals in `scr/ui/skin/type/` | `ui/dress.gd`, `ui/hero_type.gd` |
+| `tools/blender/interface.py` | frames, card backs, mana in `scr/ui/skin/`, the four class medals in `scr/ui/skin/type/` | `ui/dress.gd`, `ui/hero_type.gd` |
 | `tools/cover/` | `art/`, and from there by `into_game.py` `scr/ui/cover/` and `scr/ui/decks/` | `ui/cover.gd`, `ui/look.gd` |
 | `tools/audio/actions.py` | what pieces do, `scr/audio/action/<who>_<what><number>.wav`, and `skill_<ability>.wav` | `sound.gd` |
 | `tools/audio/match.py` | everything else in a match (cards, shields, turns, transformations, the end), into `scr/audio/action/` too | `sound.gd`, `view/entrance.gd` |

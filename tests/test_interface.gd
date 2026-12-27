@@ -66,7 +66,14 @@ func test_a_plain_piece_shows_which_heroes_it_can_become() -> void:
 
 # --- What kind of hero it is ---------------------------------------------
 
-func test_every_hero_has_a_type_with_a_name_and_a_picture() -> void:
+func test_there_are_four_medals_one_for_each_class() -> void:
+	var medals := GameData.ROLES.map(func(role): return HeroType.art(role))
+	eq(medals.map(func(m): return m.get_file().get_basename()), ["support", "range", "melee", "tank"], "what they mean")
+	for m in medals:
+		yes(ResourceLoader.exists(m), m)
+	eq(Array(DirAccess.get_files_at("res://scr/ui/skin/type")).filter(func(f): return f.ends_with(".png")).size(), 4, "and no others")
+
+func test_every_hero_has_a_type_with_a_name() -> void:
 	var seen := {}
 	for f in GameData.FACTIONS:
 		for base in GameData.rite_cost:
@@ -76,12 +83,11 @@ func test_every_hero_has_a_type_with_a_name_and_a_picture() -> void:
 				for t in types:
 					seen[t] = true
 					yes(HeroType.TYPES[t].name != "" and HeroType.TYPES[t].text != "", t)
-					yes(ResourceLoader.exists(HeroType.art(t)), "a picture of " + t)
 	eq(seen.size(), HeroType.TYPES.size(), "every type is used")
 	var names := HeroType.TYPES.values().map(func(t): return t.name)
 	eq(names.filter(func(n): return names.count(n) > 1), [], "no name twice")
 
-func test_the_type_says_how_a_hero_fights() -> void:
+func test_the_class_says_how_a_hero_fights() -> void:
 	var s := duel()
 	var u := s.king_of(0)
 	for f in GameData.FACTIONS:
@@ -92,11 +98,10 @@ func test_the_type_says_how_a_hero_fights() -> void:
 				u.faction = f
 				u.form = "hero"
 				u.role = role
-				var kind: String = HeroType.TYPES[HeroType.of(f, base, role)[0]].group
-				var what := "%s %s %s is a %s" % [f, base, role, kind]
-				eq(kind == "tower", MoveFunctions.is_rooted(u), what)
-				eq(kind == "shooter", MoveFunctions.is_ranged(u), what)
-				eq(kind == "melee", role == "Fighter", what)
+				var type: String = HeroType.of(f, base, role)[0]
+				var what := "%s %s %s is a %s" % [f, base, role, type]
+				eq(type in ["tower", "wall"], MoveFunctions.is_rooted(u), what)
+				eq(role == "Archer", MoveFunctions.is_ranged(u), what)
 
 func test_a_plain_piece_shows_the_types_it_can_become() -> void:
 	var s := duel()
@@ -133,6 +138,49 @@ func test_the_numbers_of_a_hero_to_be_are_true() -> void:
 				var now := Dossier.of(s, u, 0)
 				eq([told.hp, told.damage, told.size, told.types], [now.max_hp, now.damage, now.size, now.types], "%s %s %s" % [f, base, GameData.ROLES[i]])
 
+func pictures(p: Control) -> Array:
+	return p.find_children("*", "TextureRect", true, false).map(func(t): return t.texture.resource_path.get_file().get_basename())
+
+func test_the_heroes_a_piece_can_become_are_told_in_signs() -> void:
+	var p := PiecePanel.new()
+	tree().root.add_child(p)
+	var s := duel()
+	p.show_piece(Dossier.of(s, s.add_piece(0, "Rook", sq("d4")), 0), IRON, 0, true, "")
+	yes("Transformation" in p.text(), "the heading")
+	for word in GameData.ROLES + ["Hero rite", "HP", "damage", "square"]:
+		no(word in p.text(), "no word for it: " + word)
+	yes("Rail-gunner\n4\n/\n1" in p.text(), "HP / damage: " + p.text())
+	eq(pictures(p).filter(func(n): return n in ["hp", "damage", "1x1", "1x2", "2x1", "2x2"]), ["hp", "damage", "1x1", "hp", "damage", "1x2", "hp", "damage", "1x2", "hp", "damage", "2x2", "hp", "damage", "2x2"], "signs of the Rook and his four heroes")
+	eq(pictures(p).filter(func(n): return n in ["support", "range", "melee", "tank"]), ["support", "range", "melee", "tank"], "medals")
+	p.show_piece(Dossier.of(s, s.add_hero(0, "Rook", "Tanker", sq("g4")), 0), IRON, 0, true, "")
+	eq(pictures(p).filter(func(n): return n in ["hp", "damage", "tank", "2x2"]), ["tank", "hp", "damage", "2x2"], "a hero has the same signs")
+	p.free()
+
+func test_whoever_cannot_attack_does_no_damage() -> void:
+	var p := PiecePanel.new()
+	tree().root.add_child(p)
+	var s := duel(ELD)
+	p.show_piece(Dossier.of(s, s.add_piece(0, "Pawn", sq("d4")), 0), ELD, 0, true, "")
+	yes("Spawning tower\n3\n/\n0" in p.text(), p.text())
+	p.free()
+
+func test_every_size_has_a_sign() -> void:
+	eq([[[0, 0]], [[0, 0], [0, 1]], [[0, 0], [0, -1]], [[0, 0], [1, 0]], [[0, 0], [1, 0], [0, -1], [1, -1]]].map(func(o): return GameData.size_name(o.map(func(c): return Vector2i(c[0], c[1])))),
+		["1x1", "1x2", "1x2", "2x1", "2x2"], "squares wide x squares deep")
+	eq(GameData.size_name([Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1)]), "", "a crooked flock has none")
+	for f in GameData.FACTIONS:
+		for base in GameData.rite_cost:
+			for role in GameData.ROLES:
+				yes(ResourceLoader.exists(Dress.path(Dress.NONE, GameData.size_name(GameData.shape(f, base, role, 0)))), "%s %s %s" % [f, base, role])
+	var p := PiecePanel.new()
+	tree().root.add_child(p)
+	var s := duel(ELD)
+	var u := helling(s, 0, sq("d4"))
+	u.offsets = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1)]
+	p.show_piece(Dossier.of(s, u, 0), ELD, 0, true, "")
+	yes("\n3\n" in p.text() and "1x1" in pictures(p), "it says 3 squares: " + p.text())
+	p.free()
+
 func test_the_medal_stands_left_of_the_name_of_the_type() -> void:
 	var p := PiecePanel.new()
 	p.theme = Dress.theme(IRON)
@@ -142,7 +190,7 @@ func test_the_medal_stands_left_of_the_name_of_the_type() -> void:
 		p.show_piece(Dossier.of(s, u, 0), IRON, 0, true, "")
 		for i in 3:
 			await tree().process_frame
-		var medals := p.find_children("*", "TextureRect", true, false).filter(func(t): return t.texture.resource_path == HeroType.art("gunner"))
+		var medals := p.find_children("*", "TextureRect", true, false).filter(func(t): return t.texture.resource_path == HeroType.art("Archer"))
 		var words := p.find_children("*", "Label", true, false).filter(func(l): return l.text.begins_with("Rail-gunner"))
 		eq([medals.size(), words.size()], [1, 1], u.title())
 		if medals.size() == 1 and words.size() == 1:
@@ -157,7 +205,7 @@ func test_a_rite_card_wears_the_same_medal() -> void:
 		for role in GameData.ROLES:
 			var c := CardView.new("rite_" + role.to_lower(), f)
 			var seen := c.find_children("*", "TextureRect", true, false).map(func(t): return t.texture.resource_path)
-			yes(HeroType.art(HeroType.of(f, "Pawn", role)[0]) in seen, "%s %s" % [f, role])
+			yes(HeroType.art(role) in seen, "%s %s" % [f, role])
 			c.free()
 
 func test_numbers_that_are_shown_anyway_are_not_repeated() -> void:

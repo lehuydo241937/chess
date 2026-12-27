@@ -54,6 +54,13 @@ static func size_text(offsets: Array) -> String:
 static func squares_text(offsets: Array) -> String:
 	return "%d squares" % offsets.size() if offsets.size() > 1 else ""
 
+## Squares wide x squares deep, for a body that is a full rectangle of up to 2x2.
+static func size_name(offsets: Array) -> String:
+	var box := Rect2i(offsets[0], Vector2i.ONE)
+	for c: Vector2i in offsets:
+		box = box.merge(Rect2i(c, Vector2i.ONE))
+	return "%dx%d" % [box.size.x, box.size.y] if box.get_area() == offsets.size() and box.size.x < 3 and box.size.y < 3 else ""
+
 static func hero(faction: String, base: String, role: String) -> Dictionary:
 	return pieces[faction][base][role]
 

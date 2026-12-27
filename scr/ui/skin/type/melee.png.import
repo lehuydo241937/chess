@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cjf17sl80lxmn"
-path="res://.godot/imported/caster.png-34ab2bfe41d23906bde42d6553c325a8.ctex"
+uid="uid://rsh8s7b2te2c"
+path="res://.godot/imported/melee.png-c1af605b57a46baf82505f6df98a8176.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://scr/ui/skin/type/caster.png"
-dest_files=["res://.godot/imported/caster.png-34ab2bfe41d23906bde42d6553c325a8.ctex"]
+source_file="res://scr/ui/skin/type/melee.png"
+dest_files=["res://.godot/imported/melee.png-c1af605b57a46baf82505f6df98a8176.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

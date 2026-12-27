@@ -2,7 +2,7 @@
 ## about. The piece panel and the compendium only draw what is in here.
 ##
 ## {id, title, kind, faction, side, art, offsets, hp, max_hp, armor, shield, damage (-1: none),
-##  size ("4 squares" or ""), types: [HeroType], heroes: [{role, name, types, hp, damage, size, art, gift}],
+##  size ("4 squares" or ""), role, types: [HeroType], heroes: [{role, name, types, hp, damage, size, offsets, art, gift}],
 ##  sections: [{name, entries: [{title, text, map, color, skill}]}]}
 class_name Dossier
 extends RefCounted
@@ -42,7 +42,7 @@ static func of(s: GameState, u: UnitState, viewer: int) -> Dictionary:
 		"art": Look.unit_art(u), "offsets": u.offsets, "hp": u.hp, "max_hp": u.max_hp, "armor": u.armor, "shield": u.shield,
 		"damage": -1 if u.form == "egg" or MoveFunctions.attack_pattern(u) == "none" else s.damage_of(u),
 		"size": GameData.squares_text(u.offsets) if u.form != "helling" else "", "heroes": _heroes(s, u), "sections": [],
-		"types": HeroType.of(u.faction, u.base, u.role) if u.form == "hero" else [],
+		"role": u.role if u.form == "hero" else "", "types": HeroType.of(u.faction, u.base, u.role) if u.form == "hero" else [],
 	}
 	if u.form == "megamech":  # its HP are those of its parts
 		out.hp = u.parts.reduce(func(sum, p): return sum + p.hp, 0)
@@ -77,10 +77,11 @@ static func _heroes(s: GameState, u: UnitState) -> Array:
 			var h := u.copy()
 			h.form = "hero"
 			h.role = role
+			var body: Array = GameData.shape(u.faction, u.base, role, u.side)
 			out.append({
 				"role": role, "name": h.config().name, "types": HeroType.of(u.faction, u.base, role), "art": Look.unit_art(h),
 				"hp": s.max_hp_of(h), "damage": -1 if MoveFunctions.attack_pattern(h) == "none" else s.damage_of(h),
-				"size": GameData.squares_text(GameData.shape(u.faction, u.base, role, u.side)), "gift": GIFT[role] if u.base == "King" else "",
+				"size": GameData.squares_text(body), "offsets": body, "gift": GIFT[role] if u.base == "King" else "",
 			})
 	return out
 

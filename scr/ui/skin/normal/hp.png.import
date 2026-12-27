@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ua5mppxavqgw"
-path="res://.godot/imported/rocket.png-c664eba8b0ebe2aadccda23dd3118b42.ctex"
+uid="uid://c1ixpfr8phsef"
+path="res://.godot/imported/hp.png-5a61aaab271c0d8a1c3317e56dea6de1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://scr/ui/skin/type/rocket.png"
-dest_files=["res://.godot/imported/rocket.png-c664eba8b0ebe2aadccda23dd3118b42.ctex"]
+source_file="res://scr/ui/skin/normal/hp.png"
+dest_files=["res://.godot/imported/hp.png-5a61aaab271c0d8a1c3317e56dea6de1.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

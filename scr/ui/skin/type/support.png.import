@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4dskx3x55opk"
-path="res://.godot/imported/healer.png-d45edfd3c2df66584187d43b4bbc2ba8.ctex"
+uid="uid://bswgw70fsfwc4"
+path="res://.godot/imported/support.png-388c3320403a7bd72a45a85501f015fc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://scr/ui/skin/type/healer.png"
-dest_files=["res://.godot/imported/healer.png-d45edfd3c2df66584187d43b4bbc2ba8.ctex"]
+source_file="res://scr/ui/skin/type/support.png"
+dest_files=["res://.godot/imported/support.png-388c3320403a7bd72a45a85501f015fc.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

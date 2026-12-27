@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clmcjq0vcgr2r"
-path="res://.godot/imported/spawner.png-feab592870864d231decba7ac7963393.ctex"
+uid="uid://bmqaqgrf1dpxj"
+path="res://.godot/imported/damage.png-cee9c8dfe018bcbe6f3ffad4ac8ff863.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://scr/ui/skin/type/spawner.png"
-dest_files=["res://.godot/imported/spawner.png-feab592870864d231decba7ac7963393.ctex"]
+source_file="res://scr/ui/skin/normal/damage.png"
+dest_files=["res://.godot/imported/damage.png-cee9c8dfe018bcbe6f3ffad4ac8ff863.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
