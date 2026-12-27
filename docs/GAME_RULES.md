@@ -254,22 +254,22 @@ Capture the enemy King. **[mine]** Turn 150 is a draw.
 
 ## Balance of the decks
 **[mine]** The deck lists are tuned so that all eight decks win equally often when two computer
-players of level Normal play them. Measured on 2026-12-27, after the fixes of
-`docs/TEST_PLAN_SKILLS.md`, with 16800 matches (a draw is half a win, chance moves a deck by up to
+players of level Normal play them. Measured on 2026-12-28, after the fixes of the extra moves
+(Haste and the stims), with 16800 matches (a draw is half a win, chance moves a deck by up to
 1.5 points):
 
 | Deck | Easy | Normal |
 |---|---|---|
-| Technology Advancing | 54.6 % | 51.0 % |
-| Stim Mania | 49.3 % | 49.8 % |
-| Helling Spawner | 56.3 % | 48.7 % |
-| The Virus | 55.2 % | 49.9 % |
-| Wings and Claws | 47.0 % | 51.0 % |
-| The Eye and the Dragon Fist | 48.7 % | 48.4 % |
-| MegaMech Assembly | 48.3 % | 51.5 % |
-| Scrap Evolution | 40.6 % | 49.8 % |
+| Technology Advancing | 54.6 % | 50.9 % |
+| Stim Mania | 49.3 % | 50.0 % |
+| Helling Spawner | 56.3 % | 49.4 % |
+| The Virus | 55.2 % | 49.8 % |
+| Wings and Claws | 47.0 % | 50.8 % |
+| The Eye and the Dragon Fist | 48.7 % | 48.2 % |
+| MegaMech Assembly | 48.3 % | 50.1 % |
+| Scrap Evolution | 40.6 % | 50.7 % |
 
-Easy was measured with 5600 matches (up to 2.6 points). Hard has not been measured since Stim Pack,
+Easy was measured before these fixes, with 5600 matches (up to 2.6 points). Hard has not been measured since Stim Pack,
 Wyrmfire and Infest changed; before that it was between 46 and 54 %. Single pairings still favor
-one side: The Virus wins 71 % against The Eye and 36 % against Scrap Evolution.
+one side: The Virus wins 68 % against The Eye and 35 % against Scrap Evolution.
 Measure again with `tools/sim/balance.py` after a change to cards, abilities or heroes.
