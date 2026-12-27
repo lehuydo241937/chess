@@ -19,9 +19,12 @@ const DRAW_TURN := 150
 const RESPAWN_TURNS := 2
 const LAND_WAKES_EVERY := 2  ## turns: when Eldritch land infects and spawns
 const FLOCK_LIMIT := 6
+const SHIELD_LIMIT := 4
 const PART_HP := 3
 const TIER_AT := [3, 7, 12]
 const BACK_RANK := ["Rook", "Knight", "Bishop", "Queen", "King", "Bishop", "Knight", "Rook"]
+## Traps that make an attack do nothing.
+const STOPS := ["counter_sigil", "emp"]
 ## Which MegaMech square holds which part.
 const PART_ORDER := ["Tanker", "Fighter", "Archer", "Supporter"]
 
@@ -128,6 +131,7 @@ func clone_seen_by(side: int, salt: int) -> GameState:
 		u.slots = u.slots.filter(func(c): return GameData.cards[c].type != "Trap")
 		if not u.parts.is_empty():
 			u.parts = u.parts.map(func(p): return {"role": p.role, "hp": p.hp, "max": p.max, "trap": ""})
+		u.stowed = u.stowed.filter(func(c): return GameData.cards[c].type != "Trap")
 	var foe := s.players[1 - side]
 	foe.hand = []
 	foe.deck = []
@@ -366,6 +370,29 @@ func king_threatened(side: int) -> bool:
 			return true
 	return false
 
+## Does a hero near the King hold a Royal Switch for him?
+func _switch_near(k: UnitState) -> UnitState:
+	if k.base == "King" and k.offsets.size() == 1:
+		for h in near(k, k.side, 2):
+			if "royal_switch" in h.slots and h.offsets.size() == 1 and h.base != "King":
+				return h
+	return null
+
+## Tries every order of attacks on the King of `side`. Only needed if he may change places on the
+## way, because other enemies reach him there.
+func _can_fall(side: int) -> bool:
+	for u in units.values():
+		if u.side == side or not can_act(u):
+			continue
+		for c in MoveFunctions.options(self, u).attacks:
+			if not MoveFunctions.victims(self, u, c).any(func(t): return t.base == "King"):
+				continue
+			var t := clone_light()
+			t.apply({"t": "move", "id": u.id, "to": c})
+			if t.winner == 1 - side or (t.winner == -1 and t.players[t.turn].ap > 0 and t._can_fall(side)):
+				return true
+	return false
+
 ## The enemies whose attacks could kill the King of `side` in one turn, or none if his shield,
 ## scales, parts, guards and traps are enough. Abilities are not counted.
 ## `attacks` is how many of them they make.
@@ -374,14 +401,22 @@ func king_danger(side: int, attacks := AP_PER_TURN) -> Array:
 	if k == null:
 		return []
 	var foes: Array = units.values().filter(func(u): return u.side != side and threatens_king(u))
+	if not foes.is_empty() and _switch_near(k) != null:
+		var t := clone()
+		t.turn = 1 - side
+		t.players[t.turn].ap = attacks
+		for u in t.units.values():
+			if u.side == t.turn:
+				u.acted = false
+				u.extra = 0
+				u.charge_used = false
+		return foes if t._can_fall(side) else []
 	var blows: Array = foes.map(func(u): return damage_of(u))
 	blows.sort()
 	blows.reverse()
 	# They have three attacks. The weakest are spent on whatever stops an attack.
 	var stopped: int = near(k, side, 1).filter(func(g): return g.form == "hero" and g.role == "Tanker" and g.guard_ready and g.stunned == 0).size()
-	stopped += k.slots.filter(func(c): return c in ["counter_sigil", "emp"]).size() + k.parts.filter(func(p): return p.trap in ["counter_sigil", "emp"]).size()
-	if k.is_bare_king() and k.offsets.size() == 1:
-		stopped += near(k, side, 2).filter(func(h): return "royal_switch" in h.slots and h.offsets.size() == 1).size()
+	stopped += k.slots.filter(func(c): return c in STOPS).size() + k.parts.filter(func(p): return p.trap in STOPS).size()
 	blows = blows.slice(0, maxi(0, mini(attacks, blows.size()) - stopped))
 	var shield := k.shield
 	var armor := k.armor
@@ -470,7 +505,7 @@ func _move(id: int, to: Vector2i) -> bool:
 		return false
 	var o := MoveFunctions.options(self, u)
 	if to in o.moves:
-		if _shares_units and u.base != "King":
+		if _shares_units and u.base != "King" and not (u.base == "Pawn" and u.form == "hero"):  # these may move others as well
 			u = u.copy()
 			units[id] = u
 		else:
@@ -518,13 +553,15 @@ func _walk(u: UnitState, to: Vector2i) -> void:
 		en_passant[Vector2i(from.x, (from.y + to.y) / 2)] = u.id
 	step_to(u, to)
 
-## Moves a unit, tells the view and applies what is on the square.
-func step_to(u: UnitState, to: Vector2i, how := "move") -> void:
+## Moves a unit, tells the view and applies what is on the square. An enemy that is pushed or
+## pulled there gets nothing from it: `forced`.
+func step_to(u: UnitState, to: Vector2i, how := "move", forced := false) -> void:
 	var from := u.pos
 	place(u, to)
 	u.has_moved = true
 	ev({"e": how, "id": u.id, "from": from, "to": to})
-	_arrive(u)
+	if not forced:
+		_arrive(u)
 
 func place(u: UnitState, to: Vector2i) -> void:
 	_clear_cells(u)
@@ -543,6 +580,8 @@ func _arrive(u: UnitState) -> void:
 		_collect_scrap(u)
 	if u.base == "Pawn" and u.form != "thrall" and u.pos.y == (7 if u.side == 0 else 0):
 		u.base = "Queen"
+		if u.form == "hero":
+			grow(u, GameData.shape(u.faction, u.base, u.role, u.side))
 		refresh_hp(u)
 		ev({"e": "promote", "id": u.id})
 
@@ -583,53 +622,68 @@ func take_scrap(c: Vector2i) -> int:
 
 # --- Combat --------------------------------------------------------------
 
+## What came of one blow.
+enum {SURVIVED, KILLED, GUARD_KILLED, STOPPED}
+
 func _attack(u: UnitState, to: Vector2i) -> void:
 	var ranged := MoveFunctions.is_ranged(u)
 	var victims := MoveFunctions.victims(self, u, to)
+	if victims.size() > 1:  # whoever stops the attack stops it for all of them
+		var first := victims.filter(func(t): return _next_trap(t) in STOPS)
+		victims = first + victims.filter(func(t): return not t in first)
 	var damage := damage_of(u)
+	var way := to - u.pos  # a flock that loses members on the way has its anchor elsewhere
+	var body := u.offsets.size()
 	u.next_bonus = 0
 	u.has_moved = true
 	ev({"e": "attack", "id": u.id, "to": to, "ranged": ranged, "targets": victims.map(func(t): return t.id)})
 	var side := u.side
-	var killed := false
+	var struck: Array = []
+	var results: Array = []
 	for t in victims:
 		var cell: Vector2i = t.pos
 		for c in cells_of(t):
-			if c == to or (MoveFunctions.strikes_with_body(u) and c - to in u.offsets):
+			if c == to or (MoveFunctions.strikes_with_body(u) and c - u.pos - way in u.offsets):
 				cell = c
 				break
-		if _strike(u, t, damage, cell):
-			killed = true
-		if winner != -1:
+		results.append(_strike(u, t, damage - _flock_loss(u, body), cell, struck))
+		if winner != -1 or results[-1] == STOPPED:
 			break
 		if not units.has(u.id) or u.side != side:
 			return
-	if "vampire_fang" in u.items:
+	if "vampire_fang" in u.items and not STOPPED in results:
 		mend(u, 1)
-	if not killed:
+	if not KILLED in results and not GUARD_KILLED in results:
 		return
 	if u.base == "Knight" and u.form == "hero" and not u.charge_used:
 		u.charge_used = true
 		players[side].ap += 1
-	if ranged or MoveFunctions.is_rooted(u):
+	if ranged or MoveFunctions.is_rooted(u) or not KILLED in results:
 		return
+	to = u.pos + way
 	for o in u.offsets:
 		var id: int = grid.get(to + o, 0)
 		if id != 0 and id != u.id:
 			return
 	step_to(u, to)
 
-## One attack against one target, with everything that can interfere.
-## Returns true if whoever ended up as the target died.
-func _strike(u: UnitState, t: UnitState, damage: int, cell: Vector2i) -> bool:
-	if t.is_bare_king() and t.offsets.size() == 1:
-		for h in near(t, t.side, 2):
-			if "royal_switch" in h.slots and h.offsets.size() == 1 and h.base != "King":
-				h.slots = _without(h.slots, "royal_switch")
-				_swap(h, t)
-				ev({"e": "trap", "id": h.id, "card": "royal_switch"})
-				t = h
-				break
+## The damage a flock no longer does because it had `body` members when the attack began.
+static func _flock_loss(u: UnitState, body: int) -> int:
+	return body / 2 - u.offsets.size() / 2 if u.form == "helling" else 0
+
+## One attack against one target, with everything that can interfere. `struck`: who has been hit
+## by this attack already; nobody is hit twice.
+func _strike(u: UnitState, t: UnitState, damage: int, cell: Vector2i, struck: Array) -> int:
+	var h := _switch_near(t)
+	if h != null:
+		h.slots = _without(h.slots, "royal_switch")
+		_swap(h, t)
+		ev({"e": "trap", "id": h.id, "card": "royal_switch"})
+		t = h
+	if t.id in struck:
+		return SURVIVED
+	struck.append(t.id)
+	var body := u.offsets.size()
 	var trap := _take_trap(t)
 	if trap != "":
 		ev({"e": "trap", "id": t.id, "card": trap})
@@ -648,27 +702,30 @@ func _strike(u: UnitState, t: UnitState, damage: int, cell: Vector2i) -> bool:
 			"spore_sac":
 				infect(u, 2, t.side)
 			"counter_sigil":
-				return false
+				return STOPPED
 			"emp":
 				u.stunned = 2
 				ev({"e": "stun", "id": u.id})
-				return false
+				return STOPPED
 		if not units.has(u.id) or u.side != side:
-			return false
+			return SURVIVED
+		damage -= _flock_loss(u, body)
 	var guard := guard_of(t)
 	if guard != null:
 		guard.guard_ready = false
 		ev({"e": "guard", "id": guard.id, "for": t.id})
-		if not hit(guard, damage, "attack", u, guard.pos) and "parasite_crown" in u.items:
+		if hit(guard, damage, "attack", u, guard.pos):
+			return GUARD_KILLED
+		if "parasite_crown" in u.items:
 			infect(guard, 1, u.side)
-		return false
+		return SURVIVED
 	var thorns: bool = "thorn_mail" in t.items
 	var dead := hit(t, damage, "attack", u, cell)
 	if not dead and "parasite_crown" in u.items:
 		infect(t, 1, u.side)
 	if thorns:
 		hit(u, 1, "thorn", t, u.pos)
-	return dead
+	return KILLED if dead else SURVIVED
 
 func _swap(a: UnitState, b: UnitState) -> void:
 	var pa := a.pos
@@ -677,6 +734,16 @@ func _swap(a: UnitState, b: UnitState) -> void:
 	grid[a.pos] = a.id
 	grid[b.pos] = b.id
 	ev({"e": "swap", "id": a.id, "with": b.id})
+
+## The trap that the next attack on it sets off.
+func _next_trap(t: UnitState) -> String:
+	for part in t.parts:
+		if part.trap != "":
+			return part.trap
+	for c in t.slots:
+		if c != "royal_switch" and GameData.cards[c].type == "Trap":
+			return c
+	return ""
 
 func _take_trap(t: UnitState) -> String:
 	for i in t.parts.size():
@@ -777,6 +844,7 @@ func _hit_part(t: UnitState, amount: int, cell: Vector2i) -> void:
 	if part.hp > 0:
 		return
 	t.parts.remove_at(index)
+	t.lost = t.lost + [part.role]
 	ev({"e": "part_lost", "id": t.id, "role": part.role})
 	if t.parts.is_empty():
 		for o in t.offsets:
@@ -785,6 +853,10 @@ func _hit_part(t: UnitState, amount: int, cell: Vector2i) -> void:
 		t.offsets = [Vector2i.ZERO]
 		grid[t.pos] = t.id
 		t.form = "hero" if t.role != "" else "normal"
+		t.lost = []
+		t.items = t.stowed.filter(func(c): return GameData.cards[c].type == "Item")
+		t.slots = t.stowed.filter(func(c): return GameData.cards[c].type != "Item")
+		t.stowed = []
 		ev({"e": "disassemble", "id": t.id})
 
 func remove(u: UnitState) -> void:
@@ -902,7 +974,7 @@ func mend(u: UnitState, n: int) -> void:
 func add_shield(u: UnitState, n: int) -> void:
 	if u.is_bare_king():
 		return
-	u.shield = mini(4, u.shield + n)
+	u.shield = mini(SHIELD_LIMIT, u.shield + n)
 	ev({"e": "shield", "id": u.id, "n": u.shield})
 
 func add_research(side: int, n: int) -> void:

@@ -17,6 +17,40 @@ static func ap_cost(card: String, target: UnitState = null) -> int:
 static func _act(card: String, to := Vector2i.ZERO, section := "") -> Dictionary:
 	return {"t": "card", "card": card, "to": to, "section": section}
 
+## Why the card would do nothing for this piece, or nothing it is meant for; empty if it helps.
+static func useless(u: UnitState, card: String) -> String:
+	match card:
+		"haste":
+			if u.stunned > 0:
+				return "It is stunned"
+			if u.fresh:
+				return "It can act from the next turn on"
+			if MoveFunctions.is_rooted(u) and MoveFunctions.attack_pattern(u) == "none":
+				return "It can neither move nor attack"
+		"overdrive":
+			if u.stunned > 0:
+				return "It is stunned"
+		"aegis":
+			if u.shield >= GameState.SHIELD_LIMIT:
+				return "It has %d shield already" % GameState.SHIELD_LIMIT
+		"rune_ward":
+			if u.is_bare_king():
+				return "A King without scales gets no shield"
+		"recall", "royal_switch", "winged_boots":
+			if MoveFunctions.is_rooted(u):
+				return "A building never moves"
+			if card == "winged_boots" and MoveFunctions.reaches(u):
+				return "It can go there already"
+		"jump_jets":
+			if MoveFunctions.reaches(u, true):
+				return "It jumps like this already"
+		"iron_sword", "rune_might", "parasite_crown", "vampire_fang":
+			if MoveFunctions.attack_pattern(u) == "none":
+				return "It cannot attack"
+			if card == "vampire_fang" and u.max_hp < 2:
+				return "It has only 1 HP"
+	return ""
+
 ## Why the card cannot be played at all right now; empty if it can.
 static func why_not(s: GameState, card: String) -> String:
 	if not options(s, card).is_empty():
@@ -28,6 +62,8 @@ static func why_not(s: GameState, card: String) -> String:
 		return "Needs %d mana, you have %d" % [cost(card), p.mana]
 	if GameData.cards[card].has("reach"):
 		return "No enemy " + _reach_text(card)
+	if s.units.values().any(func(u): return u.side == s.turn and useless(u, card) != "" and _may(s, u, GameData.cards[card].target, card, s.turn)):
+		return "It would not help any of your pieces"
 	return {"ally_hurt": "No piece is hurt", "ally_acted": "No piece has moved yet", "ally_trap": "Traps go on heroes with a free place",
 		"ally_item_hero": "Only for a hero with a free place", "ally_hero_body": "Needs a hero with 2 HP or more", "ally_item_slider": "Only for a Rook, Bishop or Queen",
 		"ally_rite": "No plain piece you can pay for", "king_egg": "Your King has been an egg already", "dead_host": "No Virus host is on its way back",
@@ -51,6 +87,8 @@ static func why_not_on(s: GameState, card: String, u: UnitState) -> String:
 		return "Too far: only " + _reach_text(card) if _can_suffer(u, card) and not _in_reach(s, u, card, side) else "Not on this piece"
 	if u.side != side:
 		return "Only for your own pieces"
+	if useless(u, card) != "" and _may(s, u, target, card, side):
+		return useless(u, card)
 	if target == "ally_rite":
 		if u.form == "hero":
 			return "This piece is a hero already"
@@ -127,11 +165,13 @@ static func sections(s: GameState, side: int) -> Array:
 
 ## Does a harmful card do anything to this piece?
 static func _can_suffer(u: UnitState, card: String) -> bool:
-	if card == "infest" and u.armor > 0:
-		return true
-	return u.base != "King" and (card != "infest" or not (u.is_token() or u.form == "thrall"))
+	return u.can_be_infected() if card == "infest" else u.base != "King"
 
 static func _fits(s: GameState, u: UnitState, target: String, card: String, side: int) -> bool:
+	return _may(s, u, target, card, side) and (target == "enemy_body" or useless(u, card) == "")
+
+## Whether the piece is one of those the card is for.
+static func _may(s: GameState, u: UnitState, target: String, card: String, side: int) -> bool:
 	if target == "enemy_body":
 		return u.side != side and _can_suffer(u, card) and _in_reach(s, u, card, side)
 	if u.side != side:
@@ -141,7 +181,7 @@ static func _fits(s: GameState, u: UnitState, target: String, card: String, side
 		"ally_hurt":
 			return u.hp < u.max_hp or u.parts.any(func(part): return part.hp < part.max)
 		"ally_acted":
-			return u.acted and u.form != "egg" and u.stunned == 0
+			return u.acted and u.form != "egg"
 		"ally_body":
 			return not king
 		"ally_hero_body":
@@ -169,7 +209,7 @@ static func _fits(s: GameState, u: UnitState, target: String, card: String, side
 		"ally_scrap":
 			return not s.free_cells_around(u).is_empty()
 		"rebuild":
-			return (u.form == "megamech" and u.parts.size() < 4) or (u.form == "hero" and not king and not u.evolved)
+			return (u.form == "megamech" and not u.lost.is_empty()) or (u.form == "hero" and not king and not u.evolved)
 		"ally_cooling":
 			return not u.cooldowns.is_empty()
 	return false
@@ -322,10 +362,10 @@ static func _spell(s: GameState, card: String, u: UnitState, to: Vector2i) -> vo
 			if u.form == "hero":
 				s.evolve(u)
 				return
-			var have: Array = u.parts.map(func(part): return part.role)
 			for role in GameState.PART_ORDER:
-				if not role in have:
+				if role in u.lost:
 					u.parts = u.parts + [{"role": role, "hp": GameState.PART_HP, "max": GameState.PART_HP, "trap": ""}]
+					u.lost = GameState._without(u.lost, role)
 					break
 			s.ev({"e": "assemble", "id": u.id, "absorbed": []})
 		"overclock":

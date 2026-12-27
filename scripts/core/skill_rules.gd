@@ -122,12 +122,12 @@ static func targets(s: GameState, u: UnitState, id: String) -> Array:
 			return s.free_cells_around(u)
 		"enemy":
 			for t in s.near(u, foe, reach):
-				if t.is_bare_king() or (id == "spore_burst" and (t.is_token() or t.form == "thrall" or t.base == "King")):
+				if t.is_bare_king() or (id == "spore_burst" and not t.can_be_infected()):
 					continue
 				out.append(_closest_cell(s, u, t))
 		"ally":
 			for t in s.near(u, u.side, reach):
-				if not t.is_bare_king():
+				if not t.is_bare_king() or t.form == "egg":  # an egg without a shell hatches sooner too
 					out.append(t.pos)
 		"ally_hurt":
 			for t in s.near(u, u.side, reach):
@@ -200,6 +200,13 @@ static func _in_line(s: GameState, u: UnitState, reach: int, to: Vector2i) -> Ar
 			out.append([t, c])
 	return out
 
+## Hits one after the other: [[unit, square], ...]. It stops if the one who does it changes sides.
+static func _hit_all(s: GameState, u: UnitState, hits: Array, n: int) -> void:
+	var side := u.side
+	for h in hits:
+		if u.side == side:
+			s.hit(h[0], n, "skill", u, h[1])
+
 static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 	var u: UnitState = s.units.get(unit_id)
 	if u == null or not id in ids(u) or why_not(s, u, id) != "" or not to in targets(s, u, id):
@@ -219,8 +226,7 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 		"triage":
 			s.mend(t, n)
 		"railgun":
-			for hit in _in_line(s, u, reach, to).filter(func(h): return not h[0].is_bare_king()).slice(0, 2):
-				s.hit(hit[0], n, "skill", u, hit[1])
+			_hit_all(s, u, _in_line(s, u, reach, to).filter(func(h): return not h[0].is_bare_king()).slice(0, 2), n)
 		"stim":
 			if u.base != "King":  # he has only one
 				u.hp -= 1
@@ -268,11 +274,9 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 				s.add_shield(t, 1)
 				t.next_bonus += n
 		"flame_line", "fire_breath":
-			for hit in _in_line(s, u, reach, to):
-				s.hit(hit[0], n, "skill", u, hit[1])
+			_hit_all(s, u, _in_line(s, u, reach, to), n)
 		"claw_sweep":
-			for x in s.near(u, foe, 1):
-				s.hit(x, n, "skill", u, _closest_cell(s, u, x))
+			_hit_all(s, u, s.near(u, foe, 1).map(func(x): return [x, _closest_cell(s, u, x)]), n)
 		"roar":
 			s.add_shield(u, n)
 			for x in s.near(u, foe, 1):
@@ -294,11 +298,7 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 					got += pile
 			s.gain_mana(u.side, got)
 		"missiles":
-			var left := n
-			for x in s.near(u, foe, reach):
-				if left > 0 and not x.is_bare_king():
-					left -= 1
-					s.hit(x, 1, "skill", u, _closest_cell(s, u, x))
+			_hit_all(s, u, s.near(u, foe, reach).filter(func(x): return not x.is_bare_king()).slice(0, n).map(func(x): return [x, _closest_cell(s, u, x)]), 1)
 		"rocket_dash":
 			if u.form != "megamech":
 				var line := _line_through(s, u, reach, to)
@@ -315,12 +315,13 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 		"magnet":
 			var line := _line_through(s, u, reach, to)
 			if line[0] != to:
-				s.step_to(t, line[0], "dash")
+				s.step_to(t, line[0], "dash", true)
 			s.add_shield(u, n)
 		"assemble":
 			_assemble(s, u)
 		"reconnect":
 			u.parts = u.parts + [_part_from(t)]
+			u.lost = GameState._without(u.lost, t.role)
 			s.remove(t)
 			s.ev({"e": "assemble", "id": u.id, "absorbed": [t.id]})
 	return true
@@ -335,14 +336,13 @@ static func _touches(s: GameState, u: UnitState, at: Vector2i, t: UnitState) -> 
 static func _push(s: GameState, u: UnitState, x: UnitState) -> void:
 	if x.base == "King" or x.offsets.size() > 1 or MoveFunctions.is_rooted(x):
 		return
-	var away := x.pos
-	var from := u.pos
+	var from := u.pos  # the nearest square of a large hero
 	for c in s.cells_of(u):
-		if GameState.dist(c, x.pos) == 1:
+		if (x.pos - c).length_squared() < (x.pos - from).length_squared():
 			from = c
-	away += (x.pos - from).sign()
+	var away := x.pos + (x.pos - from).sign()
 	if s.is_free(away):
-		s.step_to(x, away, "dash")
+		s.step_to(x, away, "dash", true)
 
 static func _flock_neighbours(s: GameState, u: UnitState) -> Array:
 	var body := u.offsets.size()
@@ -369,6 +369,7 @@ static func _join(s: GameState, u: UnitState) -> void:
 		s.grid[c] = u.id
 	# A flock whose members had not moved yet can still march this turn.
 	u.acted = others.any(func(t): return t.acted)
+	u.stunned = others.reduce(func(most, t): return maxi(most, t.stunned), u.stunned)
 	s.ev({"e": "join", "id": u.id, "absorbed": others.map(func(t): return t.id)})
 
 ## The cheapest hero of each role that could be mounted: every part has the same HP,
@@ -414,6 +415,8 @@ static func _assemble(s: GameState, k: UnitState) -> void:
 	k.pos = spot
 	k.offsets = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
 	k.form = "megamech"
+	k.lost = []
+	k.stowed = k.items + k.slots
 	k.items = []
 	k.slots = []
 	for c in s.cells_of(k):

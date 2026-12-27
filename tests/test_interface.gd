@@ -110,6 +110,17 @@ func test_a_plain_piece_shows_the_types_it_can_become() -> void:
 	eq([u.max_hp, s.damage_of(u)], [4, 1], "and really has")
 	eq(HeroType.names(Dossier.of(s, s.add_hero(0, "Bishop", "Archer", sq("b6")), 0).types), "Rail-gunner, Scholar", "a hero has its own")
 
+func test_a_king_shows_what_he_would_do_for_his_army() -> void:
+	var p := PiecePanel.new()
+	tree().root.add_child(p)
+	var s := duel()
+	p.show_piece(Dossier.of(s, s.king_of(0), 0), IRON, 0, true, "")
+	for role in GameData.ROLES:
+		yes(Dossier.GIFT[role] in p.text(), role)
+	p.show_piece(Dossier.of(s, s.add_piece(0, "Rook", sq("d4")), 0), IRON, 0, true, "")
+	no(Dossier.GIFT.Fighter in p.text(), "other pieces do not have it")
+	p.free()
+
 func test_the_numbers_of_a_hero_to_be_are_true() -> void:
 	for f in GameData.FACTIONS:
 		for base in GameData.rite_cost:

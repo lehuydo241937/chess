@@ -32,13 +32,27 @@ tuned without touching code.
 - **[mine]** An *attack* is a piece striking with its own move or shot. Bodyguard, traps, Charge and
   Thorn Mail only answer attacks. A trap works first; if the attacker dies or changes sides
   from it, the attack does not happen.
+- **[mine]** Counter Sigil and EMP Charge stop an attack for everybody a big attacker would hit, and it
+  hits nobody twice when a Royal Switch brings the same hero under it again.
+- **[mine]** Royal Switch works for every King on one square, with or without scales.
+- **[mine]** Charge also counts a killed Bodyguard. Thorn Mail does nothing when a Bodyguard takes the
+  hit. A stunned Tanker does not guard.
+- **[mine]** A flock that a trap has hurt strikes with the damage of what is left of it.
+- **[mine]** An enemy that is pushed or pulled gets nothing from its new square: no Scrap, no promotion.
+  A push goes straight away from the nearest square of the hero.
+- **[mine]** An ability with several targets stops when its user changes sides on the way.
 - **[mine]** Shield soaks damage first, adds up to 4 and is gone at the start of its owner's next
   turn. Damage beyond the last scale, or beyond a MegaMech part, does not reach the King.
 - **[mine]** Parasite Crown infects whoever takes the hit, also a Bodyguard.
 - **[mine]** Stim Pack costs a hero 1 HP. A King hero has only one, so he pays none.
 - **[mine]** Stim Pack and Overdrive Stim give one more move or attack this turn, no matter whether the
   piece has already used its own. Each of the two still costs 1 action. What is not used is lost at
-  the end of the turn. Haste is only for a piece that has already moved.
+  the end of the turn. Haste is only for a piece that has already moved,
+  not for one that has just arrived.
+- **[mine]** A card cannot be played on a piece it would do nothing for, and says why
+  (`CardRules.useless`): Winged Boots on whoever reaches all 8 squares anyway, Jump Jets on Knights,
+  Vampire Fang with 1 HP, damage items on whoever cannot attack, Aegis at 4 shield, Rune of Warding
+  on a King without scales, anything that moves a building.
 - **[mine]** No card harms an enemy from anywhere on the board. Wyrmfire needs one of the own heroes or
   the own King within 2 squares of the target, Infest one of the own heroes or Hellings. A big piece
   is in reach if one of its squares is. (`reach` and `from` in `data/cards.json`.)
@@ -89,6 +103,7 @@ Everyone who stands on two feet, slim towers (Bile Obelisk, Flame Pagoda, Missil
   if all of them die. Archers and structures aim at one square, measured from any of
   their own.
 - A big piece can be hit on any of its squares, but only once per attack.
+- A Pawn hero that is promoted grows to the size of a Queen hero, if there is room.
 - A big hero that becomes a Thrall shrinks to one square. A returning Virus host waits
   until its body fits at home. Royal Switch and castling need pieces of one square.
 
@@ -126,6 +141,19 @@ of this changes the rules.
 - **Time left**: a ray of light that leaves the sign of the current turn and thins outward. The
   moves sit on it like pieces on a skewer, and light up as far as it reaches. It gets shorter, and turns from yellow to orange at one half and to red below one tenth, which
   also ticks. It is the same for every faction; only the sign it comes from differs.
+- **Hero types**: every hero has a type with a medal, two words and a line
+  (`scripts/ui/hero_type.gd`). Its colour is the group: green helps, blue shoots, red fights at close
+  range, amber protects, violet is a building. The panel of a plain piece shows the type and the
+  numbers of the four heroes it can become. The rite cards and the compendium wear the same medals.
+
+  | | Supporter | Archer | Fighter | Tanker |
+  |---|---|---|---|---|
+  | Iron | Healer | Rail-gunner | Melee striker | Shield guard |
+  | Eldritch | Spawning tower (King: Helling spawner) | Spore shooter | Melee devourer | Living wall (King: Husk spawner) |
+  | Dragon | Spell caster | Fire shooter | Melee sweeper | Pushing guard |
+  | Aether | Scrap collector | Missile launcher | Melee charger | Pulling guard |
+
+  Iron Bishops are Scholars as well.
 - **Piece panel**: moves, ability, perks, gear and state of any piece. Whatever is about squares has
   a small map (`scripts/core/reach.gd` works out the squares from the same data as the rules),
   and pointing at it lights the squares up on the board.
@@ -141,7 +169,8 @@ of this changes the rules.
 - **King warning**: names the enemies whose attacks could kill the King in the next turn, and says
   "together" when one of them is not enough. It counts
   his shield, scales or parts, the Tankers that would take a hit and the own traps that stop an
-  attack (`GameState.king_danger`). Abilities cannot kill a King, so they are not in it.
+  attack (`GameState.king_danger`). With a Royal Switch near him it tries out every order of attacks,
+  because other enemies may reach him on his new square. Abilities cannot kill a King, so they are not in it.
 - **At the pointer** stands what a click there would do: the damage and what becomes of the piece, who
   takes the hit instead, what an ability or a spell does to whom, and whether the own King is in
   danger or safe afterwards. The action is tried out on a copy that only holds what the player may
@@ -162,17 +191,18 @@ of this changes the rules.
 - **Iron Sovereignty**: Scholars Research (tiers 1-3 at 3, 7 and 12 points: +1 HP,
   +1 ability power, +1 damage for every hero) or Synthesize cards.
 - **Eldritch Pact**: Supporters and Tankers become structures that spawn
-  Hellings; adjacent Hellings join into a flock that moves together. Archers
+  Hellings; adjacent Hellings join into a flock that moves together, stunned if one of them was. Archers
   and Fighters are Virus hosts: weak, they respawn at base once and infect whoever
   killed them (2) and whoever helped (1), but not by attacking. A plain piece flips at 3, a hero at 5, and
   becomes a weakened Thrall. No cure. 3x the dimension cards, which can also upgrade land.
 - **Dragon Soul**: the King becomes an egg. It hatches into a Dragon (Wings and
   Claws, 6 turns; 4 scales, damage 2) or a Dragon-Eyed human who turns every hero into a
   dragon (4 turns; 2 scales, damage 2). The numbers are **[mine]**.
-- **Aether-Mech**: a fallen piece leaves 1 Scrap and a fallen hero 2; 3 Scrap evolves a hero. With 3
+- **Aether-Mech**: a fallen piece leaves 1 Scrap and a fallen hero 2 (Hellings, Husks and Thralls none); 3 Scrap evolves a hero. With 3
   different hero roles in play the King assembles the 2x2 MegaMech, if only he and those heroes
   stand in the way. Each part
-  has its own HP, ability and trap slot; when all are gone the King pops out. Salvage only
+  has its own HP, ability and trap slot; when all are gone the King pops out, with the items and runes
+  he had before **[mine]**. Rebuild only brings back a part that was lost. Salvage only
   takes the Scrap it can pay for, up to the limit of 12 mana **[mine]**.
 
 ## Unlocking
@@ -213,21 +243,21 @@ Capture the enemy King. **[mine]** Turn 150 is a draw.
 
 ## Balance of the decks
 **[mine]** The deck lists are tuned so that all eight decks win equally often when two computer
-players of level Normal play them. Measured on 2026-12-25 with 22400 matches (a draw is half a
-win, chance moves a deck by up to 1.3 points):
+players of level Normal play them. Measured on 2026-12-27, after the fixes of `docs/TEST_PLAN_SKILLS.md`, with 16800 matches (a draw is
+half a win, chance moves a deck by up to 1.5 points):
 
 | Deck | Easy | Normal |
 |---|---|---|
-| Technology Advancing | 57.2 % | 50.8 % |
-| Stim Mania | 51.5 % | 51.0 % |
-| Helling Spawner | 53.9 % | 49.4 % |
-| The Virus | 55.7 % | 48.9 % |
-| Wings and Claws | 46.1 % | 49.7 % |
-| The Eye and the Dragon Fist | 48.3 % | 50.3 % |
-| MegaMech Assembly | 47.4 % | 49.8 % |
-| Scrap Evolution | 39.9 % | 50.2 % |
+| Technology Advancing | 57.2 % | 51.0 % |
+| Stim Mania | 51.5 % | 49.8 % |
+| Helling Spawner | 53.9 % | 48.7 % |
+| The Virus | 55.7 % | 49.9 % |
+| Wings and Claws | 46.1 % | 51.0 % |
+| The Eye and the Dragon Fist | 48.3 % | 48.4 % |
+| MegaMech Assembly | 47.4 % | 51.5 % |
+| Scrap Evolution | 39.9 % | 49.8 % |
 
 Easy was measured with 5600 matches (up to 2.6 points). Hard has not been measured since Stim Pack,
 Wyrmfire and Infest changed; before that it was between 46 and 54 %. Single pairings still favor
-one side: The Virus wins 63 % against The Eye and 32 % against Scrap Evolution.
+one side: The Virus wins 71 % against The Eye and 36 % against Scrap Evolution.
 Measure again with `tools/sim/balance.py` after a change to cards, abilities or heroes.

@@ -247,6 +247,8 @@ struct Unit {
 	bool has_moved, acted, fresh, guard_ready, charge_used, evolved;
 	uint8_t extra;  // moves after its own one this turn
 	uint8_t nslots, nparts, nhitters;
+	uint8_t lost;                      // bits of the roles of lost parts
+	uint8_t kept_items, kept_slots;  // how many the King has again when he climbs out of the MegaMech
 	uint8_t slots[2];
 	Part parts[4];
 	uint8_t cd[SKILLS];
@@ -256,6 +258,7 @@ struct Unit {
 	bool heroic() const { return form == HERO || form == DRAGON || form == DRAGONEYE; }
 	bool bare_king() const { return base == KING && armor <= 0 && nparts == 0; }
 	const HeroCfg &cfg() const { return HEROES[faction][base][role]; }
+	bool infectable() const { return armor > 0 || !(base == KING || token() || form == THRALL); }
 	int item(int c) const { return (nitems > 0 && items[0] == c) + (nitems > 1 && items[1] == c); }
 	int slot(int c) const { return (nslots > 0 && slots[0] == c) + (nslots > 1 && slots[1] == c); }
 	bool cooling() const {
@@ -399,6 +402,13 @@ static inline int move_pattern(const Unit &u) {
 }
 static inline bool is_ranged(const Unit &u) { return u.form == HERO && u.cfg().ranged; }
 static inline bool is_rooted(const Unit &u) { return move_pattern(u) == P_NONE; }
+static inline int attack_pattern(const Unit &u) { return u.form == HERO && !u.cfg().same ? u.cfg().attack : move_pattern(u); }
+static inline bool all_around(int p) { return p == P_KING || p == P_STEP || p == P_QUEEN || p == P_QUEEN2 || p == P_DRAGON; }
+/// Can it go to and strike all 8 squares around it, or with `jumps` all those of a Knight?
+static inline bool reaches(const Unit &u, bool jumps) {
+	int go = move_pattern(u), strike = attack_pattern(u);
+	return jumps ? go == P_KNIGHT && strike == P_KNIGHT : all_around(go) && all_around(strike);
+}
 static inline bool with_body(const Unit &u) { return u.n > 1 && !is_ranged(u) && !is_rooted(u); }
 
 enum { OFF, FREE, FOE, FRIEND };
@@ -694,8 +704,9 @@ static void mend(Unit &u, int n) {
 	int healed = std::min(n, u.max_hp - u.hp);
 	if (healed > 0) u.hp += (int8_t)healed;
 }
+static const int SHIELD_LIMIT = 4;
 static void add_shield(Unit &u, int n) {
-	if (!u.bare_king()) u.shield = (int8_t)std::min(4, u.shield + n);
+	if (!u.bare_king()) u.shield = (int8_t)std::min(SHIELD_LIMIT, u.shield + n);
 }
 static void gain_mana(State &s, int side, int n) {
 	Player &p = s.pl[side];
@@ -743,17 +754,20 @@ static void collect_scrap(State &s, Unit &u) {
 	mend(u, 1);
 	if (u.scrap >= K.evolve_at && !u.evolved) evolve(s, u);
 }
+static bool grow(State &s, Unit &u, const Shape &shape, int side);
 static void arrive(State &s, Unit &u) {
 	if (s.nscrap && u.faction == AET && (u.form == HERO || u.form == MECH)) collect_scrap(s, u);
 	if (u.base == PAWN && u.form != THRALL && Y(u.pos) == (u.side == 0 ? 7 : 0)) {
 		u.base = QUEEN;
+		if (u.form == HERO) grow(s, u, HEROES[u.faction][QUEEN][u.role].shape, u.side);
 		refresh_hp(s, u);
 	}
 }
-static void step_to(State &s, Unit &u, int to) {
+/// `forced`: an enemy that is pushed or pulled gets nothing from it.
+static void step_to(State &s, Unit &u, int to, bool forced = false) {
 	place(s, u, to);
 	u.has_moved = true;
-	arrive(s, u);
+	if (!forced) arrive(s, u);
 }
 
 struct Room {
@@ -933,7 +947,7 @@ static void infect(State &s, Unit &t, int n, int by_side) {
 		t.armor -= (int8_t)std::min(n, (int)t.armor);
 		return;
 	}
-	if (t.side == by_side || t.base == KING || t.token() || t.form == THRALL || !t.alive) return;
+	if (t.side == by_side || !t.infectable() || !t.alive) return;
 	t.infection += (int8_t)n;
 	if (t.infection < infection_limit(t)) return;
 	gain_mana(s, t.side, 2);
@@ -1034,6 +1048,7 @@ static void hit_part(State &s, Unit &t, int amount, int c) {
 	Part &part = t.parts[index];
 	part.hp -= (int8_t)std::min(amount, (int)part.hp);
 	if (part.hp > 0) return;
+	t.lost |= (uint8_t)(1 << part.role);
 	for (int i = index; i + 1 < t.nparts; i++) t.parts[i] = t.parts[i + 1];
 	if (--t.nparts) return;
 	for (int i = 0; i < t.n; i++) s.grid[t.pos + t.ofs[i]] = 0;
@@ -1042,6 +1057,9 @@ static void hit_part(State &s, Unit &t, int amount, int c) {
 	t.ofs[0] = 0;
 	s.grid[t.pos] = (uint8_t)(s.slot_of(&t) + 1);
 	t.form = t.role != NOROLE ? HERO : NORMAL;
+	t.lost = 0;
+	t.nitems = t.kept_items, t.nslots = t.kept_slots;
+	t.kept_items = t.kept_slots = 0;
 }
 /// Returns true if the unit left the board.
 static bool hit(State &s, Unit &t, int amount, bool attack, Unit *by, int c) {
@@ -1077,6 +1095,14 @@ static bool hit(State &s, Unit &t, int amount, bool attack, Unit *by, int c) {
 	if (t.form == FLOCK) shrink_flock(s, t, c);
 	return false;
 }
+static bool stops(int trap) { return trap == counter_sigil || trap == emp; }
+static int next_trap(const Unit &t) {
+	for (int i = 0; i < t.nparts; i++)
+		if (int trap = t.parts[i].trap) return trap - 1;
+	for (int i = 0; i < t.nslots; i++)
+		if (int c = t.slots[i]; c != royal_switch && CARDCFG[c].type == TRAP) return c;
+	return -1;
+}
 static int take_trap(Unit &t) {
 	for (int i = 0; i < t.nparts; i++)
 		if (int trap = t.parts[i].trap) {
@@ -1091,9 +1117,16 @@ static int take_trap(Unit &t) {
 		}
 	return -1;
 }
-static bool strike(State &s, Unit &u, Unit *t, int damage, int c) {
+/// The damage a flock no longer does because it had `body` members when the attack began.
+static int flock_loss(const Unit &u, int body) { return u.form == FLOCK ? body / 2 - u.n / 2 : 0; }
+enum Blow { SURVIVED, KILLED, GUARD_KILLED, STOPPED };
+struct Struck {
+	Unit *v[10];
+	int n = 0;
+};
+static Blow strike(State &s, Unit &u, Unit *t, int damage, int c, Struck &struck) {
 	Near list;
-	if (t->bare_king() && t->n == 1) {
+	if (t->base == KING && t->n == 1) {
 		near(s, *t, t->side, 2, list);
 		for (int i = 0; i < list.n; i++) {
 			Unit &h = *list.v[i];
@@ -1107,6 +1140,10 @@ static bool strike(State &s, Unit &u, Unit *t, int damage, int c) {
 			break;
 		}
 	}
+	for (int i = 0; i < struck.n; i++)
+		if (struck.v[i] == t) return SURVIVED;
+	struck.v[struck.n++] = t;
+	int body = u.n;
 	int trap = take_trap(*t);
 	if (trap >= 0) {
 		int side = u.side;
@@ -1122,10 +1159,11 @@ static bool strike(State &s, Unit &u, Unit *t, int damage, int c) {
 				for (int i = 0; i < list.n; i++) hit(s, *list.v[i], K.backdraft_n, false, t, list.v[i]->pos);
 				break;
 			case spore_sac: infect(s, u, K.spore_sac_n, t->side); break;
-			case counter_sigil: return false;
-			case emp: u.stunned = 2; return false;
+			case counter_sigil: return STOPPED;
+			case emp: u.stunned = 2; return STOPPED;
 		}
-		if (!u.alive || u.side != side) return false;
+		if (!u.alive || u.side != side) return SURVIVED;
+		damage -= flock_loss(u, body);
 	}
 	if (!(t->form == HERO && t->role == TAN)) {
 		near(s, *t, t->side, 1, list);
@@ -1133,47 +1171,55 @@ static bool strike(State &s, Unit &u, Unit *t, int damage, int c) {
 			Unit &g = *list.v[i];
 			if (g.form != HERO || g.role != TAN || g.base == KING || !g.guard_ready || g.stunned) continue;
 			g.guard_ready = false;
-			if (!hit(s, g, damage, true, &u, g.pos) && u.item(parasite_crown)) infect(s, g, 1, u.side);
-			return false;
+			if (hit(s, g, damage, true, &u, g.pos)) return GUARD_KILLED;
+			if (u.item(parasite_crown)) infect(s, g, 1, u.side);
+			return SURVIVED;
 		}
 	}
 	bool thorns = t->item(thorn_mail) > 0;
 	bool dead = hit(s, *t, damage, true, &u, c);
 	if (!dead && u.item(parasite_crown)) infect(s, *t, 1, u.side);
 	if (thorns) hit(s, u, 1, false, t, u.pos);
-	return dead;
+	return dead ? KILLED : SURVIVED;
 }
 static void attack(State &s, Unit &u, int to) {
 	bool ranged = is_ranged(u), body = with_body(u);
 	Unit *list[8];
 	int n = victims(s, u, to, list);
+	if (n > 1) std::stable_partition(list, list + n, [](Unit *t) { return stops(next_trap(*t)); });
+	int way = to - u.pos, members = u.n;
+	Struck struck;
 	Side mine;
 	look_at_side(s, u.side, mine);
 	int damage = damage_of(s, u, mine), side = u.side;
 	u.next_bonus = 0;
 	u.has_moved = true;
-	bool killed = false;
-	for (int i = 0; i < n; i++) {
+	bool killed = false, open = false, stopped = false;
+	for (int i = 0; i < n && !stopped; i++) {
 		Unit &t = *list[i];
 		int c = t.pos;
 		for (int k = 0; k < t.n; k++) {
 			int p = t.pos + t.ofs[k];
-			if (p == to || (body && u.covers(p - to))) {
+			if (p == to || (body && u.covers(p - u.pos - way))) {
 				c = p;
 				break;
 			}
 		}
-		if (strike(s, u, &t, damage, c)) killed = true;
-		if (s.winner != -1) break;
+		Blow blow = strike(s, u, &t, damage - flock_loss(u, members), c, struck);
+		killed = killed || blow == KILLED || blow == GUARD_KILLED;
+		open = open || blow == KILLED;
+		stopped = blow == STOPPED;
+		if (s.winner != -1 || stopped) break;
 		if (!u.alive || u.side != side) return;
 	}
-	if (u.item(vampire_fang)) mend(u, 1);
+	if (u.item(vampire_fang) && !stopped) mend(u, 1);
 	if (!killed) return;
 	if (u.base == KNIGHT && u.form == HERO && !u.charge_used) {
 		u.charge_used = true;
 		s.pl[side].ap++;
 	}
-	if (ranged || is_rooted(u)) return;
+	if (ranged || is_rooted(u) || !open) return;
+	to = u.pos + way;
 	int me = s.slot_of(&u) + 1;
 	for (int i = 0; i < u.n; i++) {
 		int id = s.grid[to + u.ofs[i]];
@@ -1357,14 +1403,14 @@ static void skill_targets(State &s, Unit &u, int id, List &out) {
 			near(s, u, foe, d.range, list);
 			for (int i = 0; i < list.n; i++) {
 				Unit &t = *list.v[i];
-				if (t.bare_king() || (id == spore_burst && (t.token() || t.form == THRALL || t.base == KING))) continue;
+				if (t.bare_king() || (id == spore_burst && !t.infectable())) continue;
 				out.add(closest_cell(u, t));
 			}
 			break;
 		case S_ALLY:
 			near(s, u, u.side, d.range, list);
 			for (int i = 0; i < list.n; i++)
-				if (!list.v[i]->bare_king()) out.add(list.v[i]->pos);
+				if (!list.v[i]->bare_king() || list.v[i]->form == EGG) out.add(list.v[i]->pos);
 			break;
 		case S_HURT:
 			near(s, u, u.side, d.range, list);
@@ -1429,11 +1475,12 @@ static Hits in_line(State &s, const Unit &u, int reach, int to) {
 static void push(State &s, const Unit &u, Unit &x) {
 	if (x.base == KING || x.n > 1 || is_rooted(x)) return;
 	int from = u.pos;
+	auto far = [&](int c) { return (X(x.pos) - X(c)) * (X(x.pos) - X(c)) + (Y(x.pos) - Y(c)) * (Y(x.pos) - Y(c)); };
 	for (int i = 0; i < u.n; i++)
-		if (dist(u.pos + u.ofs[i], x.pos) == 1) from = u.pos + u.ofs[i];
+		if (far(u.pos + u.ofs[i]) < far(from)) from = u.pos + u.ofs[i];
 	auto sign = [](int v) { return (v > 0) - (v < 0); };
 	int away = x.pos + D(sign(X(x.pos) - X(from)), sign(Y(x.pos) - Y(from)));
-	if (s.free(away)) step_to(s, x, away);
+	if (s.free(away)) step_to(s, x, away, true);
 }
 static int random_card(State &s, int side) {
 	auto &pool = POOL[s.pl[side].faction];
@@ -1462,7 +1509,7 @@ static void grant_move(Unit &u) {
 }
 static void use_skill(State &s, Unit &u, int id, int to) {
 	const SkillCfg &d = SKILLCFG[id];
-	int n = power(s, u, id), reach = d.range, foe = 1 - u.side;
+	int n = power(s, u, id), reach = d.range, foe = 1 - u.side, side = u.side;
 	s.pl[u.side].ap -= (int16_t)d.ap;
 	u.cd[id] = (uint8_t)every(u, id);
 	if (uses_move(id)) spend_move(u);
@@ -1472,7 +1519,7 @@ static void use_skill(State &s, Unit &u, int id, int to) {
 		case triage: mend(*t, n); break;
 		case railgun: {
 			Hits h = in_line(s, u, reach, to);
-			for (int i = 0, k = 0; i < h.n && k < 2; i++) {
+			for (int i = 0, k = 0; i < h.n && k < 2 && u.side == side; i++) {
 				if (h.u[i]->bare_king()) continue;
 				k++;
 				hit(s, *h.u[i], n, false, &u, h.c[i]);
@@ -1522,6 +1569,7 @@ static void use_skill(State &s, Unit &u, int id, int to) {
 			Unit *others[8];
 			int k = flock_neighbours(s, u, others), cells[8], nc = 0;
 			bool acted = false;
+			for (int i = 0; i < k; i++) u.stunned = std::max(u.stunned, others[i]->stunned);
 			for (int i = 0; i < u.n; i++) cells[nc++] = u.pos + u.ofs[i];
 			for (int i = 0; i < k; i++) {
 				for (int j = 0; j < others[i]->n; j++) cells[nc++] = others[i]->pos + others[i]->ofs[j];
@@ -1548,12 +1596,12 @@ static void use_skill(State &s, Unit &u, int id, int to) {
 		case flame_line:
 		case fire_breath: {
 			Hits h = in_line(s, u, reach, to);
-			for (int i = 0; i < h.n; i++) hit(s, *h.u[i], n, false, &u, h.c[i]);
+			for (int i = 0; i < h.n && u.side == side; i++) hit(s, *h.u[i], n, false, &u, h.c[i]);
 			break;
 		}
 		case claw_sweep:
 			near(s, u, foe, 1, list);
-			for (int i = 0; i < list.n; i++) hit(s, *list.v[i], n, false, &u, closest_cell(u, *list.v[i]));
+			for (int i = 0; i < list.n && u.side == side; i++) hit(s, *list.v[i], n, false, &u, closest_cell(u, *list.v[i]));
 			break;
 		case roar:
 			add_shield(u, n);
@@ -1585,7 +1633,7 @@ static void use_skill(State &s, Unit &u, int id, int to) {
 			int left = n;
 			near(s, u, foe, reach, list);
 			for (int i = 0; i < list.n; i++)
-				if (left > 0 && !list.v[i]->bare_king()) {
+				if (left > 0 && u.side == side && !list.v[i]->bare_king()) {
 					left--;
 					hit(s, *list.v[i], 1, false, &u, closest_cell(u, *list.v[i]));
 				}
@@ -1609,7 +1657,7 @@ static void use_skill(State &s, Unit &u, int id, int to) {
 			break;
 		case magnet: {
 			Line line = line_through(s, u, reach, to);
-			if (line.v[0] != to) step_to(s, *t, line.v[0]);
+			if (line.v[0] != to) step_to(s, *t, line.v[0], true);
 			add_shield(u, n);
 			break;
 		}
@@ -1624,12 +1672,14 @@ static void use_skill(State &s, Unit &u, int id, int to) {
 			u.n = 4;
 			u.ofs[0] = 0, u.ofs[1] = 1, u.ofs[2] = 32, u.ofs[3] = 33;
 			u.form = MECH;
-			u.nitems = u.nslots = 0;
+			u.kept_items = u.nitems, u.kept_slots = u.nslots;
+			u.nitems = u.nslots = u.lost = 0;
 			for (int i = 0; i < 4; i++) s.grid[u.pos + u.ofs[i]] = (uint8_t)(s.slot_of(&u) + 1);
 			break;
 		}
 		case reconnect:
 			u.parts[u.nparts++] = part_from(*t);
+			u.lost &= (uint8_t)~(1 << t->role);
 			remove(s, *t);
 			break;
 	}
@@ -1679,20 +1729,35 @@ static bool in_reach(const State &s, const Unit &u, const CardCfg &d, int side) 
 	}
 	return false;
 }
-static bool can_suffer(const Unit &u, int card) {
-	if (card == infest && u.armor > 0) return true;
-	return u.base != KING && (card != infest || !(u.token() || u.form == THRALL));
+static bool can_suffer(const Unit &u, int card) { return card == infest ? u.infectable() : u.base != KING; }
+/// The card would do nothing for this piece.
+static bool useless(const Unit &u, int card) {
+	switch (card) {
+		case haste: return u.stunned || u.fresh || (is_rooted(u) && attack_pattern(u) == P_NONE);
+		case overdrive: return u.stunned;
+		case aegis: return u.shield >= SHIELD_LIMIT;
+		case rune_ward: return u.bare_king();
+		case recall_:
+		case royal_switch: return is_rooted(u);
+		case winged_boots: return is_rooted(u) || reaches(u, false);
+		case jump_jets: return reaches(u, true);
+		case iron_sword:
+		case rune_might:
+		case parasite_crown: return attack_pattern(u) == P_NONE;
+		case vampire_fang: return attack_pattern(u) == P_NONE || u.max_hp < 2;
+	}
+	return false;
 }
 static bool fits(State &s, Unit &u, int target, int card, int side) {
 	if (target == T_ENEMY) return u.side != side && can_suffer(u, card) && in_reach(s, u, CARDCFG[card], side);
-	if (u.side != side) return false;
+	if (u.side != side || useless(u, card)) return false;
 	bool king = u.base == KING;
 	switch (target) {
 		case T_HURT:
 			for (int i = 0; i < u.nparts; i++)
 				if (u.parts[i].hp < u.parts[i].max) return true;
 			return u.hp < u.max_hp;
-		case T_ACTED: return u.acted && u.form != EGG && !u.stunned;
+		case T_ACTED: return u.acted && u.form != EGG;
 		case T_BODY: return !king;
 		case T_HEROBODY: return u.form == HERO && !king && u.hp > 1;
 		case T_RECALL: return !king && can_recall(s, u);
@@ -1717,7 +1782,7 @@ static bool fits(State &s, Unit &u, int target, int card, int side) {
 					if (s.free(u.pos + u.ofs[i] + d)) return true;
 			return false;
 		}
-		case T_REBUILD: return (u.form == MECH && u.nparts < 4) || (u.form == HERO && !king && !u.evolved);
+		case T_REBUILD: return (u.form == MECH && u.lost) || (u.form == HERO && !king && !u.evolved);
 		case T_COOLING: return u.cooling();
 	}
 	return false;
@@ -1891,9 +1956,8 @@ static void play_card(State &s, const Action &a) {
 				break;
 			}
 			for (int role : PART_ORDER) {
-				bool have = false;
-				for (int i = 0; i < u->nparts; i++) have = have || u->parts[i].role == role;
-				if (have) continue;
+				if (!(u->lost >> role & 1)) continue;
+				u->lost &= (uint8_t)~(1 << role);
 				u->parts[u->nparts++] = {(uint8_t)role, (int8_t)K.part_hp, (int8_t)K.part_hp, 0};
 				break;
 			}
@@ -2401,6 +2465,10 @@ static void copy_seen_by(const State &real, State &s, int side, int64_t salt) {
 		for (int k = 0; k < u.nslots; k++)
 			if (CARDCFG[u.slots[k]].type != TRAP) u.slots[n++] = u.slots[k];
 		u.nslots = (uint8_t)n;
+		n = 0;
+		for (int k = 0; k < u.kept_slots; k++)
+			if (CARDCFG[u.slots[k]].type != TRAP) u.slots[n++] = u.slots[k];
+		u.kept_slots = (uint8_t)n;
 		for (int k = 0; k < u.nparts; k++) u.parts[k].trap = 0;
 	}
 	Player &foe = s.pl[1 - side];
@@ -2579,6 +2647,9 @@ static std::string show(State &s) {
 		o << " " << u.scrap << " " << (int)u.lives << " " << (int)u.timer << " p";
 		for (int k = 0; k < u.nparts; k++)
 			o << ROLE[u.parts[k].role] << (int)u.parts[k].hp << "/" << (int)u.parts[k].max << (u.parts[k].trap ? CARD[u.parts[k].trap - 1] : "") << ",";
+		int lost = 0;
+		for (int k = u.lost; k; k >>= 1) lost += k & 1;
+		o << " k" << lost << " " << u.kept_items + u.kept_slots;
 	}
 	o << "|S";
 	for (int i = 0; i < s.nscrap; i++) o << X(s.scrap_cell[i]) << ":" << Y(s.scrap_cell[i]) << "=" << s.scrap_n[i] << ",";

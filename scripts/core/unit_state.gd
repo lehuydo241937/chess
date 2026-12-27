@@ -44,6 +44,10 @@ var timer := 0
 var egg_kind := ""
 ## MegaMech body: [{role, hp, max, trap}]
 var parts: Array = []
+## Roles of the parts it has lost and could get back.
+var lost: Array = []
+## Items, runes and traps the King keeps until he climbs out of the MegaMech.
+var stowed: Array = []
 
 func copy() -> UnitState:
 	var u := UnitState.new()
@@ -78,6 +82,8 @@ func copy() -> UnitState:
 	u.timer = timer
 	u.egg_kind = egg_kind
 	u.parts = parts
+	u.lost = lost
+	u.stowed = stowed
 	return u
 
 func is_king() -> bool:
@@ -93,6 +99,10 @@ func is_heroic() -> bool:
 ## A King with nothing left on top of its 1 HP: only an attack may touch it.
 func is_bare_king() -> bool:
 	return base == "King" and armor <= 0 and parts.is_empty()
+
+## Infection does something to it: it may change sides, or it has scales to lose.
+func can_be_infected() -> bool:
+	return armor > 0 or not (base == "King" or is_token() or form == "thrall")
 
 func config() -> Dictionary:
 	return GameData.hero(faction, base, role) if form == "hero" else {}

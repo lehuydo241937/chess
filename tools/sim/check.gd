@@ -97,9 +97,9 @@ func _show(s: GameState) -> String:
 		var parts := ""
 		for part in u.parts:
 			parts += "%s%d/%d%s," % [part.role, part.hp, part.max, part.trap]
-		o.append("U%d %d %s %s %s %d,%d %s %d/%d %d %d %d %d %d %d%d%d%d%d%d%d c%s i%s s%s h%s %d %d %d p%s" % [u.id, u.side, u.base, u.form, u.role, u.pos.x, u.pos.y, body,
+		o.append("U%d %d %s %s %s %d,%d %s %d/%d %d %d %d %d %d %d%d%d%d%d%d%d c%s i%s s%s h%s %d %d %d p%s k%d %d" % [u.id, u.side, u.base, u.form, u.role, u.pos.x, u.pos.y, body,
 			u.hp, u.max_hp, u.armor, u.shield, u.next_bonus, u.infection, u.stunned, int(u.has_moved), int(u.acted), int(u.fresh), int(u.guard_ready),
-			int(u.charge_used), int(u.evolved), u.extra, cooling, ",".join(u.items), ",".join(u.slots), hitters, u.scrap, u.lives, u.timer, parts])
+			int(u.charge_used), int(u.evolved), u.extra, cooling, ",".join(u.items), ",".join(u.slots), hitters, u.scrap, u.lives, u.timer, parts, u.lost.size(), u.stowed.size()])
 	var scrap := "S"
 	for c in s.scrap:
 		scrap += "%d:%d=%d," % [c.x, c.y, s.scrap[c]]

@@ -38,6 +38,13 @@ static func is_ranged(u: UnitState) -> bool:
 static func is_rooted(u: UnitState) -> bool:
 	return move_pattern(u) == "none"
 
+const ALL_AROUND := ["king", "step_1", "queen", "queen_2", "dragon"]
+
+## Can it go to and strike all 8 squares around it, if nothing is in the way? As a Knight: all its jumps?
+static func reaches(u: UnitState, jumps := false) -> bool:
+	var patterns := ["knight"] if jumps else ALL_AROUND
+	return move_pattern(u) in patterns and attack_pattern(u).trim_suffix("_shot") in patterns
+
 ## A big piece hits everything it lands on. Archers and structures strike one square instead.
 static func strikes_with_body(u: UnitState) -> bool:
 	return u.offsets.size() > 1 and not is_ranged(u) and not is_rooted(u)

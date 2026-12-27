@@ -291,6 +291,9 @@ func _heroes() -> Control:
 		type.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(type)
 		top.add_child(Look.label(h.role, 16, Dress.accent(_skin)))
+		if h.gift != "":  # a King stays as weak as he is
+			col.add_child(Look.paragraph(h.gift, 16, Color("dcd6c8")))
+			continue
 		var numbers := HBoxContainer.new()
 		numbers.add_theme_constant_override("separation", 12)
 		numbers.mouse_filter = Control.MOUSE_FILTER_IGNORE

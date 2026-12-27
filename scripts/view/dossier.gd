@@ -2,7 +2,7 @@
 ## about. The piece panel and the compendium only draw what is in here.
 ##
 ## {id, title, kind, faction, side, art, offsets, hp, max_hp, armor, shield, damage (-1: none),
-##  size ("4 squares" or ""), types: [HeroType], heroes: [{role, name, types, hp, damage, size, art}],
+##  size ("4 squares" or ""), types: [HeroType], heroes: [{role, name, types, hp, damage, size, art, gift}],
 ##  sections: [{name, entries: [{title, text, map, color, skill}]}]}
 class_name Dossier
 extends RefCounted
@@ -80,7 +80,7 @@ static func _heroes(s: GameState, u: UnitState) -> Array:
 			out.append({
 				"role": role, "name": h.config().name, "types": HeroType.of(u.faction, u.base, role), "art": Look.unit_art(h),
 				"hp": s.max_hp_of(h), "damage": -1 if MoveFunctions.attack_pattern(h) == "none" else s.damage_of(h),
-				"size": GameData.squares_text(GameData.shape(u.faction, u.base, role, u.side)),
+				"size": GameData.squares_text(GameData.shape(u.faction, u.base, role, u.side)), "gift": GIFT[role] if u.base == "King" else "",
 			})
 	return out
 
@@ -121,10 +121,15 @@ static func _perks(s: GameState, u: UnitState) -> Array:
 	if u.form == "hero":
 		if u.base == "King":
 			out.append(_entry("Hero King", GIFT[u.role]))
-		elif u.role == "Supporter":
+		if u.role == "Supporter":
 			out.append(_entry("+1 mana", "Each turn, for its side. A second Supporter does not add to it."))
-		elif u.role == "Tanker":
-			out.append(_entry("Bodyguard", "Takes the hit for a piece next to it, once per enemy turn.", Reach.of_role("Tanker", u.offsets)))
+		elif u.role == "Tanker" and u.base != "King":
+			var guard := "Takes the hit for a piece next to it, once per enemy turn."
+			if u.stunned > 0:
+				guard = "Takes no hit for others while it is stunned."
+			elif not u.guard_ready:
+				guard = "Has taken a hit for another piece. It can do so again after its next turn has begun."
+			out.append(_entry("Bodyguard", guard, Reach.of_role("Tanker", u.offsets)))
 		if u.base == "Knight" and not MoveFunctions.is_rooted(u):
 			out.append(_entry("Charge", "A kill with its attack gives 1 action back, once per turn."))
 		elif u.base == "Bishop" and int(GameData.skills[SkillRules.ids(u)[0]].cooldown) > 1:
@@ -133,11 +138,14 @@ static func _perks(s: GameState, u: UnitState) -> Array:
 			out.append(_entry("Queen", "Her ability has +1 power."))
 		if s.is_host(u):
 			out.append(_entry("Virus host", "Infects whoever kills it by 2, and whoever hurt it before by 1%s." % (". It returns once, 2 turns later" if u.lives > 0 else ""), {}, Look.SPORE))
-		if u.faction == "Aether-Mech" and u.base != "King":
+		if u.faction == "Aether-Mech":
+			var heals := u.base != "King"  # he has only 1 HP
 			if u.evolved:
-				out.append(_entry("Evolved", "+1 HP, +1 damage and +1 ability power. Scrap now heals it by 1.", {}, Color("53f0ff")))
+				out.append(_entry("Evolved", "+1 HP, +1 damage and +1 ability power. Scrap it steps on still heals it by 1." if heals else "+1 damage and +1 ability power.", {}, Color("53f0ff")))
 			else:
-				out.append(_entry("Scrap: %d of 3" % u.scrap, "Collects Scrap it steps on. Evolves with 3.", {}, Color("53f0ff")))
+				out.append(_entry("Scrap: %d of 3" % u.scrap, "Scrap it steps on heals 1 HP. Evolves with 3." if heals else "Collects Scrap he steps on. Evolves with 3.", {}, Color("53f0ff")))
+	if u.form == "megamech":
+		out.append(_entry("Scrap", "Each Scrap it steps on repairs its parts by 1 HP.", {}, Color("53f0ff")))
 	if u.base == "King":
 		out.append(_entry("The King", "Only an attack can kill him, and that ends the match."))
 	return out
@@ -148,6 +156,9 @@ static func _gear(u: UnitState, viewer: int) -> Array:
 		var d: Dictionary = GameData.cards[card]
 		if d.type != "Trap" or u.side == viewer:
 			out.append(_entry(d.name, d.text, Reach.of_card(card, u.offsets, u.side), Look.TYPE_COLOR[d.type].lightened(0.3)))
+	for card in u.stowed:
+		if GameData.cards[card].type != "Trap" or u.side == viewer:
+			out.append(_entry(GameData.cards[card].name, "The King has it again when he climbs out.", {}, Look.MUTED))
 	for part in u.parts:
 		var line := "%d of %d HP." % [part.hp, part.max]
 		if part.trap != "" and u.side == viewer:
