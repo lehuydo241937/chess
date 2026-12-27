@@ -95,13 +95,15 @@ func _head() -> void:
 	_box.add_child(head)
 	head.add_child(portrait(data.art, data.faction, 92.0))
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", -1)
+	col.add_theme_constant_override("separation", -1 if data.types.is_empty() else -4)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(col)
 	var title := Look.paragraph(data.title, 24)
 	title.add_theme_font_override("font", Look.title_font())
 	col.add_child(title)
+	if not data.types.is_empty():
+		col.add_child(_type(data.types, 24, 18))
 	var who: String = "%s, %s" % [data.kind, Look.SIDE_NAME[data.side]] if data.side >= 0 else data.kind
 	col.add_child(Look.label(who, 18, Look.SIDE[data.side].lightened(0.1) if data.side >= 0 else Look.MUTED))
 	var tiles := HBoxContainer.new()
@@ -246,24 +248,58 @@ static func key(map: Dictionary, moves := false, of_enemy := false) -> Control:
 		flow.add_child(pair)
 	return flow
 
-func _heroes() -> Control:
+## The medals of a type, and its name to the right of them.
+func _type(types: Array, wide: float, letters: int) -> Control:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	for h in data.heroes:
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", -2)
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.tooltip_text = h.name
-		var art := Look.picture(h.art, 78)
-		col.add_child(art)
-		var l := Look.label(h.role, 16, Look.IVORY)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(l)
-		var n := Look.label("fills " + (h.size if h.size != "" else "1 square"), 15, Dress.accent(_skin) if h.size != "" else Look.MUTED)
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(n)
-		row.add_child(col)
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.tooltip_text = HeroType.texts(types)
+	for t in types:
+		row.add_child(Look.picture(HeroType.art(t), wide))
+	var l := Look.label(HeroType.names(types), letters, Look.IVORY)
+	l.add_theme_font_override("font", load("res://scr/ui/fonts/AlegreyaSans-Bold.ttf"))
+	row.add_child(l)
 	return row
+
+## One line for every hero a rite can make of it: how it looks, what kind of hero it is, the
+## class that is on the card, and its numbers.
+func _heroes() -> Control:
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 3)
+	for h in data.heroes:
+		var frame := PanelContainer.new()
+		frame.add_theme_stylebox_override("panel", Look.box(Color(1, 1, 1, 0.045), Color.TRANSPARENT, 0, 6, 3))
+		frame.mouse_filter = Control.MOUSE_FILTER_PASS
+		frame.tooltip_text = "%s. %s" % [h.name, HeroType.texts(h.types)]
+		all.add_child(frame)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.add_child(row)
+		row.add_child(Look.picture(h.art, 58))
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 0)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(col)
+		var top := HBoxContainer.new()
+		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(top)
+		var type := _type(h.types, 30, 18)
+		type.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		type.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(type)
+		top.add_child(Look.label(h.role, 16, Dress.accent(_skin)))
+		var numbers := HBoxContainer.new()
+		numbers.add_theme_constant_override("separation", 12)
+		numbers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(numbers)
+		numbers.add_child(Look.label("%d HP" % h.hp, 16, Look.GOOD.lightened(0.2)))
+		if h.damage >= 0:
+			numbers.add_child(Look.label("%d damage" % h.damage, 16, Look.BAD.lightened(0.2)))
+		numbers.add_child(Look.label("fills " + (h.size if h.size != "" else "1 square"), 16, Look.MUTED))
+	return all
 
 # --- For the tests -------------------------------------------------------
 

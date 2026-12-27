@@ -102,6 +102,11 @@ func _fill_front() -> void:
 	_sheet("card")
 	_veil(Rect2(15, 177, 210, 40), 0.45)
 	_veil(Rect2(15, 222, 210, 107), 0.62)
+	if d.type == "Transformation" and faction != "":
+		var medal := Look.picture(HeroType.art(HeroType.of(faction, "Pawn", d.role)[0]), 50)
+		medal.position = Vector2(172, 114)
+		medal.size = Vector2(50, 50)
+		_face.add_child(medal)
 	var ribbon := Look.label(Look.TYPE_NAME[d.type].to_upper(), 14, tone.lightened(0.40))
 	ribbon.position = Vector2(12, 174)
 	ribbon.size = Vector2(216, 18)

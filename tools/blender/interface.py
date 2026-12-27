@@ -1,5 +1,6 @@
 """Renders the parts of the user interface, sculpted and painted like the models. Every faction
-has a set of its own; "normal" is for the menu and for cards that belong to nobody.
+has a set of its own; "normal" is for the menu and for cards that belong to nobody, "type" are
+the medals that tell what kind of hero something is.
 
 blender --background --threads 8 --factory-startup --python tools/blender/interface.py -- [--only iron_mana,dragon_back] [--part 0/4]
 
@@ -654,6 +655,144 @@ def sign(what):
     return build
 
 
+# --- What kind of hero a piece becomes (scripts/ui/hero_type.gd) ---------------
+
+def turned(pts, deg, x=0.0, z=0.0, f=1.0):
+    c, n = math.cos(math.radians(deg)) * f, math.sin(math.radians(deg)) * f
+    return [(p * c - q * n + x, p * n + q * c + z) for p, q in pts]
+
+
+def star(points, far, near, x=0.0, z=0.0):
+    n = points * 2
+    return [(x + math.cos(math.tau * i / n + math.pi / 2) * (near if i % 2 else far), z + math.sin(math.tau * i / n + math.pi / 2) * (near if i % 2 else far)) for i in range(n)]
+
+
+def relief(k, *shapes, mat="Ivory", y=-.10, thick=.16, bevel=.030):
+    for pts in shapes:
+        k.plate(pts, thick, mat, (0, y, 0), bevel=bevel)
+
+
+BLADE = [(-.085, -.30), (.085, -.30), (.085, .50), (0, .66), (-.085, .50)]
+TOWER = [(-.34, -.56), (.34, -.56), (.27, .14), (.40, .24), (.40, .58), (.21, .58), (.21, .42), (.095, .42), (.095, .58), (-.095, .58), (-.095, .42), (-.21, .42), (-.21, .58), (-.40, .58), (-.40, .24), (-.27, .14)]
+CLAW = [(-.10, .60), (.03, .30), (.085, -.02), (.06, -.34), (-.03, -.60), (-.035, -.30), (-.045, 0), (-.07, .30)]
+FLAME = [(0, -.60), (.24, -.54), (.41, -.34), (.44, -.08), (.35, .15), (.24, .04), (.20, .30), (.06, .64), (-.04, .40), (-.20, .20), (-.28, .28), (-.42, -.04), (-.41, -.34), (-.24, -.54)]
+
+
+def swords(k):
+    for y, a in ((-.06, 38), (-.17, -38)):
+        with k.at((0, y, .02), ry=a), k.kind("weapon", join=True):
+            k.plate(BLADE, .10, "Ivory", bevel=.025)
+            k.box((.42, .13, .10), (0, 0, -.30), "Gold", bevel=.025)
+            k.box((.10, .11, .22), (0, 0, -.44), "Gold", bevel=.02)
+
+
+def crosshair(k):
+    k.torus(.40, .070, (0, -.12, 0), "Ivory", (90, 0, 0), seg=64)
+    for a in range(0, 360, 90):
+        relief(k, turned([(-.065, .26), (.065, .26), (.065, .66), (-.065, .66)], a))
+    k.ball(.10, (0, -.16, 0), "IronGlow")
+
+
+def jaws(k):
+    for up in (1, -1):
+        relief(k, [(-.58, up * .46), (.58, up * .46), (.54, up * .26), (-.54, up * .26)])
+        n = 4 if up == 1 else 3
+        for i in range(n):
+            x = (i - (n - 1) / 2) * .30
+            relief(k, [(x - .14, up * .30), (x + .14, up * .30), (x, up * (.30 - .40))], y=-.13, bevel=.02)
+
+
+def rocket(k):
+    with k.at((0, 0, 0), ry=45):
+        relief(k, [(-.17, -.26), (.17, -.26), (.17, .26), (.10, .48), (0, .64), (-.10, .48), (-.17, .26)])
+        relief(k, [(.15, -.32), (.38, -.40), (.38, -.18), (.15, .06)], [(-.15, -.32), (-.38, -.40), (-.38, -.18), (-.15, .06)], mat="Gold")
+        relief(k, [(-.11, -.30), (.11, -.30), (.09, -.46), (0, -.68), (-.09, -.46)], mat="IronGlow", bevel=.02)
+        k.cyl(.085, .085, .06, (0, -.17, .20), "Blue", (90, 0, 0), 32, .01)
+
+
+def spores(k):
+    k.ball(.25, (0, -.10, 0), "Ivory", s=(1, .6, 1))
+    for i in range(6):
+        a = math.tau * i / 6 + .26
+        k.tube([(math.cos(a) * .2, -.10, math.sin(a) * .2), (math.cos(a) * .46, -.12, math.sin(a) * .46)], [.055, .045], "Ivory", 14)
+        k.ball(.115, (math.cos(a) * .52, -.12, math.sin(a) * .52), "EldGlow", s=(1, .7, 1))
+
+
+def magnet_sign(k):
+    arch = [(math.cos(math.radians(t)) * .50, math.sin(math.radians(t)) * .50 - .02) for t in range(0, 181, 9)]
+    inner = [(math.cos(math.radians(t)) * .22, math.sin(math.radians(t)) * .22 - .02) for t in range(180, -1, -9)]
+    relief(k, arch + [(-.50, -.24), (-.22, -.24)] + inner + [(.22, -.24), (.50, -.24)], mat="Red")
+    relief(k, [(-.50, -.26), (-.22, -.26), (-.22, -.54), (-.50, -.54)], [(.22, -.26), (.50, -.26), (.50, -.54), (.22, -.54)])
+
+
+def bricks(k):
+    for row, z in enumerate((-.46, -.18, .10)):
+        for x0, x1 in (((-.54, -.02), (.02, .54)) if row % 2 else ((-.54, -.30), (-.26, .26), (.30, .54))):
+            relief(k, [(x0, z - .12), (x1, z - .12), (x1, z + .12), (x0, z + .12)], bevel=.02)
+    for x in (-.41, 0, .41):
+        relief(k, [(x - .13, .25), (x + .13, .25), (x + .13, .50), (x - .13, .50)], bevel=.02)
+
+
+def book(k):
+    for s in (1, -1):
+        relief(k, [(s * .035, -.44), (s * .56, -.32), (s * .56, .42), (s * .035, .30)])
+        for z in (.20, .02, -.16):
+            k.plate([(s * .13, z - .03), (s * .47, z + .045), (s * .47, z + .105), (s * .13, z + .03)], .05, "Green", (0, -.185, 0), bevel=.005)
+
+
+def roar_sign(k):
+    relief(k, [(x * .72, z * 1.0) for x, z in flat_shield(.80)])
+    for s in (1, -1):
+        relief(k, [(s * .72, 0), (s * .52, .24), (s * .52, .09), (s * .37, .09), (s * .37, -.09), (s * .52, -.09), (s * .52, -.24)], y=-.12, bevel=.02)
+
+
+def flat_shield(f):
+    return [(x * f, z * f + .04) for x, z in SHIELD]
+
+
+def tower(k):
+    relief(k, TOWER)
+    k.plate([(-.10, -.50), (.10, -.50), (.10, -.22), (.05, -.12), (-.05, -.12), (-.10, -.22)], .06, "EldGlow", (0, -.19, 0), bevel=.01)
+
+
+def eggs(k):
+    for x, z, r in ((-.27, -.20, .27), (.27, -.20, .27), (0, .26, .30)):
+        k.ball(r, (x, -.08, z), "Ivory", s=(.88, .6, 1.08))
+        k.ball(r * .50, (x, -.21, z - .02), "EldGlow", s=(.8, .5, 1.1))
+
+
+TYPES = {
+    "healer": ("Green", lambda k: relief(k, [(x * .175, z * .175) for x, z in ((-1, -3), (1, -3), (1, -1), (3, -1), (3, 1), (1, 1), (1, 3), (-1, 3), (-1, 1), (-3, 1), (-3, -1), (-1, -1))])),
+    "caster": ("Green", lambda k: relief(k, star(4, .56, .15, -.10, -.06), star(4, .27, .075, .38, .38), star(4, .22, .06, .36, -.42))),
+    "collector": ("Green", lambda k: (k.gear(.56, .16, (0, -.10, 0), "Ivory", teeth=8), k.cyl(.20, .20, .08, (0, -.17, 0), "AetherGlow", (90, 0, 0), 40, .01))),
+    "scholar": ("Green", book),
+    "spawner": ("Green", eggs),
+    "gunner": ("Blue", crosshair),
+    "spore": ("Blue", spores),
+    "flame": ("Blue", lambda k: (relief(k, FLAME, mat="Fire"), relief(k, turned(FLAME, 0, 0, -.20, .48), y=-.18, bevel=.02))),
+    "rocket": ("Blue", rocket),
+    "striker": ("Red", swords),
+    "devourer": ("Red", jaws),
+    "slasher": ("Red", lambda k: relief(k, *[turned(CLAW, -14, x, z, f) for x, z, f in ((-.32, -.02, .88), (.02, 0, 1.0), (.36, -.02, .88))])),
+    "charger": ("Red", lambda k: relief(k, *[[(x, -.44), (x + .30, 0), (x, .44), (x + .20, .44), (x + .52, 0), (x + .20, -.44)] for x in (-.56, -.18, .20)][:2], [(.16, -.44), (.36, -.44), (.68, 0), (.36, .44), (.16, .44), (.46, 0)])),
+    "guard": ("Amber", lambda k: (relief(k, flat_shield(1.04)), k.plate(flat_shield(.74), .08, "Amber", (0, -.18, 0), bevel=.02), k.plate(flat_shield(.40), .08, "Ivory", (0, -.22, 0), bevel=.02))),
+    "roarer": ("Amber", roar_sign),
+    "magnet": ("Amber", magnet_sign),
+    "husker": ("Amber", bricks),
+    "tower": ("Violet", tower),
+    "wall": ("Violet", bricks),
+}
+
+
+def kind_of_hero(what):
+    def build(k, s):
+        paint_, glyph = TYPES[what]
+        k.plate(round_(.80, 64), .14, paint_, (0, .08, 0), bevel=.04)
+        k.torus(.80, .060, (0, .02, 0), "Gold", (90, 0, 0), seg=72)
+        glyph(k)
+    return build
+
+
 def pause(k, s):
     medal(k, s)
     for sx in (1, -1):
@@ -710,7 +849,7 @@ ONLY = {
     **{"aether_" + w: (1.92, 1.92, 84, sign(w)) for w in ("cross", "arrow", "sword", "shield")},
     "normal_lock": (1.72, 1.92, 94, lock), "normal_unlock": (1.90, 2.20, 94, lambda k, s: lock(k, s, .22)),
 }
-JOBS = {"%s_%s" % (s, p): v for s in SETS for p, v in PARTS.items()} | ONLY
+JOBS = {"%s_%s" % (s, p): v for s in SETS for p, v in PARTS.items()} | ONLY | {"type_" + w: (1.76, 1.76, 91, kind_of_hero(w)) for w in TYPES}
 
 
 def studio(w, h, px):
@@ -752,7 +891,8 @@ if "--part" in opt:
     keys = keys[i::n]
 for key in keys:
     t0 = time.time()
-    theme, part = key.split("_", 1)
+    folder, part = key.split("_", 1)
+    theme = folder if folder in SETS else "normal"
     w, h, px, build = JOBS[key]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.preferences.addon_enable(module="cycles")
@@ -775,7 +915,7 @@ for key in keys:
         m.node_tree.links.new(was, dim.inputs[0])
         m.node_tree.links.new(dim.outputs[0], body)
     studio(w, h, px)
-    folder = os.path.join(dest, theme)
+    folder = os.path.join(dest, folder)
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, part + ".png")
     bpy.context.scene.render.filepath = path

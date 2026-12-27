@@ -2,7 +2,7 @@
 ## about. The piece panel and the compendium only draw what is in here.
 ##
 ## {id, title, kind, faction, side, art, offsets, hp, max_hp, armor, shield, damage (-1: none),
-##  size ("4 squares" or ""), heroes: [{role, name, size, art}],
+##  size ("4 squares" or ""), types: [HeroType], heroes: [{role, name, types, hp, damage, size, art}],
 ##  sections: [{name, entries: [{title, text, map, color, skill}]}]}
 class_name Dossier
 extends RefCounted
@@ -41,7 +41,8 @@ static func of(s: GameState, u: UnitState, viewer: int) -> Dictionary:
 		"id": u.id, "title": u.title(), "kind": _kind(u), "faction": u.faction if u.faction != "" else s.players[u.side].faction, "side": u.side,
 		"art": Look.unit_art(u), "offsets": u.offsets, "hp": u.hp, "max_hp": u.max_hp, "armor": u.armor, "shield": u.shield,
 		"damage": -1 if u.form == "egg" or MoveFunctions.attack_pattern(u) == "none" else s.damage_of(u),
-		"size": GameData.squares_text(u.offsets) if u.form != "helling" else "", "heroes": _heroes(u), "sections": [],
+		"size": GameData.squares_text(u.offsets) if u.form != "helling" else "", "heroes": _heroes(s, u), "sections": [],
+		"types": HeroType.of(u.faction, u.base, u.role) if u.form == "hero" else [],
 	}
 	if u.form == "megamech":  # its HP are those of its parts
 		out.hp = u.parts.reduce(func(sum, p): return sum + p.hp, 0)
@@ -68,12 +69,19 @@ static func _kind(u: UnitState) -> String:
 		"husk": return "Walking body"
 	return "King"
 
-## What a rite can make of a plain piece.
-static func _heroes(u: UnitState) -> Array:
+## What a rite can make of a plain piece, with the numbers it would have now.
+static func _heroes(s: GameState, u: UnitState) -> Array:
 	var out: Array = []
 	if u.form == "normal" and GameData.pieces.get(u.faction, {}).has(u.base):
 		for role in GameData.ROLES:
-			out.append({"role": role, "name": GameData.hero(u.faction, u.base, role).name, "size": GameData.squares_text(GameData.shape(u.faction, u.base, role, u.side)), "art": Look.hero_art(u.faction, u.base, role)})
+			var h := u.copy()
+			h.form = "hero"
+			h.role = role
+			out.append({
+				"role": role, "name": h.config().name, "types": HeroType.of(u.faction, u.base, role), "art": Look.unit_art(h),
+				"hp": s.max_hp_of(h), "damage": -1 if MoveFunctions.attack_pattern(h) == "none" else s.damage_of(h),
+				"size": GameData.squares_text(GameData.shape(u.faction, u.base, role, u.side)),
+			})
 	return out
 
 static func _moves(s: GameState, u: UnitState) -> Array:
@@ -130,8 +138,6 @@ static func _perks(s: GameState, u: UnitState) -> Array:
 				out.append(_entry("Evolved", "+1 HP, +1 damage and +1 ability power. Scrap now heals it by 1.", {}, Color("53f0ff")))
 			else:
 				out.append(_entry("Scrap: %d of 3" % u.scrap, "Collects Scrap it steps on. Evolves with 3.", {}, Color("53f0ff")))
-	elif u.form == "normal" and u.base != "King":
-		out.append(_entry("Plain piece", "1 HP. A Hero rite makes it strong."))
 	if u.base == "King":
 		out.append(_entry("The King", "Only an attack can kill him, and that ends the match."))
 	return out

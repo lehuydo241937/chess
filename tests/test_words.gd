@@ -25,6 +25,8 @@ func all_texts() -> Array:
 		out.append(["help " + page[0], page[1]])
 	for w in Glossary.WORDS:
 		out.append(["word " + w.name, w.text])
+	for t in HeroType.TYPES.values():
+		out.append(["type " + t.name, t.text])
 	for d in Compendium.TEXT.values() + [Compendium.COMMON]:
 		for part in d.plan:
 			out.append(["compendium " + part[0], part[1]])
