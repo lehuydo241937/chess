@@ -92,6 +92,10 @@ func add_landmarks(faction: String, cells: Array) -> void:
 		Models.breathe(n, randf())
 		_landmarks.append([c, n])
 
+## How many landmarks stand around the board.
+func landmarks() -> int:
+	return _landmarks.size()
+
 # --- Marks ---------------------------------------------------------------
 
 func mark(kind: String, cells: Array) -> void:

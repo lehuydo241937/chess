@@ -14,6 +14,10 @@ static func cost(card: String, target: UnitState = null) -> int:
 static func ap_cost(card: String, target: UnitState = null) -> int:
 	return 2 if GameData.cards[card].type == "Transformation" and target != null and target.base == "King" else 1
 
+## The actions that have to be left. After Haste one more is needed, or it would be for nothing.
+static func ap_needed(card: String, target: UnitState = null) -> int:
+	return ap_cost(card, target) + int(card == "haste")
+
 static func _act(card: String, to := Vector2i.ZERO, section := "") -> Dictionary:
 	return {"t": "card", "card": card, "to": to, "section": section}
 
@@ -30,6 +34,8 @@ static func useless(u: UnitState, card: String) -> String:
 		"overdrive":
 			if u.stunned > 0:
 				return "It is stunned"
+			if u.fresh:
+				return "It can act from the next turn on"
 		"aegis":
 			if u.shield >= GameState.SHIELD_LIMIT:
 				return "It has %d shield already" % GameState.SHIELD_LIMIT
@@ -62,6 +68,8 @@ static func why_not(s: GameState, card: String) -> String:
 		return "Needs %d mana, you have %d" % [cost(card), p.mana]
 	if GameData.cards[card].has("reach"):
 		return "No enemy " + _reach_text(card)
+	if s.units.values().any(func(u): return _fits(s, u, GameData.cards[card].target, card, s.turn) and p.ap < ap_needed(card, u)):
+		return _too_few_actions(card)
 	if s.units.values().any(func(u): return u.side == s.turn and useless(u, card) != "" and _may(s, u, GameData.cards[card].target, card, s.turn)):
 		return "It would not help any of your pieces"
 	return {"ally_hurt": "No piece is hurt", "ally_acted": "No piece has moved yet", "ally_trap": "Traps go on heroes with a free place",
@@ -71,6 +79,9 @@ static func why_not(s: GameState, card: String) -> String:
 		"ally_item_body": "No piece has a free place", "ally_rune": "No piece has a free place", "section": "You have all the land there is",
 		"home_empty": "Your half is full"}.get(GameData.cards[card].target, "No piece to play it on")
 
+static func _too_few_actions(card: String) -> String:
+	return "Needs 2 actions: 1 for the card, 1 to move" if card == "haste" else "The King needs 2 actions"
+
 ## Why it cannot be played on this piece; empty if it can.
 static func why_not_on(s: GameState, card: String, u: UnitState) -> String:
 	var side := s.turn
@@ -79,8 +90,8 @@ static func why_not_on(s: GameState, card: String, u: UnitState) -> String:
 	if target in ["none", "section", "home_empty", "dead_host"]:
 		return ""
 	var fits := _fits(s, u, target, card, side)
-	if fits and p.mana >= cost(card, u) and p.ap >= ap_cost(card, u):
-		return ""
+	if fits and p.mana >= cost(card, u):
+		return "" if p.ap >= ap_needed(card, u) else _too_few_actions(card)
 	if target == "enemy_body":
 		if u.side == side:
 			return "Only for an enemy"
@@ -96,9 +107,7 @@ static func why_not_on(s: GameState, card: String, u: UnitState) -> String:
 			return "This piece cannot become a hero"
 		if not fits:
 			return "No room: a %s %s covers %s" % [u.base, GameData.cards[card].role, GameData.squares_text(GameData.shape(u.faction, u.base, GameData.cards[card].role, side))]
-		if p.mana < cost(card, u):
-			return "A %s needs %d mana, you have %d" % [u.base, cost(card, u), p.mana]
-		return "The King needs 2 actions"
+		return "A %s needs %d mana, you have %d" % [u.base, cost(card, u), p.mana]
 	if target == "ally_trap" and not u.is_heroic():
 		return "Traps go on heroes"
 	if target == "ally_acted":
@@ -144,7 +153,7 @@ static func options(s: GameState, card: String) -> Array:
 					out.append(_act(card, c))
 		_:
 			for u in s.units.values():
-				if _fits(s, u, d.target, card, side) and p.mana >= cost(card, u) and p.ap >= ap_cost(card, u):
+				if _fits(s, u, d.target, card, side) and p.mana >= cost(card, u) and p.ap >= ap_needed(card, u):
 					out.append(_act(card, u.pos))
 	return out
 

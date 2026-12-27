@@ -756,6 +756,27 @@ def pause(k, s):
             k.box((.21, .18, .78), (x, -.12, 0), "Gold", bevel=.04)
 
 
+def undo(k, s):
+    """An arrow that turns back, against the clock, on the disc of the pause bars."""
+    medal(k, s)
+    r, first, last = .37, -70, 165
+    arc = [(math.cos(math.radians(a)) * r, -.12, math.sin(math.radians(a)) * r) for a in range(first, last + 1, 235 // 10)]
+    if s == "iron":
+        out, back = ([(math.cos(math.radians(a)) * q, math.sin(math.radians(a)) * q) for a in range(first, last + 1, 5)] for q in (r + .095, r - .095))
+        k.plate(out + back[::-1], .16, "IronAccent", (0, -.12, 0), bevel=.03)
+        k.ball(.045, (arc[0][0], -.22, arc[0][2] + .02), "Steel", s=(1, .6, 1))
+    elif s == "eldritch":
+        k.tube(arc, [.030 + .075 * i / (len(arc) - 1) for i in range(len(arc))], "Bone", 18)
+        k.torus(.110, .032, (arc[5][0], -.12, arc[5][2]), "EldFlesh", (0, 90, 0), seg=24)
+    else:
+        k.tube(arc, [.090] * len(arc), {"dragon": "Jade", "aether": "AetherGlow"}.get(s, "Gold"), 24)
+        k.ball(.120, arc[0], {"dragon": "DragonAccent"}.get(s, "Gold"), s=(1, .8, 1))
+    a = math.radians(last)
+    x, z, along, across = math.cos(a) * r, math.sin(a) * r, (-math.sin(a), math.cos(a)), (math.cos(a), math.sin(a))
+    tip = [(x + along[0] * .36, z + along[1] * .36), (x + across[0] * .27, z + across[1] * .27), (x - across[0] * .27, z - across[1] * .27)]
+    k.plate(tip, .20, {"iron": "IronAccent", "eldritch": "Bone", "dragon": "DragonAccent"}.get(s, "Gold"), (0, -.13, 0), bevel=.04)
+
+
 def lock(k, s, lift=0.0):
     """What a faction that is not unlocked yet wears. With `lift` it stands open."""
     with k.kind("body", join=True):
@@ -779,7 +800,7 @@ PARTS = {
     "back": (*CARD, 200, back), "card": (*CARD, 200, front), "emblem": (1.92, 1.92, 134, emblem),
     "mana": (1.72, 1.72, 94, mana), "empty": (1.72, 1.72, 94, lambda k, s: mana(k, s, False)),
     "point": (1.92, 1.92, 84, point), "now": (2.16, 2.16, 120, now),
-    "pause": (1.92, 1.92, 84, pause),
+    "pause": (1.92, 1.92, 84, pause), "undo": (1.92, 1.92, 84, undo),
 }
 ONLY = {
     "aether_gear": (2.16, 2.16, 120, gear), "eldritch_ball": (2.16, 2.16, 120, ball), "eldritch_iris": (2.16, 2.16, 120, iris),

@@ -20,7 +20,7 @@ Chess War starts as a normal game of chess. Then your pieces stop being normal.
 
 You begin with Iron Sovereignty and unlock the others by playing.
 
-Play against the computer, or with a friend on the same PC.
+Play against the computer, or with a friend on the same PC. Against the computer you can undo your last turn.
 
 ## Made with AI
 

@@ -438,7 +438,7 @@ static inline int look(const State &s, const Unit &u, int c, bool one) {
 static inline void land_on(const State &s, const Unit &u, int c, List *moves, List *attacks, bool one) {
 	int there = look(s, u, c, one);
 	if (there == FREE) {
-		if (moves && !moves->has(c)) moves->add(c);
+		if (moves && !moves->has(c) && !(attacks && attacks->has(c))) moves->add(c);
 	} else if (there == FOE && attacks && !attacks->has(c))
 		attacks->add(c);
 }
@@ -1285,7 +1285,7 @@ static bool uses_move(int id) { return id == research || id == synthesize || id 
 static bool ready(const State &s, const Unit &u, int id) {
 	if (u.side != s.turn || u.stunned > 0 || u.cd[id] || s.pl[u.side].ap < SKILLCFG[id].ap) return false;
 	if (uses_move(id) && u.acted) return false;
-	if (id == stim && u.hp < 2 && u.base != KING) return false;
+	if (id == stim && (u.fresh || (u.hp < 2 && u.base != KING))) return false;
 	return !(id == salvage && s.pl[u.side].mana >= K.mana_cap);
 }
 static int flock_neighbours(State &s, Unit &u, Unit **out) {
@@ -1568,12 +1568,13 @@ static void use_skill(State &s, Unit &u, int id, int to) {
 		case join_: {
 			Unit *others[8];
 			int k = flock_neighbours(s, u, others), cells[8], nc = 0;
-			bool acted = false;
+			bool acted = false, fresh = false;
 			for (int i = 0; i < k; i++) u.stunned = std::max(u.stunned, others[i]->stunned);
 			for (int i = 0; i < u.n; i++) cells[nc++] = u.pos + u.ofs[i];
 			for (int i = 0; i < k; i++) {
 				for (int j = 0; j < others[i]->n; j++) cells[nc++] = others[i]->pos + others[i]->ofs[j];
 				acted = acted || others[i]->acted;
+				fresh = fresh || others[i]->fresh;
 				remove(s, *others[i]);
 			}
 			u.infection = 0;
@@ -1584,6 +1585,7 @@ static void use_skill(State &s, Unit &u, int id, int to) {
 			}
 			u.hp = u.max_hp = (int8_t)nc;
 			u.acted = acted;
+			u.fresh = fresh;
 			break;
 		}
 		case blessing:
@@ -1734,7 +1736,7 @@ static bool can_suffer(const Unit &u, int card) { return card == infest ? u.infe
 static bool useless(const Unit &u, int card) {
 	switch (card) {
 		case haste: return u.stunned || u.fresh || (is_rooted(u) && attack_pattern(u) == P_NONE);
-		case overdrive: return u.stunned;
+		case overdrive: return u.stunned || u.fresh;
 		case aegis: return u.shield >= SHIELD_LIMIT;
 		case rune_ward: return u.bare_king();
 		case recall_:
@@ -1792,6 +1794,8 @@ static int card_cost(int card, const Unit *u) {
 	return c >= 0 ? c : u ? RITE_COST[u->base] : 2;
 }
 static int card_ap(int card, const Unit *u) { return CARDCFG[card].type == RITE && u && u->base == KING ? 2 : 1; }
+/// After Haste one more action is needed, or it would be for nothing.
+static int card_ap_needed(int card, const Unit *u) { return card_ap(card, u) + (card == haste); }
 template <class F> static void card_options(State &s, int card, F f) {
 	int side = s.turn;
 	Player &p = s.pl[side];
@@ -1837,7 +1841,7 @@ template <class F> static void card_options(State &s, int card, F f) {
 		default:
 			for (int i = 0; i < s.nunits; i++) {
 				Unit &u = s.units[i];
-				if (!u.alive || p.mana < card_cost(card, &u) || p.ap < card_ap(card, &u) || !fits(s, u, d.target, card, side)) continue;
+				if (!u.alive || p.mana < card_cost(card, &u) || p.ap < card_ap_needed(card, &u) || !fits(s, u, d.target, card, side)) continue;
 				a.to = u.pos;
 				f(a);
 			}
@@ -2039,7 +2043,6 @@ static void start_turn(State &s) {
 		Unit &u = s.units[i];
 		if (!u.alive || u.side != me) continue;
 		u.acted = u.fresh = u.charge_used = false;
-		u.extra = 0;
 		u.guard_ready = true;
 		u.shield = 0;
 		for (int k = 0; k < SKILLS; k++) u.cd[k] = u.cd[k] ? u.cd[k] - 1 : 0;
@@ -2078,8 +2081,12 @@ static void start_turn(State &s) {
 	if (king && king->form == HERO && king->role == ARC) draw(s, me);
 }
 static void end_turn(State &s) {
-	for (int i = 0; i < s.nunits; i++)
-		if (s.units[i].alive && s.units[i].side == s.turn && s.units[i].stunned > 0) s.units[i].stunned--;
+	for (int i = 0; i < s.nunits; i++) {
+		Unit &u = s.units[i];
+		if (!u.alive || u.side != s.turn) continue;
+		if (u.stunned > 0) u.stunned--;
+		u.extra = 0;
+	}
 	s.pl[s.turn].war_cry = false;
 	s.turn = (int8_t)(1 - s.turn);
 	if (s.turn == 0 && ++s.turn_number > K.draw_turn) {

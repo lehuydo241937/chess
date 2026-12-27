@@ -140,6 +140,7 @@ its own, so a change to them also has to go to the server (`server/README.md`).
 | `effects.gd` | short effects |
 | `entrance.gd`, `stage_props.gd` | the transformation scenes, and the things that appear in them |
 | `chronicle.gd` | a move in words and pictures, for the timeline; what a click will do |
+| `rewind.gd` | where Undo leads against the computer |
 | `dossier.gd` | everything a player may know about a piece |
 | `standing.gd` | what a faction is working towards |
 

@@ -181,6 +181,8 @@ static func preview(s: GameState, a: Dictionary, t: GameState) -> Array:
 			if GameData.cards[a.card].target == "ally_rite":
 				events = events.filter(func(e): return e.e == "aside")
 	out.append_array(results(events, names(s, side), t, true))
+	if a.get("card", a.get("skill", "")) in ["stim", "overdrive"] and t.players[side].ap < 1:
+		out.append("No action left for the extra move.")
 	if t.winner == -1:
 		var foes := t.king_danger(side)
 		var before := s.king_danger(side)

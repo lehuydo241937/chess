@@ -1017,8 +1017,9 @@ func spawn_helling(side: int, c: Vector2i) -> UnitState:
 
 func _end_turn() -> void:
 	for u in units.values():
-		if u.side == turn and u.stunned > 0:
-			u.stunned -= 1
+		if u.side == turn:
+			u.stunned = maxi(0, u.stunned - 1)
+			u.extra = 0
 	players[turn].war_cry = false
 	turn = 1 - turn
 	if turn == 0:
@@ -1047,7 +1048,6 @@ func _start_turn() -> void:
 		if u.side != turn:
 			continue
 		u.acted = false
-		u.extra = 0
 		u.fresh = false
 		u.guard_ready = true
 		u.charge_used = false

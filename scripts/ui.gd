@@ -7,6 +7,7 @@ signal curtain_closed
 const SECTIONS := ["home", "left", "right", "back"]
 
 const EDGE := 16.0
+const MEDAL := 66.0  ## size of the round buttons
 ## Lifted cards lie above most things, but a window lies above them, and the curtain above all.
 const OVER_CARDS := 60
 ## The hint lies on the resting cards, but a card that is read lies on the hint.
@@ -30,6 +31,7 @@ var _warning_box := PanelContainer.new()
 var _hand := HandView.new()
 var _end: Button
 var _pause: Button
+var _undo: Button
 var _hovered: UnitState
 var _sections := PanelContainer.new()
 var _section_row := HBoxContainer.new()
@@ -114,21 +116,27 @@ func _place_sides() -> void:
 func _build_top() -> void:
 	_put(timeline, Control.PRESET_CENTER_TOP, Rect2(-Timeline.SIZE.x / 2.0, 4, Timeline.SIZE.x, Timeline.SIZE.y))
 	timeline.pointed.connect(func(cells): _world.board.mark("past", cells))
-	_pause = Button.new()
-	_pause.focus_mode = Control.FOCUS_NONE
-	_pause.expand_icon = true
+	_pause = _medal(open_pause, "tap")
 	_pause.tooltip_text = "Pause (Esc)"
-	_pause.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_pause.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	for look in ["normal", "hover", "pressed", "focus"]:
-		_pause.add_theme_stylebox_override(look, StyleBoxEmpty.new())
-	_pause.add_theme_color_override("icon_hover_color", Color(1.35, 1.35, 1.35))
-	_pause.add_theme_color_override("icon_pressed_color", Color(0.75, 0.75, 0.75))
-	Look.touchable(_pause)
-	_pause.pressed.connect(func():
-		Sound.press("tap", _pause)
-		open_pause())
-	_put(_pause, Control.PRESET_TOP_RIGHT, Rect2(-EDGE - 66, EDGE - 10, 66, 66))
+	_put(_pause, Control.PRESET_TOP_RIGHT, Rect2(-EDGE - MEDAL, EDGE - 10, MEDAL, MEDAL))
+
+## A round button that is only a picture.
+func _medal(pressed: Callable, way: String) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.expand_icon = true
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	for look in ["normal", "hover", "pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(look, StyleBoxEmpty.new())
+	b.add_theme_color_override("icon_hover_color", Color(1.35, 1.35, 1.35))
+	b.add_theme_color_override("icon_pressed_color", Color(0.75, 0.75, 0.75))
+	b.add_theme_color_override("icon_disabled_color", Color(0.45, 0.45, 0.52, 0.55))
+	Look.touchable(b)
+	b.pressed.connect(func():
+		Sound.press(way, b)
+		pressed.call())
+	return b
 
 func _shadow(l: Label) -> void:
 	l.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.09, 0.85))
@@ -147,6 +155,8 @@ func _build_hand() -> void:
 	_end.add_theme_font_override("font", Look.title_font())
 	_end.tooltip_text = "Enter"
 	_put(_end, Control.PRESET_BOTTOM_RIGHT, Rect2(-EDGE - 214, -EDGE - 88, 214, 88))
+	_undo = _medal(func(): _world.undo(), "back")
+	_put(_undo, Control.PRESET_BOTTOM_RIGHT, Rect2(-EDGE - 107 - MEDAL / 2.0, -EDGE - 94 - MEDAL, MEDAL, MEDAL))
 	_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_warning_box.add_child(_warning)
@@ -245,6 +255,7 @@ func refresh() -> void:
 		_warning.text = danger_text(s, side)
 	coach.refresh(faction(), s.turn_number, Session.known, Session.hints and not _world.is_away(_world.viewer) and not over and not curtain_is_up())
 	_warning_box.visible = _warning.text != ""
+	_refresh_undo()
 	_refresh_hand()
 	_refresh_sections()
 	_refresh_unit()
@@ -254,6 +265,17 @@ func refresh() -> void:
 	var idle: bool = mine and s.players[side].ap == 0
 	_end.add_theme_stylebox_override("normal", Dress.button(_skin, Color(1.5, 1.35, 1.05) if idle else Color.WHITE, 0.45))
 	_end.add_theme_color_override("font_color", Look.GOLD if idle else Look.IVORY)
+
+## Undo is only there against the computer, and the warning stands above it then.
+func _refresh_undo() -> void:
+	_undo.visible = _world.against_computer()
+	_undo.disabled = not _world.can_undo()
+	_undo.mouse_default_cursor_shape = Control.CURSOR_ARROW if _undo.disabled else Control.CURSOR_POINTING_HAND
+	_undo.tooltip_text = "Undo (Ctrl+Z)\n" + _world.undo_text()
+	var low := -EDGE - 100 - (MEDAL + 4 if _undo.visible else 0.0)
+	if _warning_box.offset_bottom != low:
+		_warning_box.offset_top = low
+		_warning_box.offset_bottom = low
 
 static func danger_text(s: GameState, side: int) -> String:
 	var foes := s.king_danger(side)
@@ -270,6 +292,7 @@ func _dress() -> void:
 		_skin = f
 		_root.theme = Dress.theme(f)
 		_pause.icon = Dress.picture(f, "pause")
+		_undo.icon = Dress.picture(f, "undo")
 		for look in [["hover", Color(1.4, 1.4, 1.4)], ["pressed", Color(0.75, 0.75, 0.75)], ["disabled", Color(0.55, 0.55, 0.60)]]:
 			_end.add_theme_stylebox_override(look[0], Dress.button(f, look[1], 0.45))
 	_place_sides()
@@ -432,7 +455,7 @@ func announce(text: String, side: int) -> void:
 ## Puts the title of a transformation scene up and the rest away; 0 is normal, 1 the scene.
 func show_title(amount: float) -> void:
 	title_card.show_up(amount)
-	for n: Control in [overlay, _hand, _end, panel, timeline, _pause, _warning_box, _hint, coach, tip] + _plates + _decks:
+	for n: Control in [overlay, _hand, _end, _undo, panel, timeline, _pause, _warning_box, _hint, coach, tip] + _plates + _decks:
 		n.modulate.a = 1.0 - amount
 	if amount == 0.0:
 		refresh()
@@ -519,8 +542,16 @@ func show_result() -> void:
 	var lost: bool = s.winner != -1 and _world.is_away(s.winner) and not _world.is_away(1 - s.winner)
 	var played_by: int = _world.viewer if s.is_draw or s.winner == -1 else 1 - s.winner if lost else s.winner
 	Sound.side(s.players[played_by].faction, "lose" if lost else "win")
-	_open_dialog(_result, Look.GOLD if s.is_draw else Look.SIDE[s.winner], ending_text(), [
-		["Play again", _restart], ["Look at the board", close_dialog], ["Main menu", _to_menu]], _world.opened.map(func(f): return UnlockView.new(f)))
+	_open_dialog(_result, Look.GOLD if s.is_draw else Look.SIDE[s.winner], ending_text(), _ways_on(), _world.opened.map(func(f): return UnlockView.new(f)))
+
+## What can be done after the match.
+func _ways_on() -> Array:
+	var out := [["Play again", _restart], ["Look at the board", close_dialog], ["Main menu", _to_menu]]
+	if _world.can_undo():
+		out.insert(1, ["Undo last turn", func():
+			close_dialog()
+			_world.undo()])
+	return out
 
 ## How the match ended.
 func ending_text() -> String:
@@ -683,6 +714,12 @@ func end_button() -> Button:
 
 func pause_button() -> Button:
 	return _pause
+
+func undo_button() -> Button:
+	return _undo
+
+func result_choices() -> Array:
+	return _ways_on().map(func(c): return c[0])
 
 func deck_shown() -> Dictionary:
 	return _deck_view.cards if deck_is_open() else {}

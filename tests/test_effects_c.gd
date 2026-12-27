@@ -487,7 +487,7 @@ func test_c9_who_may_use_an_ability() -> void:
 				s.players[0].ap = 0
 			elif state == "not its turn":
 				s.turn = 1
-			var able: bool = state == "ready" or (state in ["moved", "arrived"] and not id in ["research", "join"])
+			var able: bool = state == "ready" or (state in ["moved", "arrived"] and not id in ["research", "join"] and not (id == "stim" and state == "arrived"))
 			eq(use(s, u, id), able, "%s, %s" % [id, state])
 			var why: Array = s.skill_list(u).filter(func(k): return k.id == id)
 			if not able and state != "ready" and not why.is_empty():

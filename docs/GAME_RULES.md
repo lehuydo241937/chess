@@ -47,8 +47,11 @@ tuned without touching code.
 - **[mine]** Stim Pack costs a hero 1 HP. A King hero has only one, so he pays none.
 - **[mine]** Stim Pack and Overdrive Stim give one more move or attack this turn, no matter whether the
   piece has already used its own. Each of the two still costs 1 action. What is not used is lost at
-  the end of the turn. Haste is only for a piece that has already moved,
-  not for one that has just arrived.
+  the end of the turn. Haste is only for a piece that has already moved.
+- **[mine]** Haste needs 2 actions: 1 for the card and 1 for the move it gives. The two stims can be
+  used with the last action, because the stronger attack stays; the pointer warns that the move is lost.
+- **[mine]** A piece that has just arrived waits for the next turn, whatever it is given: neither Haste
+  nor a stim wakes it. A flock with a new member waits as well.
 - **[mine]** A card cannot be played on a piece it would do nothing for, and says why
   (`CardRules.useless`): Winged Boots on whoever reaches all 8 squares anyway, Jump Jets on Knights,
   Vampire Fang with 1 HP, damage items on whoever cannot attack, Aegis at 4 shield, Rune of Warding
@@ -165,6 +168,12 @@ of this changes the rules.
 - **The line at the bottom** says how to go on with the ability or card that has just been chosen, for
   example "Stim Pack: click the glowing Breacher Tank to use it." (`scripts/ui/hint_bar.gd`). Nothing
   in the panels and on the buttons gives such instructions.
+- **Undo** (the round arrow above *End turn*, or Ctrl+Z; only against the computer): leads back to the
+  start of the closest turn. That is the turn being played, or, as long as nothing has been done in
+  it, the one before, and the moves of the computer are taken back as well. After that it works
+  again only when the player has made a move, attack, card or ability; to end the turn is none. So it
+  never leads back more than one turn. Cards and chance come again as they were. A defeat can
+  be taken back, a victory cannot, and a match counts only once for unlocking. (`scripts/view/rewind.gd`)
 - **Questions**: before a match is given up (*Restart match*, *Main menu*) and before a turn is ended
   while the King is in danger, a window asks and offers two answers.
 - **A spell with a range** lights up the squares it reaches while it is chosen.

@@ -58,7 +58,7 @@ static func why_not(s: GameState, u: UnitState, id: String) -> String:
 		return "Ready in %d turn%s" % [u.cooldowns[id], "" if u.cooldowns[id] == 1 else "s"]
 	if s.players[u.side].ap < int(GameData.skills[id].ap):
 		return "No actions left" if s.players[u.side].ap < 1 else "Needs %d actions" % int(GameData.skills[id].ap)
-	if id in USES_MOVE and u.acted:
+	if id in USES_MOVE and u.acted or id == "stim" and u.fresh:
 		return "Can act next turn" if u.fresh else "Its move is used"
 	if id == "stim" and u.hp < 2 and u.base != "King":
 		return "Needs 2 HP"
@@ -369,6 +369,7 @@ static func _join(s: GameState, u: UnitState) -> void:
 		s.grid[c] = u.id
 	# A flock whose members had not moved yet can still march this turn.
 	u.acted = others.any(func(t): return t.acted)
+	u.fresh = others.any(func(t): return t.fresh)
 	u.stunned = others.reduce(func(most, t): return maxi(most, t.stunned), u.stunned)
 	s.ev({"e": "join", "id": u.id, "absorbed": others.map(func(t): return t.id)})
 

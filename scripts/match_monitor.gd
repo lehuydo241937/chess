@@ -50,6 +50,7 @@ var opened: Array = []  ## factions that this match has unlocked
 var _counted := false
 var _mood := Mood.new()
 var _salt := randi() % 100000
+var _rewind := Rewind.new()
 
 @onready var board: Board = $Board
 @onready var camera: CameraPivot = $CameraPivot
@@ -100,6 +101,9 @@ func load_state(s: GameState) -> void:
 	camera.look_from(viewer, true)
 	board.show_names(viewer)
 	_sync()
+	_add_landmarks()
+	_rewind = Rewind.new()
+	_mark_turn()
 	cancel()
 
 func is_computer(side: int) -> bool:
@@ -108,6 +112,10 @@ func is_computer(side: int) -> bool:
 ## Nobody at this screen plays this side: the computer does, or somebody on the server.
 func is_away(side: int) -> bool:
 	return side != online.side if online != null else Session.computer[side]
+
+## One person against the computer.
+func against_computer() -> bool:
+	return is_computer(0) != is_computer(1)
 
 ## The enemies that could kill the King of whoever plays now; only told to people.
 func threats() -> Array:
@@ -328,8 +336,11 @@ func do(a: Dictionary) -> bool:
 		online.act(a)
 		return true
 	var about := _about(a)
+	var by := state.turn
 	if not state.apply(a):
 		return false
+	if not is_away(by):
+		_rewind.note(a)
 	var list := state.events.duplicate()
 	state.events.clear()
 	await _play_back(a, about, list)
@@ -362,6 +373,8 @@ func _play_back(a: Dictionary, about: Dictionary, list: Array) -> void:
 		entry.more = Chronicle.results(list, about.names, state)
 	_sync()
 	busy = false
+	if a.t == "end":
+		_mark_turn()
 	# Whoever has got a second move is about to make it.
 	if a.t != "end" and state.units.has(actor) and may_act() and state.players[state.turn].ap > 0 and state.can_act(state.units[actor]):
 		selected = actor
@@ -410,6 +423,53 @@ func trouble() -> String:
 	if online.lost:
 		return "Connection lost. Trying to get back into the match."
 	return "The enemy has lost the connection. If they do not come back soon, you win." if _missing else ""
+
+# --- Undo ----------------------------------------------------------------
+
+## A turn of the person against the computer begins: this is where Undo leads back to.
+func _mark_turn() -> void:
+	if against_computer() and not is_away(state.turn) and state.winner == -1 and not state.is_draw:
+		_rewind.turn_begins(state, history)
+
+## Not while the computer plays, and not after a victory.
+func can_undo() -> bool:
+	var over := state.winner != -1 or state.is_draw
+	var mine := not is_away(state.turn) if not over else state.winner == -1 or is_away(state.winner)
+	return against_computer() and mine and not busy and _rewind.is_open()
+
+func undo_text() -> String:
+	return _rewind.text(is_away(state.turn) or state.winner != -1 or state.is_draw)
+
+## Back to the beginning of the closest turn, see Rewind.
+func undo() -> void:
+	if not can_undo():
+		return
+	tool = {}
+	selected = 0
+	var land := state.tiles
+	var then := _rewind.back()
+	state = then.state
+	history = then.history
+	opened = []
+	_mood = Mood.new()
+	_seconds = turn_time
+	board.mark("last", [])
+	if land != state.tiles:
+		board.clear()
+		board.show_names(viewer)
+	_sync()
+	if land != state.tiles:
+		_add_landmarks()
+		camera.frame(board.bounds())
+	cancel()
+	Sound.side(state.players[state.turn].faction, "turn")
+	ui.announce("Back to turn %d" % state.turn_number, viewer)
+
+## The landmarks of all land that has been shaped.
+func _add_landmarks() -> void:
+	for side in 2:
+		for section in state.players[side].sections:
+			board.add_landmarks(state.players[side].faction, GameState.section_cells(side, section))
 
 ## Infection that comes from standing on Eldritch land is nobody's move, so it is told here.
 func _tell_land(events: Array) -> void:
@@ -870,6 +930,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			cancel()
 	elif event.is_action_pressed("end_turn"):
 		end_turn()
+	elif event.is_action_pressed("undo"):
+		undo()
 
 func _process(delta: float) -> void:
 	Models.poll()

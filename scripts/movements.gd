@@ -142,7 +142,7 @@ static func _pattern(s: GameState, u: UnitState, pattern: String, moves: Array, 
 static func _land(s: GameState, u: UnitState, c: Vector2i, moves: Array, attacks: Array, one := false) -> void:
 	var there := _look(s, u, c, one)
 	if there == FREE:
-		if not c in moves:
+		if not c in moves and not c in attacks:  # a free square to attack is a pawn taken in passing
 			moves.append(c)
 	elif there == FOE and not c in attacks:
 		attacks.append(c)
@@ -187,10 +187,16 @@ static func _pawn(s: GameState, u: UnitState, moves: Array, attacks: Array) -> v
 		if id != 0:
 			if s.units[id].side != u.side:
 				attacks.append(c)
-		elif s.en_passant.has(c):
-			var passed: UnitState = s.units.get(s.en_passant[c])
-			if passed != null and passed.side != u.side and passed.pos == c - f:
-				attacks.append(c)
+		elif taken_in_passing(s, u, c) != null:
+			attacks.append(c)
+
+## The enemy pawn that `u` takes on the free square `c`, or null. Everybody else, and a pawn that
+## comes from straight behind, only steps onto that square.
+static func taken_in_passing(s: GameState, u: UnitState, c: Vector2i) -> UnitState:
+	if not s.en_passant.has(c) or move_pattern(u) != "pawn" or c.x == u.pos.x:
+		return null
+	var t: UnitState = s.units.get(s.en_passant[c])
+	return t if t != null and t.side != u.side and t.pos == c - Vector2i(0, forward(u.side)) else null
 
 static func _castle(s: GameState, u: UnitState, moves: Array) -> void:
 	if u.has_moved:
@@ -254,9 +260,9 @@ static func by_square(s: GameState, u: UnitState, cells: Array, foes := false) -
 static func victims(s: GameState, u: UnitState, to: Vector2i) -> Array:
 	if not strikes_with_body(u) and u.form != "helling":
 		var t: UnitState = s.unit_at(to)
-		if t == null and s.en_passant.has(to):
-			t = s.units.get(s.en_passant[to])
-		return [t] if t != null else []
+		if t == null:
+			t = taken_in_passing(s, u, to)
+		return [t] if t != null and t.side != u.side else []
 	var out: Array = []
 	for o in u.offsets:
 		var t: UnitState = s.unit_at(to + o)

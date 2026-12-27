@@ -92,7 +92,7 @@ static func paragraph(text: String, size := 20, color := IVORY) -> Label:
 static func way_of(text: String) -> String:
 	if text in ["Play", "Start", "Find match", "End turn", "Open a room", "Join a room", "Join anyway", "Play again", "Restart", "Give up"]:
 		return "heavy"
-	return "back" if text in ["Back", "Cancel", "Close", "Got it", "Continue", "Keep playing", "Look at the board"] else "tap"
+	return "back" if text in ["Back", "Cancel", "Close", "Got it", "Continue", "Keep playing", "Look at the board", "Undo last turn"] else "tap"
 
 static func button(text: String, pressed: Callable, size := 24, wide := 0.0) -> Button:
 	var b := Button.new()
