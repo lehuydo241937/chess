@@ -3,6 +3,8 @@ extends PanelContainer
 
 signal closed
 
+const ABOUT_REPORTS := "The moves, the result and the last pieces of your matches\nare sent to the maker of the game. Nothing about you."
+
 func _init(faction := Dress.NONE) -> void:
 	theme = Dress.theme(faction)
 	add_theme_stylebox_override("panel", Dress.frame(faction, 0.40, 38.0))
@@ -19,11 +21,13 @@ func _init(faction := Dress.NONE) -> void:
 	_switch(col, "Fullscreen", Session.fullscreen, func(on): Session.show_fullscreen(on))
 	_switch(col, "Transformation scenes", Session.scenes, func(on): Session.scenes = on)
 	_switch(col, "Hints", Session.hints, func(on): Session.hints = on)
+	if Reporter.address() != "":
+		_switch(col, "Send match reports", Session.reports, func(on): Session.reports = on).tooltip_text = ABOUT_REPORTS
 	col.add_child(Look.button("Back", func():
 		Session.save()
 		closed.emit(), 26))
 
-func _switch(col: Control, text: String, on: bool, changed: Callable) -> void:
+func _switch(col: Control, text: String, on: bool, changed: Callable) -> CheckButton:
 	var b := CheckButton.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
@@ -33,6 +37,7 @@ func _switch(col: Control, text: String, on: bool, changed: Callable) -> void:
 		Sound.press("notch", b))
 	Look.touchable(b)
 	col.add_child(b)
+	return b
 
 func _slider(col: Control, text: String, value: float, low: float, high: float, changed: Callable) -> void:
 	var row := HBoxContainer.new()

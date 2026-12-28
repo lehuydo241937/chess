@@ -21,3 +21,6 @@ __pycache__/
 /scr/model/character/placeholder_*
 /scr/model/environment/black_square.glb*
 /scr/model/environment/white_square.glb*
+
+# How to reach the home server (tools/matches.py)
+/server/home.txt

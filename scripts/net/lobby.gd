@@ -23,10 +23,12 @@ class Room:
 	var time := USUAL_TIME
 	var seats: Array[Seat] = []
 	var state: GameState
+	var log: MatchLog
 	var left := 0.0
 	var waited := 0.0
 
 var send := func(_who: int, _message: Dictionary): pass
+var keep := func(_report: Dictionary): pass
 var _rooms: Array[Room] = []
 var _room_of := {}
 
@@ -172,7 +174,10 @@ func _leave_room(who: int) -> void:
 func _start(r: Room) -> void:
 	if randi() % 2 == 1:
 		r.seats.reverse()
-	r.state = GameState.new_match(r.seats.map(func(s): return s.faction), r.seats.map(func(s): return s.style), randi())
+	var match_seed := randi()
+	r.state = GameState.new_match(r.seats.map(func(s): return s.faction), r.seats.map(func(s): return s.style), match_seed)
+	r.log = MatchLog.new(r.state, {"game": ProjectSettings.get_setting("application/config/version", ""), "rules": Wire.version(), "build": "server",
+		"mode": "online", "level": "", "turn_time": r.time, "seed": match_seed})
 	r.left = r.time + SLACK
 	for side in 2:
 		_tell_start(r, side, false)
@@ -188,16 +193,20 @@ func _do(r: Room, who: int, a: Dictionary) -> void:
 
 func _apply(r: Room, a: Dictionary) -> bool:
 	var by := r.state.turn
+	r.log.before(r.state, a)
 	if not r.state.apply(a):
 		return false
 	var events := r.state.events.duplicate()
 	r.state.events.clear()
+	r.log.after(r.state, a, events)
 	if a.t == "end":
 		r.left = r.time + SLACK
 	for side in 2:
 		_tell(r, side, {"t": "did", "action": Wire.told_action(a, by, side), "events": Wire.told(events, side), "state": Wire.view(r.state, side), "left": _seconds(r)})
 	if r.state.winner != -1 or r.state.is_draw:
 		_close(r)
+	elif a.t == "end":
+		_write_down(r, "left")
 	return true
 
 func _seconds(r: Room) -> float:
@@ -206,9 +215,15 @@ func _seconds(r: Room) -> float:
 func _finish(r: Room, winner: int, why: String) -> void:
 	for side in 2:
 		_tell(r, side, {"t": "over", "winner": winner, "why": why})
-	_close(r)
+	r.state.winner = winner
+	_close(r, why)
 
-func _close(r: Room) -> void:
+func _write_down(r: Room, why := "") -> void:
+	if not r.log.moves.is_empty():
+		keep.call(r.log.report(r.state, why))
+
+func _close(r: Room, why := "") -> void:
+	_write_down(r, why)
 	_rooms.erase(r)
 	for seat in r.seats:
 		_room_of.erase(seat.who)

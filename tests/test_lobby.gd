@@ -294,3 +294,26 @@ func test_one_player_can_play_only_one_match() -> void:
 	ask(p[0], "open")
 	eq(last(p[0]).t, "start", "nothing happens")
 	eq(lobby.matches().size(), 1, "still the one")
+
+func test_the_server_writes_down_every_match() -> void:
+	var kept: Array = []
+	lobby.keep = func(r): kept.append(r)
+	var p := pair()
+	act(p[0], {"t": "move", "id": real().unit_at(sq("e2")).id, "to": sq("e4")})
+	eq(kept.size(), 0, "not in the middle of a turn")
+	act(p[0], {"t": "end"})
+	eq([kept.size(), kept[-1].result.finished], [1, false], "after every turn, in case the server stops")
+	lobby.hear(p[1], {"t": "quit"})
+	var r: Dictionary = kept[-1]
+	eq([r.mode, r.result, r.moves.size()], ["online", {"finished": true, "winner": "White", "how": "gave up"}, 2], "and at the end")
+	eq([r.id, r.sides[0].by, r.sides[1].by], [kept[0].id, "person", "person"], "under the same number")
+	eq(r.moves[0].text, "Pawn e2 to e4", "with the moves")
+	p = pair({"time": 0})
+	act(p[0], {"t": "end"})
+	lobby.leave(p[0])
+	lobby.tick(Lobby.AWAY + 1.0)
+	eq(kept[-1].result, {"finished": true, "winner": "Black", "how": "left"}, "somebody stayed away")
+	var before := kept.size()
+	p = pair()
+	lobby.hear(p[0], {"t": "quit"})
+	eq(kept.size(), before, "a match without a move is none")

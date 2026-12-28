@@ -2,6 +2,7 @@ extends ViewCase
 
 func fresh(open_ones := [IRON]) -> void:
 	Session.unlocked = open_ones.duplicate()
+	Session.play_online = false
 
 func open_menu() -> MainMenu:
 	Session.instant = true

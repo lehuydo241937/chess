@@ -1,7 +1,7 @@
 extends SceneTree
 
 const POINTER := [Vector2(0, 0), Vector2(0, 40), Vector2(10, 31), Vector2(17, 47), Vector2(24, 44), Vector2(17, 28), Vector2(30, 28)]
-const SCENES := ["undo", "piece_info", "free_move", "king", "no_use", "decks", "computers"]
+const SCENES := ["undo", "piece_info", "free_move", "king", "no_use", "decks", "computers", "reports"]
 
 var world: Node
 var session: Node
@@ -251,6 +251,20 @@ func decks() -> void:
 			await photo("deck_" + deck.to_snake_case().replace(" ", "_"))
 			world.queue_free()
 			await process_frame
+
+func reports() -> void:
+	session.known = []
+	var menu: Node = load("res://scenes/menu.tscn").instantiate()
+	root.add_child(menu)
+	await wait(2.5)
+	await photo("title")
+	var settings: Button = menu.find_children("*", "Button", true, false).filter(func(b): return b.text == "Settings")[0]
+	await click(settings.get_global_rect().get_center())
+	await wait(1.0)
+	var own: CheckButton = menu.find_children("*", "CheckButton", true, false).filter(func(b): return b.text == "Send match reports")[0]
+	await glide(own.get_global_rect().get_center())
+	await wait(1.0)
+	await photo("settings")
 
 func computers() -> void:
 	session.speed = 1.8

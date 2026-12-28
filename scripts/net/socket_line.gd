@@ -7,6 +7,7 @@ var _socket := WebSocketPeer.new()
 
 func _init(address: String) -> void:
 	_socket.inbound_buffer_size = 1 << 20
+	_socket.outbound_buffer_size = 1 << 18
 	_socket.heartbeat_interval = ALIVE
 	if _socket.connect_to_url(address) != OK:
 		push_warning("Not an address: " + address)

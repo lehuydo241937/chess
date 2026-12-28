@@ -17,6 +17,7 @@ static var opens_setup := false
 var _cover := Cover.new()
 var _root := Control.new()
 var _page: Control
+var _note: Label
 var _mode := PVE
 var _human := 0
 var _faction: Array = Session.factions.duplicate()
@@ -92,7 +93,20 @@ func open_title() -> void:
 		var b := Look.button(item[0], item[1], 30, 360)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		col.add_child(b)
+	_note = null
+	if Session.known.is_empty() and Session.reports and Reporter.address() != "":
+		_note = Look.label(SettingsPanel.ABOUT_REPORTS + "\nYou can turn it off in the settings.", 21)
+		_note.add_theme_stylebox_override("normal", Look.box(Color("14110d", 0.86), Color("8a6a35"), 1, 8, 14))
+		_note.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		_note.offset_left = 120
+		_note.offset_top = -36
+		_note.offset_bottom = -36
+		_note.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		page.add_child(_note)
 	_show_page(page)
+
+func report_note() -> Label:
+	return _note
 
 func _open_panel(which: String) -> void:
 	var panel: PanelContainer = HelpPanel.new() if which == "help" else SettingsPanel.new()

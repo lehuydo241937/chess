@@ -18,6 +18,7 @@ var effects := 0.8
 var fullscreen := false
 var scenes := true
 var hints := true
+var reports := true
 
 var unlocked: Array = [GameData.FACTIONS[0]]
 var known: Array = []
@@ -61,6 +62,7 @@ func read(from: String) -> void:
 	fullscreen = f.get_value("settings", "fullscreen", fullscreen)
 	scenes = f.get_value("settings", "scenes", scenes)
 	hints = f.get_value("settings", "hints", hints)
+	reports = f.get_value("settings", "reports", reports)
 	turn_time = f.get_value("settings", "turn_time", turn_time)
 	var saved: Array = f.get_value("progress", "unlocked", [])
 	unlocked = GameData.FACTIONS.filter(func(n): return n in saved or key_to(n) == "")
@@ -75,6 +77,7 @@ func write(to: String) -> void:
 	f.set_value("settings", "fullscreen", fullscreen)
 	f.set_value("settings", "scenes", scenes)
 	f.set_value("settings", "hints", hints)
+	f.set_value("settings", "reports", reports)
 	f.set_value("settings", "turn_time", turn_time)
 	f.set_value("settings", "level", level)
 	f.set_value("progress", "unlocked", unlocked)

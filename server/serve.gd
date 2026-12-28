@@ -3,6 +3,7 @@ extends SceneTree
 const PORT := 8798
 const PLAYERS := 300
 const LARGEST := 4096
+const REPORT := 1 << 16
 const TALKATIVE := 40
 const GREETING := 10.0
 const IDLE := 60.0
@@ -17,6 +18,7 @@ var _door := TCPServer.new()
 var _players := {}
 var _next := 1
 var _lobby := Lobby.new()
+var _archive: Archive
 var _second := 0.0
 var _report := 0.0
 
@@ -29,6 +31,8 @@ func _initialize() -> void:
 		quit(1)
 		return
 	_lobby.send = _send
+	_archive = Archive.new(_option("matches", "user://matches"))
+	_lobby.keep = _archive.keep
 	print("Chess War server, rules %s, port %d" % [Wire.version(), port])
 
 func _option(name: String, usual: String) -> String:
@@ -53,7 +57,7 @@ func _process(delta: float) -> bool:
 	_report += delta
 	if _report > 3600.0:
 		_report = 0.0
-		print("%d players, %d matches" % [_players.size(), _lobby.matches().size()])
+		print("%d players, %d matches, %d reports" % [_players.size(), _lobby.matches().size(), _archive.count])
 	return false
 
 func _let_in(line: StreamPeerTCP) -> void:
@@ -61,7 +65,7 @@ func _let_in(line: StreamPeerTCP) -> void:
 		line.disconnect_from_host()
 		return
 	var p := Player.new()
-	p.socket.inbound_buffer_size = LARGEST * 4
+	p.socket.inbound_buffer_size = REPORT * 2
 	p.socket.outbound_buffer_size = 1 << 18
 	p.socket.max_queued_packets = 64
 	p.socket.heartbeat_interval = ALIVE
@@ -80,10 +84,15 @@ func _listen_to(who: int, p: Player, delta: float) -> void:
 			while p.socket.get_available_packet_count() > 0:
 				var bytes := p.socket.get_packet()
 				p.said += 1
-				if bytes.size() > LARGEST or p.said > TALKATIVE:
+				var m := Wire.read(bytes) if bytes.size() <= REPORT else {}
+				var is_report: bool = m.get("t") is String and m.t == "report"
+				if bytes.size() > LARGEST and not is_report or p.said > TALKATIVE:
 					p.socket.close(1008, "Too much")
 					return
-				_lobby.hear(who, Wire.read(bytes))
+				if is_report:
+					_send(who, _archive.answer(m))
+				else:
+					_lobby.hear(who, m)
 			if p.age > IDLE:
 				p.socket.close(1000, "Idle")
 		WebSocketPeer.STATE_CLOSED:

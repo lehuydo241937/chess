@@ -1,7 +1,7 @@
 # Structure of the project
 
-How Chess War is put together: the folders, the layers of the code, what happens during a match,
-and what every script is for. `README.md` answers "where do I change this?" and explains the
+How Chess War is put together: the folders, the layers of the code, and what happens during a
+match. What every function is for is in `FUNCTIONS.md`. `README.md` answers "where do I change this?" and explains the
 tools; the rules of the game are in `GAME_RULES.md`.
 
 ## Folders
@@ -10,7 +10,7 @@ tools; the rules of the game are in `GAME_RULES.md`.
 chess-war/
 ├─ project.godot         settings of the Godot project, first scene, autoloads
 ├─ export_presets.cfg    how the Windows build is made
-├─ data/                 cards, decks and abilities as JSON; address of the online server
+├─ data/                 cards, decks and abilities as JSON; addresses of the server
 ├─ scenes/               the few scenes: menu, match, one piece, sky, interface
 ├─ scripts/              all code of the game
 │  ├─ core/              the rules, without any graphics
@@ -27,7 +27,7 @@ chess-war/
 ├─ server/               the online server: start script, Docker files, how to install it
 ├─ tests/                automatic tests
 ├─ tools/                scripts that make the models, pictures and sounds, and measure balance
-└─ docs/
+└─ docs/                rules of the game, functions, bugs, mandatory tests, dev log
 ```
 
 Only on the PC, not in git (see `.gitignore`): `.godot/` (Godot's cache), `build/` (the finished
@@ -101,6 +101,7 @@ Between a player and `Lobby`, which knows players only as numbers and nothing ab
 | `do {a: action}` | `did {action, events, state, left}`, `refused {state, left}` |
 | `quit` | `over {winner, why}`, `away {left}`, `here` |
 | `back {token}` | `no {why, time}` |
+| `report {id, data}` | `got {id}`, `no {why: report or full, id}` |
 
 `time` is the turn length a player wants, or `ANY`. In a room with a code its host decides. Somebody who
 joins with another wish is told, if they are `strict`, and can ask again with that time.
@@ -124,73 +125,50 @@ joins with another wish is told, if they are `strict`, and can ask again with th
 | `scripts/piece_config.json` | heroes by faction: life, attack, movement, model, size |
 | `data/skills.json` | abilities: cost, range, power, text |
 | `data/cards.json` | cards and the two decks of each faction |
-| `data/online.json` | address of the online server |
+| `data/online.json` | address of the server for online play, not in the version for itch.io |
+| `data/reports.json` | address the match reports are sent to |
 
 The first three are part of the rules. The server only accepts games whose copies are the same as
 its own, so a change to them also has to go to the server (`server/README.md`).
 
 ## Scripts
 
-### `scripts/`
+What every script does, function by function, is in `FUNCTIONS.md`. In short: `scripts/core/` are the rules,
+`scripts/net/` everything that goes over the network, `scripts/view/` what stands on and around the board,
+`scripts/ui/` menus, cards and panels. `tests/test_notes.gd` fails if a script or a public function is
+missing there.
 
-| File | For |
-|---|---|
-| `menu.gd` | title screen, setup of a match |
-| `match_monitor.gd` | runs a match on screen: input, playback, computer's turns, clock |
-| `ui.gd` | everything drawn over the board during a match |
-| `piece.gd` | one piece on the board, with its own copy of the numbers shown |
-| `movements.gd` | patterns of movement and attack |
-| `camera_pivot.gd` | the camera |
-| `board_square_main.gd` | one square: land, light or dark top, glow |
-| `board_square_static_body_3D.gd` | sparks around the square under the mouse |
-| `session.gd`, `sound.gd` | autoloads, see above |
-| `mood.gd` | how hot the fight is, for the music |
+## Match reports
 
-### `scripts/core/`: the rules
+Every match in which at least one move was made is written down by a `MatchLog`, always at the one place that
+applies the moves:
 
-| File | For |
-|---|---|
-| `game_state.gd` | a match and `apply(action)`: turns, movement, fights, land, infection, dragon, MegaMech |
-| `unit_state.gd`, `player_state.gd` | one piece; one player with mana, hand, deck and traps |
-| `card_rules.gd` | cards: price, targets, effect |
-| `skill_rules.gd` | abilities: who has them, targets, effect |
-| `game_data.gd` | reads the JSON files |
-| `reach.gd` | which squares something is about, for the small maps |
-| `computer_player.gd` | the computer opponent |
+- **PVE and Local:** `MatchMonitor` gives the report to the autoload `Reports`, which saves it as a file in
+  `user://reports` after every move and sends it after every turn, at the end, and when the match is left. The
+  file is deleted only when the server has said that it has it (`got`) and the match is over.
+- **Without internet**, or if the window was closed or the PC turned off, the file stays. `Reports` tries again
+  after 1 minute, then less often, and 3 seconds after every start of the game. Up to 1000 matches can wait. The
+  same happens when the server has no room (`no {why: full}`). Only what the server cannot read at all
+  (`no {why: report}`) is thrown away. A file is first written as `.part` and then renamed, so a half written
+  one never takes the place of a whole one.
+- **Online:** `Lobby` on the server writes the report itself. The two games send nothing, so no match counts twice.
 
-### `scripts/net/`: online
+A report holds version, mode, level, decks, who was a person, the number the luck starts with, every move as it
+can be played again (`do`) and in words (`text`, `results`), how it ended, and the pieces that are left. Moves
+taken back with Undo are not in it, only how many times. `result.finished` is false for a match that was left.
+There is nothing in it about the person or the PC.
 
-| File | For |
-|---|---|
-| `wire.gd` | what goes over the network, and what a player may know of a match |
-| `lobby.gd` | the server: rooms, matches, clock, coming back after a lost connection |
-| `connection.gd` | the game's end of the line |
-| `socket_line.gd` | the WebSocket itself |
+`Archive` on the server believes nothing: a report has a size limit, only known fields of the right kind are
+kept, a player cannot send a report of an online match, and there is a limit per hour and for the disk.
+Anybody can still send an invented match, so look twice at strange numbers.
 
-### `scripts/view/`: on and around the board
+Tests and films never send anything, because `Session.file` is `""` there. `--reports=ws://127.0.0.1:8798`
+behind `--` sends the reports to a server on this PC instead.
 
-| File | For |
-|---|---|
-| `board.gd` | squares, rocks, landmarks, scrap, marks |
-| `models.gd`, `model_parts.gd` | loads models with their pictures; what the parts of a model are |
-| `effects.gd` | short effects |
-| `entrance.gd`, `stage_props.gd` | the transformation scenes, and the things that appear in them |
-| `chronicle.gd` | a move in words and pictures, for the timeline; what a click will do |
-| `rewind.gd` | where Undo leads against the computer |
-| `dossier.gd` | everything a player may know about a piece |
-| `standing.gd` | what a faction is working towards |
+`python tools/matches.py` fetches the reports from the server into `build/matches`, opens a page with all of
+them, and writes `matches.csv` and `moves.csv` for Excel. A click on a match shows its moves and last pieces.
 
-### `scripts/ui/`: menus, cards, panels
-
-| Part | Files |
-|---|---|
-| Look | `look.gd` (colours, fonts, building blocks), `dress.gd` (frames of each faction), `skin_box.gd` (a frame made from a picture) |
-| Before a match | `cover.gd`, `setup_view.gd`, `deck_half.gd`, `flip_tray.gd`, `match_config.gd`, `room_half.gd` (rooms for a friend online) |
-| Controls | `choice_bar.gd`, `switch.gd`, `stop_line.gd`, `key_guide.gd` |
-| Cards | `card_view.gd`, `hand_view.gd`, `deck_pile.gd`, `deck_view.gd` |
-| Around the board | `side_plate.gd`, `mana_rim.gd`, `standing_view.gd`, `timeline.gd`, `overlay.gd` (life bars, numbers), `hint_bar.gd`, `coach.gd` (first hints), `title_card.gd` |
-| Pieces | `piece_panel.gd`, `area_map.gd`, `hero_type.gd` (type of every hero: name, line, medal of its class) |
-| Windows | `help_panel.gd`, `compendium.gd` with `model_stage.gd`, `glossary.gd`, `settings_panel.gd`, `unlock_view.gd` |
+![One match on that page](matches.png)
 
 ## Where pictures, models and sounds come from
 
@@ -263,7 +241,8 @@ blender --background --factory-startup --python tools/audio/encode.py
 
 ## Tests and measurements
 
-- `tests/run_tests.gd` runs every `test_*.gd`. `test_case.gd` and `view_case.gd` are the bases
+- `tools/tests.py` runs all tests side by side, `tools/tests.py mandatory` only those in `MANDATORY.md`.
+- `tests/run_tests.gd` runs every `test_*.gd` one after the other. `test_case.gd` and `view_case.gd` are the bases
   for tests of the rules and of the real match scene; `silent_line.gd` stands in for the network.
 - `tools/sim/` lets the computer play against itself: `match.gd` in the real game, `balance.py`
   with the fast copy of the rules in `fast.cpp`, and `check.gd` compares the two.

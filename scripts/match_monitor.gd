@@ -2,6 +2,7 @@ class_name MatchMonitor
 extends Node3D
 
 signal settled
+signal reported(report: Dictionary, over: bool)
 
 const SKILL_COLOR := {
 	"triage": Color("7dffa0"), "railgun": Color("8fe4ff"), "stim": Color("ff9d3b"), "fortify": Color("a8dcff"), "research": Color("8fe4ff"), "synthesize": Color("8fe4ff"),
@@ -42,6 +43,8 @@ var _counted := false
 var _mood := Mood.new()
 var _salt := randi() % 100000
 var _rewind := Rewind.new()
+var _log: MatchLog
+var _told := false
 
 @onready var board: Board = $Board
 @onready var camera: CameraPivot = $CameraPivot
@@ -62,13 +65,16 @@ func _ready() -> void:
 		_seconds = m.left
 	else:
 		var match_seed: int = Session.match_seed if Session.match_seed != 0 else randi()
-		load_state(GameState.new_match(Session.factions, Session.styles, match_seed))
+		var fresh := GameState.new_match(Session.factions, Session.styles, match_seed)
+		_begin_log(fresh, match_seed)
+		load_state(fresh)
 	if not Session.instant:
 		Models.prepare(state.players.map(func(p): return p.faction))
 	Sound.side(state.players[state.turn].faction, "turn")
 	_next_step()
 
 func _exit_tree() -> void:
+	_tell_log(true)
 	if _thread != null and _thread.is_started():
 		_thread.wait_to_finish()
 
@@ -307,12 +313,19 @@ func do(a: Dictionary) -> bool:
 		return true
 	var about := _about(a)
 	var by := state.turn
+	_log.before(state, a)
 	if not state.apply(a):
 		return false
 	if not is_away(by):
 		_rewind.note(a)
 	var list := state.events.duplicate()
 	state.events.clear()
+	_log.after(state, a, list)
+	if state.winner == -1 and not state.is_draw:
+		if a.t == "end":
+			_tell_log(false)
+		else:
+			Reports.save(_log.report(state, "left"))
 	await _play_back(a, about, list)
 	return true
 
@@ -391,7 +404,7 @@ func trouble() -> String:
 
 func _mark_turn() -> void:
 	if against_computer() and not is_away(state.turn) and state.winner == -1 and not state.is_draw:
-		_rewind.turn_begins(state, history)
+		_rewind.turn_begins(state, history, _log.moves.size() if _log != null else 0)
 
 func can_undo() -> bool:
 	var over := state.winner != -1 or state.is_draw
@@ -410,6 +423,8 @@ func undo() -> void:
 	var then := _rewind.back()
 	state = then.state
 	history = then.history
+	_log.back_to(then.moves)
+	_told = false
 	opened = []
 	_mood = Mood.new()
 	_seconds = turn_time
@@ -440,8 +455,28 @@ func _tell_land(events: Array) -> void:
 	if state.turn != viewer and not ill.is_empty():
 		ui.toast("Eldritch land infects %d of your pieces." % ill.size())
 
+func _begin_log(s: GameState, match_seed: int) -> void:
+	_log = MatchLog.new(s, {
+		"game": ProjectSettings.get_setting("application/config/version", ""), "rules": Wire.version(),
+		"build": "editor" if OS.has_feature("editor") else "offline" if Connection.address() == "" else "full",
+		"mode": "pve" if against_computer() else "local", "level": ComputerPlayer.LEVELS[Session.level] if against_computer() else "",
+		"turn_time": Session.turn_time, "seed": match_seed,
+		"by": [0, 1].map(func(side): return "computer" if is_computer(side) else "person"),
+	})
+
+func _tell_log(over: bool) -> void:
+	if _log == null or _told or _log.moves.is_empty():
+		return
+	_told = over
+	var report := _log.report(state, "" if state.winner != -1 or state.is_draw else "left")
+	reported.emit(report, over)
+	Reports.hold(report)
+	if over:
+		Reports.finish()
+
 func _next_step() -> void:
 	if state.winner != -1 or state.is_draw:
+		_tell_log(true)
 		if not _counted:
 			_counted = true
 			if cause == "":

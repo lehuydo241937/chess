@@ -7,16 +7,21 @@ func _run() -> void:
 	root.get_node("Session").file = ""
 	var filter := ""
 	var args := OS.get_cmdline_user_args()
-	if args.size() > 0:
+	if args.size() > 0 and args[0] != "mandatory":
 		filter = args[0]
 	var passed := 0
 	var failed := 0
+	var must := Notes.mandatory() if args.has("mandatory") else []
+	for t in must:
+		if String(t[0]).contains(filter) and not Notes.has_test(t):
+			failed += 1
+			print("FAIL mandatory test is missing: ", t)
 	for file in DirAccess.get_files_at("res://tests"):
-		if not (file.begins_with("test_") and file.ends_with(".gd")) or (filter != "" and not file.contains(filter)):
+		if not (file.begins_with("test_") and file.ends_with(".gd")) or not file.contains(filter):
 			continue
 		var script: GDScript = load("res://tests/" + file)
 		for m in script.get_script_method_list():
-			if not m.name.begins_with("test_"):
+			if not m.name.begins_with("test_") or args.has("mandatory") and not ([file, m.name] in must or [file, ""] in must):
 				continue
 			var t = script.new()
 			await t.call(m.name)

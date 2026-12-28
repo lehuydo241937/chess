@@ -26,6 +26,10 @@ Play against the computer, or with a friend on the same PC. Against the computer
 
 This project is built with AI: the code, 3D models, animations, pictures and music. No artist's work was used directly in the process. The models and pictures were made by scripts the AI wrote, not by an image generator. The sounds in a match are put together from free (CC0) recordings of real instruments.
 
+## Match reports
+
+To balance the decks I need to see real matches. After a match the game sends me its moves, the result and the last pieces on the board. Nothing about you or your PC is in it. Without internet it waits on your PC until the next start. You can turn it off in the settings: "Send match reports".
+
 ## Why it's here
 
 I'm sharing it to get feedback from the community on the mechanics and the balance. Which deck feels unfair? Which rule is confusing? When did a match stop being fun? Please tell me in the comments.

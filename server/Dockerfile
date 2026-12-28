@@ -14,4 +14,4 @@ COPY --chown=player app /app
 USER player
 RUN godot --headless --path /app --import
 EXPOSE 8798
-CMD ["godot", "--headless", "--path", "/app", "-s", "serve.gd"]
+CMD ["godot", "--headless", "--path", "/app", "-s", "serve.gd", "--", "--matches=/matches"]

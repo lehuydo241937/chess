@@ -7,7 +7,9 @@ the computer. Made with Godot 4.6.
 - **Rules:** *How to play* in the main menu for what holds for everyone, *Compendium* for the
   factions with their models and cards. Full notes, including which rules were
   invented to fill gaps in the design document: `docs/GAME_RULES.md`.
-- **Structure:** folders, layers and what every script is for: `docs/STRUCTURE.md`.
+- **Structure:** folders, layers and how they work together: `docs/STRUCTURE.md`. What every function is, does and where it is: `docs/FUNCTIONS.md`.
+- **Bugs and mandatory tests:** `docs/BUGS.md`, `docs/MANDATORY.md`.
+- **Matches people played:** `python tools/matches.py` fetches the reports and opens a page with all of them.
 
 ## Where things are
 
@@ -76,8 +78,9 @@ changed in each version is in `docs/devlog/`, and `CLAUDE.md` has the rules for 
 ## Checks
 
 ```
-godot --headless --path . -s tests/run_tests.gd
-godot --headless --path . -s tests/run_tests.gd -- test_view
+python tools/tests.py
+python tools/tests.py mandatory
+python tools/tests.py test_view
 godot --headless --path . -s tools/sim/match.gd -- 0 1 60 1
 ```
 
