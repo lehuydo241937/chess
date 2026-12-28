@@ -38,25 +38,27 @@ code is put together, `docs/FUNCTIONS.md` what every function is, does and where
 ## Version
 
 - Versions are `vX.Y.Z`. The current one is `config/version` in `project.godot`.
-- Every update raises the last number by one: v0.0.2, v0.0.3 ... v0.0.10, v0.0.11.
-- The first two numbers change, and the last one goes back to 0, **only when the user has allowed it**.
-- The zip for itch.io is `build/itch/ChessWar-vX.Y.Z.zip`. The zip of an earlier version is never overwritten.
+- **Only the user says what the version is.** An update changes none of its three numbers by itself; it stays
+  the same until the user names a new one.
+- The zip for itch.io is `build/itch/ChessWar-vX.Y.Z.zip`. An earlier zip is never overwritten: if there is
+  already one with this version, `tools/release.py` moves it to `build/itch/old/<when it was made>/`.
 
 ## Dev log
 
-- Every update has a brief dev log, `docs/devlog/vX.Y.Z.md`, with screenshots of the things that were
-  updated in `docs/devlog/vX.Y.Z/`. One picture for each item that can be seen.
+- Every version has a brief dev log, `docs/devlog/vX.Y.Z.md`, with screenshots of the things that were
+  updated in `docs/devlog/vX.Y.Z/`. One picture for each item that can be seen. Every update is added to the
+  dev log of the current version.
 - It is written for players and ready to paste into itch.io: New, Changed, Fixed, in plain words. Nothing
   about online play, because the version on itch.io has none. If the game sends something new to the maker, the
   dev log says so.
-- The text of the dev log is also part of the report to the user.
+- What an update adds to the dev log is also part of the report to the user.
 
 ## An update, step by step
 
-1. Raise the version in `project.godot`.
+1. Leave the version in `project.godot` as it is, unless the user has named a new one.
 2. `python tools/comments.py`, then all tests (`python tools/tests.py`); after a change of the rules also
    `balance.py check`. The notes are up to date: `FUNCTIONS.md`, `BUGS.md`, `MANDATORY.md`.
 3. Build both versions and the zip (`README.md`, "Building the game").
 4. Take the screenshots or recordings from the finished build (`tools/film.gd`, `tools/gif.py`; how: `docs/STRUCTURE.md`).
-5. Write the dev log with these pictures.
+5. Add the update to the dev log of the current version, with these pictures.
 6. Commit. Uploading to GitHub and updating the server need the user's yes every time.

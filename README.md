@@ -72,7 +72,10 @@ godot --headless --path . -s tools/licenses.gd -- build/itch/LICENSES.txt
 python tools/release.py
 ```
 
-`release.py` packs `build/itch/ChessWar-vX.Y.Z.zip`. The number is `config/version` in `project.godot`; what
+Never build two versions at the same time: one of them loses its icon.
+
+`release.py` packs `build/itch/ChessWar-vX.Y.Z.zip` and moves an earlier zip with the same version to
+`build/itch/old/`. The number is `config/version` in `project.godot`, and only the user changes it; what
 changed in each version is in `docs/devlog/`, and `CLAUDE.md` has the rules for making an update.
 
 ## Checks

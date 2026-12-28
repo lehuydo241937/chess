@@ -21,6 +21,7 @@ Open. Nobody has repaired these yet.
 |---|---|---|---|
 | B001 | 2026-12-28 | On the level Easy the win rates of the decks are 39.5 to 58.8 %, the goal is 48 to 50 %. On Normal they fit. Hard has not been measured | `tools/sim/balance.py`, `data/cards.json` |
 | B002 | 2026-12-28 | The pictures for the page on itch.io show the match without the Undo button, and the setup as it was before | `docs/ITCH_PAGE.md` |
+| B029 | 2026-12-28 | The page with the match logs shows an empty box with a button as long as there are no matches | `tools/matches.html` |
 
 ## Yellow cards
 
@@ -52,6 +53,7 @@ Fixed once. The test keeps watch.
 | B024 | 2026-12-28 | A Pawn with Winged Boots could not take in passing | `test_extra_moves.gd` `test_winged_boots_do_not_spoil_en_passant` |
 | B026 | 2026-12-28 | Only in the tests: the test of unlocking failed after the test of online play in the same run, because it took over the online mode | `test_unlocks.gd` `test_a_person_cannot_pick_a_locked_faction` |
 | B027 | 2026-12-28 | A match report could get lost for ever: when the server had no room it was thrown away, when the game was closed while writing the file it was broken, and a match that broke off inside a turn was saved without that turn | `test_reports.gd` `test_a_match_without_internet_is_sent_at_a_later_start_with_internet`, `test_a_server_without_room_is_asked_again_later`, `test_closing_the_game_while_it_writes_does_not_break_the_saved_report`, `test_a_match_is_saved_after_every_move` |
+| B028 | 2026-12-28 | The finished game had no icon when both versions were built at the same time. Noticed before it was given out | `test_build.gd` `test_a_finished_game_has_its_icon` |
 
 ## Red cards
 

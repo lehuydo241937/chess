@@ -401,9 +401,9 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 
 ### Release
 - **What:** What turns the code into a version.
-- **Does:** Runs the tests side by side, finds comments, packs the zip with its version, lists the licences, and makes pictures and recordings for the dev log.
+- **Does:** Runs the tests side by side, finds comments, packs the zip with its version (not if the game has lost its icon) and moves an earlier zip of that version out of the way, lists the licences, and makes pictures and recordings for the dev log.
 - **Where:** `tools/tests.py`; `tools/comments.py`; `tools/release.py`; `tools/licenses.gd`; `tools/film.gd`; `tools/gif.py`; `server/pack.sh`; `server/run.sh`
-- **Tests:** none, each says itself what it found
+- **Tests:** `test_build.gd` looks at the finished game; the tools say themselves what they found
 
 ### Models, pictures and sounds
 - **What:** The scripts that made what is in `scr/`.
