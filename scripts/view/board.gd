@@ -1,25 +1,21 @@
-## The squares, the rocks below them, faction landmarks and Scrap lying around.
 class_name Board
 extends Node3D
 
 const DIR := "res://scr/model/environment/"
 const LANDMARKS := {"Iron Sovereignty": "mark_iron", "Eldritch Pact": "mark_eldritch", "Dragon Soul": "mark_dragon", "Aether-Mech": "mark_aether"}
 const KEEP := ["last"]
-## Marks that answer the mouse in the interface. They lie on top of all others.
 const ASKED := ["past", "reach", "step", "scrap", "new", "friend", "foe"]
 
-var squares: Dictionary = {}  ## cell -> Square
-var _marks: Dictionary = {}   ## kind -> cells
-var _scrap: Dictionary = {}   ## cell -> {n, node}
-var _islands: Dictionary = {} ## corner cell of an 8x8 block -> node
-var _landmarks: Array = []    ## [cell, node]
-var _names: Dictionary = {}   ## cell -> its letter or number, on two edges of the old board
-var _reader := -1             ## the side these are turned to
+var squares: Dictionary = {}
+var _marks: Dictionary = {}
+var _scrap: Dictionary = {}
+var _islands: Dictionary = {}
+var _landmarks: Array = []
+var _names: Dictionary = {}
+var _reader := -1
 
 @onready var _side_nodes: Array = [$P1Board, $P2Board]
 
-## Middle of a square's top. White sits at low z and looks towards high z, so the
-## a-file has to be at high x to end up on White's left.
 static func world(c: Vector2i) -> Vector3:
 	return Vector3(15 - 2 * c.x, 2, 1 + 2 * c.y)
 
@@ -78,7 +74,6 @@ func _add_island(block: Vector2i) -> void:
 	add_child(rock)
 	_islands[block] = rock
 
-## Puts the faction's landmark on small rocks beside newly shaped land.
 func add_landmarks(faction: String, cells: Array) -> void:
 	var low: Vector2i = cells[0]
 	var high: Vector2i = cells[-1]
@@ -92,11 +87,8 @@ func add_landmarks(faction: String, cells: Array) -> void:
 		Models.breathe(n, randf())
 		_landmarks.append([c, n])
 
-## How many landmarks stand around the board.
 func landmarks() -> int:
 	return _landmarks.size()
-
-# --- Marks ---------------------------------------------------------------
 
 func mark(kind: String, cells: Array) -> void:
 	_marks[kind] = cells
@@ -119,9 +111,6 @@ func _redraw_marks() -> void:
 	for c in squares:
 		squares[c].mark = shown.get(c, "")
 
-# --- Names of the squares ------------------------------------------------
-
-## Letters on the row nearest to the reader and numbers at their left, as on a printed board.
 func show_names(reader: int) -> void:
 	if reader == _reader:
 		return
@@ -136,7 +125,6 @@ func show_names(reader: int) -> void:
 		_name(Vector2i(i, row), String.chr(97 + i), Vector2(0.78, 0.80))
 		_name(Vector2i(file, i), str(i + 1), Vector2(-0.78, 0.76))
 
-## `at` counts from the middle of the square, to the right of the reader and towards them.
 func _name(c: Vector2i, text: String, at: Vector2) -> void:
 	var l := Label3D.new()
 	l.text = text
@@ -148,7 +136,6 @@ func _name(c: Vector2i, text: String, at: Vector2) -> void:
 	l.outline_modulate = Color(0.03, 0.03, 0.06, 0.85)
 	l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var turn := 1.0 if _reader == 0 else -1.0
-	# White looks towards high z and has high x on their left.
 	l.position = world(c) + Vector3(-at.x * turn, 0.07, -at.y * turn)
 	l.rotation = Vector3(-PI / 2, PI if _reader == 0 else 0.0, 0)
 	add_child(l)
@@ -156,21 +143,17 @@ func _name(c: Vector2i, text: String, at: Vector2) -> void:
 		_names[c] = []
 	_names[c].append(l)
 
-## Every letter and number on the board.
 func names_shown() -> Array:
 	var out: Array = []
 	for c in _names:
 		out.append_array(_names[c].map(func(l): return l.text))
 	return out
 
-## The letter on this square, "" if it has none.
 func name_at(c: Vector2i) -> String:
 	for l in _names.get(c, []):
 		if not l.text.is_valid_int():
 			return l.text
 	return ""
-
-# --- Scrap ---------------------------------------------------------------
 
 func set_scrap(c: Vector2i, n: int) -> void:
 	if _scrap.has(c):
@@ -197,7 +180,6 @@ func scrap_shown() -> Dictionary:
 		out[c] = _scrap[c].n
 	return out
 
-## World-space middle and half size of everything built so far.
 func bounds() -> Rect2:
 	var r := Rect2(0, 0, 16, 16)
 	for block in _islands:

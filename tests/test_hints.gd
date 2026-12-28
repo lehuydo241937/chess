@@ -1,4 +1,3 @@
-## The hint at the bottom of the screen, and the questions before something is lost for good.
 extends ViewCase
 
 func _open(factions := [IRON, DRG]) -> MatchMonitor:
@@ -124,8 +123,6 @@ func test_a_used_ability_says_only_once_when_it_is_back() -> void:
 	eq(_labels(w).filter(func(t): return "eady in" in t), ["ready in 2 turns"], "beside its name")
 	close(w)
 
-# --- Questions -----------------------------------------------------------
-
 func test_leaving_a_match_asks_first() -> void:
 	var w := _open()
 	set_up(w, duel(IRON, DRG))
@@ -181,8 +178,6 @@ func test_ending_the_turn_with_the_king_in_danger_asks() -> void:
 	w.ui.press_choice("End turn")
 	eq(w.state.turn, 1, "ended")
 	close(w)
-
-# --- What was asked for with them ------------------------------------------
 
 func test_a_stimmed_piece_stays_chosen_for_its_second_move() -> void:
 	var w := _open()

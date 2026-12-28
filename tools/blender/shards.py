@@ -1,6 +1,3 @@
-"""The chess set again, cut into shards with thick walls: they burst when something hatches
-from a piece and turn on their edges when a piece folds itself into a robot. They are cut from
-the finished model, so they carry its pictures; the wood shows its grain where it broke."""
 import math
 import bmesh
 import bpy
@@ -10,8 +7,7 @@ import sculpt
 from mathutils import Vector
 
 SECTORS = 6
-WALL = .16  # how far the inside of a shard lies towards the middle of the piece
-# Heights at which each piece is cut
+WALL = .16
 CUTS = {
     "pawn": (.26, .56, .88, 1.16, 1.46),
     "rook": (.26, .56, .92, 1.24, 1.52),
@@ -23,10 +19,9 @@ CUTS = {
 
 
 def shatter(ob, name):
-    """A new object: the model of a chess piece in pieces."""
     cuts = CUTS[name]
     bm = bmesh.new()
-    light = ob.copy()  # nobody counts the triangles of something that flies apart
+    light = ob.copy()
     light.data = ob.data.copy()
     bpy.context.scene.collection.objects.link(light)
     sculpt.reduce(light, 7000)
@@ -34,8 +29,8 @@ def shatter(ob, name):
     bpy.data.objects.remove(light)
     for z in cuts:
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1))
-    for i in range(SECTORS // 2):  # every plane through the middle cuts two sides
-        a = math.pi * (i + .5) / (SECTORS // 2)  # one of them parts left from right
+    for i in range(SECTORS // 2):
+        a = math.pi * (i + .5) / (SECTORS // 2)
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(-math.sin(a), math.cos(a), 0))
     cells = {}
     for f in bm.faces:
@@ -60,7 +55,6 @@ def shatter(ob, name):
             return index[key]
 
         def face(loops, core):
-            """loops: [(vertex, inside, uv)]"""
             faces.append([point(v, q) for v, q, _ in loops])
             maps.extend(t for _, _, t in loops)
             more.append((*about, core))
@@ -75,9 +69,8 @@ def shatter(ob, name):
                 else:
                     at[a, b] = (s, t)
         for (a, b), (s, t) in at.items():
-            # both ends of a wall differ a little on the picture: otherwise it has no direction
             n = [(q[0] + .002, q[1] + .002) for q in (s, t)]
-            i = len(verts)  # points of its own, so that the edge stays sharp
+            i = len(verts)
             verts.extend(p[:] for p in (b.co, a.co, a.co.lerp(middle, WALL), b.co.lerp(middle, WALL)))
             faces.append([i, i + 1, i + 2, i + 3])
             maps.extend((t, s, n[0], n[1]))

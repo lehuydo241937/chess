@@ -1,4 +1,3 @@
-## What is left in the player's own deck, by type, never in the order of drawing.
 class_name DeckView
 extends PanelContainer
 
@@ -8,7 +7,6 @@ const SMALL := 0.60
 const HINT := "Sorted by type. This is not the order you will draw them in."
 const EMPTY := "Your deck is empty. Your used cards are shuffled and become the new deck."
 
-## card -> how many of it
 var cards := {}
 var hint := ""
 
@@ -59,7 +57,6 @@ func _init(deck: Array, faction: String) -> void:
 	foot.add_child(line)
 	foot.add_child(Look.button("Close", func(): closed.emit(), 24, 170))
 
-## One card, with its copies peeping out behind it.
 func _stack(card: String, faction: String, n: int) -> Control:
 	var holder := Control.new()
 	holder.custom_minimum_size = CardView.SIZE * SMALL + Vector2(16, 14)

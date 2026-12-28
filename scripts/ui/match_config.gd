@@ -1,6 +1,3 @@
-## The settings of a match, on the line between the two players. Name, track and value stand
-## in three columns. All tracks are as large, and their middle is the middle of the screen.
-## What a mode does not need goes dark but keeps its place, so nothing moves.
 class_name MatchConfig
 extends PanelContainer
 
@@ -36,7 +33,7 @@ func _init(m: MainMenu) -> void:
 	side.switched.connect(func(to): menu.set_human_side(to))
 	level.moved.connect(func(to): menu.choose_level(to))
 	time.moved.connect(func(to): menu.choose_time(MainMenu.TIMES[to], not time.held))
-	time.let_go.connect(menu.tell_room)  # not every stop on the way there is meant
+	time.let_go.connect(menu.tell_room)
 	refresh()
 
 func refresh() -> void:
@@ -44,7 +41,7 @@ func refresh() -> void:
 	side.set_on(menu.human_side())
 	level.off = not menu.against_computer()
 	level.set_at(menu.level())
-	side.off = menu.is_online()  # the server draws lots
+	side.off = menu.is_online()
 	_side_row.modulate.a = 0.32 if side.off else 1.0
 	_level_row.modulate.a = 0.32 if level.off else 1.0
 	time.last = MainMenu.TIMES.size() - (1 if menu.is_online() else 2)
@@ -61,7 +58,7 @@ func _row(text: String, track: Control, value: Control) -> Control:
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(l)
 	row.add_child(track)
-	if value == null:  # the name stands inside the switch
+	if value == null:
 		value = Control.new()
 		value.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	value.custom_minimum_size.x = SIDE_COLUMN
@@ -80,15 +77,12 @@ func _say(v: VBoxContainer, text: String, note: String) -> void:
 	v.get_child(0).text = text
 	v.get_child(1).text = note
 
-# --- What switches and lines are made of ----------------------------------
-
 static func groove(fill: Color, radius: float) -> StyleBoxFlat:
 	var b := Look.box(fill, Color("8a6a35"), 2, int(radius), 0)
 	b.shadow_color = Color(0, 0, 0, 0.35)
 	b.shadow_size = 3
 	return b
 
-## The golden King that is pushed about.
 static func draw_button(on: Control, x: float) -> void:
 	var r := on.size.y / 2 + 4
 	on.draw_circle(Vector2(x, on.size.y / 2 + 2), r * 0.86, Color(0, 0, 0, 0.45))

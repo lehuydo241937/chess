@@ -1,7 +1,3 @@
-"""Puts the finished pictures of art/cover and art/decks into the game, in the sizes it needs.
-
-    python tools/cover/into_game.py
-"""
 import os
 
 from PIL import Image

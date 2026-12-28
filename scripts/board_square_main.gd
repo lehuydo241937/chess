@@ -1,9 +1,7 @@
-## One square of the board: the land tile, its light or dark top, and the glow on it.
 class_name Square
 extends Node3D
 
 const TILES := {"": "tile_plain", "Iron Sovereignty": "tile_iron", "Eldritch Pact": "tile_eldritch", "Dragon Soul": "tile_dragon", "Aether-Mech": "tile_aether"}
-## Top colours per land: dark square, light square.
 const TOPS := {
 	"": [Color("4a5168"), Color("aba492")],
 	"Iron Sovereignty": [Color("3f4854"), Color("8e99a3")],
@@ -14,7 +12,6 @@ const TOPS := {
 const TINTS := {
 	"move": Color("6fd3ff"), "attack": Color("ff4a3d"), "skill": Color("c58bff"), "card": Color("ffd257"),
 	"select": Color("ffffff"), "last": Color("ffe9a8"), "hover": Color("ffe9a8"), "threat": Color("ff2a1a"), "range": Color("e8a24a"),
-	# What the mouse asks about: a move on the timeline, or a line in the piece panel.
 	"past": Color("ffe08a"), "reach": Color("ff8a5c"), "step": Color("6fd3ff"), "friend": Color("7dff9a"), "foe": Color("ff5a3d"), "new": Color("c58bff"), "scrap": Color("53f0ff"),
 }
 const SHAPES := {"move": 0.0, "attack": 1.0, "skill": 2.0, "card": 2.0, "select": 3.0, "last": 4.0, "hover": 5.0, "threat": 3.0, "range": 0.0,
@@ -49,7 +46,6 @@ func set_land(env: String, land_level: int) -> void:
 	var file: String = TILES[env] + ("2" if env == "Eldritch Pact" and land_level > 1 else "")
 	_model = Models.make("res://scr/model/environment/%s.glb" % file)
 	add_child(_model)
-	# Turn the decorations a little differently on every square.
 	_model.rotation.y = PI / 2 * posmod(cell.x * 7 + cell.y * 3, 4)
 	for m: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		m.set_instance_shader_parameter("side_color", TOPS[env][posmod(cell.x + cell.y, 2)])

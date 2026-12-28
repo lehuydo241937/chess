@@ -1,12 +1,3 @@
-"""What stands where in every cover picture. Used by render.py (models) and ink.py (drawing).
-
-Most shots look along +Y from FAR away with a long lens, so that x and z are places in the
-picture: 14.4 wide and 8.1 high around (0, 0) in WIDE ones, 6 by 9 in TALL ones.
-
-HALF ones stand on one half of the screen where the match is set up, one for each deck. The
-settings cover the middle of their right edge and the logos their foot, so whoever is on them
-stands a little to the left, with everything that matters in the upper three quarters."""
-
 WIDE, TALL, HALF = (3840, 2160), (2400, 3600), (2400, 2700)
 FAR = 20
 
@@ -17,12 +8,10 @@ def flat(**more):
 
 
 def low(x, z, wide, far=8.0, eye=.35, **more):
-    """A HALF one seen from below: (x, z) is the middle of the picture, `wide` what it shows there."""
     return {**dict(size=HALF, eye=(x - .5, -far, eye), look=(x, 0, z), lens=36 * far / wide), **more}
 
 
 def mech(x, y, z, s, turn, **more):
-    """The five parts of a MegaMech."""
     import math
     out = [dict(model="special/mech_core", at=(x, y, z), scale=s, turn=turn, **more)]
     for name, gx, gz in (("tanker", -1, 1), ("fighter", 1, 1), ("archer", 1, -1), ("supporter", -1, -1)):
@@ -78,7 +67,6 @@ SHOTS = {
         dict(model="aether/king_fighter", id=4, move=("attack", .22), at=(1.85, 1, -3.4), scale=1.45, turn=-38, hero=1.2),
         dict(model="dragon/king_fighter", id=2, move=("idle", .5), at=(-1.85, .5, -3.7), scale=1.42, turn=16, hero=1.22),
         dict(model="iron/king_fighter", id=1, move=("attack", .20), at=(.05, -3, -5.3), scale=1.55, turn=-8, hero=1.25)]),
-    # One for each deck: the piece it is about.
     "technology_advancing": low(.29, 1.41, 2.35, key=(-.55, -1, .62), rim=(.9, .8, .3), actors=[
         dict(model="iron/bishop_archer", id=1, move=("attack", .15), at=(0, 0, 0), turn=30, hero=1.25)]),
     "stim_mania": low(.36, 1.6, 2.55, roll=-4, key=(-.6, -1, .55), rim=(.9, .7, .2), actors=[
@@ -100,7 +88,6 @@ SHOTS = {
         dict(model="special/scrap", id=2, plinth=True, at=(-.95, -.6, 1.75), scale=.55, turn=40, tilt=35),
         dict(model="special/scrap", id=2, plinth=True, at=(1.05, .5, 2.35), scale=.6, turn=200, tilt=-50),
         dict(model="special/scrap", id=2, plinth=True, at=(-.75, .6, 2.55), scale=.45, turn=120, tilt=70)]),
-    # The four Kings side by side and a Pawn, for "one Pawn, four shadows".
     "cast": dict(size=(3600, 1200), eye=(5, -40, 1.5), look=(5, 0, 1.5), lens=36 * 40 / 15, key=(-.7, -.6, .7), rim=(.8, .7, .3), actors=[
         dict(model="iron/king_fighter", id=1, move=("attack", .20), at=(0, 0, 0), turn=-20, hero=1.25),
         dict(model="eldritch/king_archer", id=2, move=("skill", .5), at=(3, 0, 0), hero=1.22),

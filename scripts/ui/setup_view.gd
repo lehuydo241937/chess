@@ -1,5 +1,3 @@
-## The screen before a match: the left half is the player, the right half the opponent, and the
-## settings of the match stand on the line between them.
 class_name SetupView
 extends Control
 
@@ -8,7 +6,7 @@ const HALF_KEYS := [[KEY_A, KEY_D, KEY_W, KEY_S], [KEY_LEFT, KEY_RIGHT, KEY_UP, 
 var menu: MainMenu
 var halves: Array[DeckHalf] = []
 var config: MatchConfig
-var room: RoomHalf  ## in the place of the right half, if the opponent is online
+var room: RoomHalf
 var _go: Button
 var _back: Button
 
@@ -59,7 +57,6 @@ func refresh() -> void:
 	room.visible = menu.is_online()
 	show_line()
 
-## What the line to the server is doing.
 func show_line() -> void:
 	room.refresh()
 	_go.text = "Find match" if menu.is_online() else "Start"
@@ -89,7 +86,6 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		if take_key(e):
 			here.set_input_as_handled()
 
-## Letters count by their place on the keyboard, so they lie in a cross everywhere.
 func take_key(e: InputEventKey) -> bool:
 	match e.keycode:
 		KEY_ESCAPE:

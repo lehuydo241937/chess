@@ -1,5 +1,3 @@
-## Shows one unit. It keeps its own copy of the unit's data (`info`), which the match
-## scene updates as each event is played back, so numbers change when the hit lands.
 class_name ChessPiece
 extends Node3D
 
@@ -12,16 +10,14 @@ static var _glows := {}
 var info: UnitState
 var height := 2.0
 var selected := false
-## The transformation scene moves the body itself while this is on.
 var posing := false
-## Use the chess pieces that are cut into shards.
 var in_shards := false
 var _look := ""
 var _body := Node3D.new()
 var _spin: Array[Node3D] = []
 var _bright := true
 var _time := randf() * 6.0
-var _breath := randf()  ## where in its idle move this piece begins; everyone has their own
+var _breath := randf()
 
 func _init() -> void:
 	add_child(_body)
@@ -34,7 +30,6 @@ func _process(delta: float) -> void:
 	for n in _spin:
 		n.rotation.y += delta * 1.4
 
-## Takes over the unit's data and rebuilds the model if it looks different now.
 func show_unit(u: UnitState, dragon_eye := false) -> void:
 	info = u.copy()
 	var parts: Array = info.parts.map(func(p): return p.role)
@@ -47,7 +42,6 @@ func show_unit(u: UnitState, dragon_eye := false) -> void:
 func place(c: Vector2i) -> void:
 	position = Board.world(c)
 
-## Point above the unit's head, for bars and floating text.
 func head() -> Vector3:
 	return global_position + middle() + Vector3(0, height + 0.25, 0)
 
@@ -57,14 +51,12 @@ func chest() -> Vector3:
 func foot() -> Vector3:
 	return global_position + middle()
 
-## From the anchor square to the middle of the whole body.
 func middle() -> Vector3:
 	var sum := Vector3.ZERO
 	for o in info.offsets:
 		sum += Vector3(-2 * o.x, 0, 2 * o.y)
 	return sum / info.offsets.size()
 
-## Moves the model around its own middle, away from its resting place.
 func pose(shift: Vector3, turn := Vector3.ZERO, size := Vector3.ONE) -> void:
 	var mid := middle()
 	var b := Basis.from_euler(turn) * Basis.from_scale(size.max(Vector3.ONE * 0.001))
@@ -76,11 +68,9 @@ func stop_posing() -> void:
 	if not players().any(func(a: AnimationPlayer): return a.is_playing()):
 		Models.breathe(_body)
 
-## What moves the models this piece consists of.
 func players() -> Array:
 	return Models.players(_body).filter(func(a: AnimationPlayer): return not _is_leaving(a))
 
-## Plays the move "attack" or "skill" once.
 func act(what: String) -> void:
 	for a: AnimationPlayer in players():
 		a.play(what, 0.10, Session.speed)
@@ -91,7 +81,6 @@ func _rest(_what: String, a: AnimationPlayer) -> void:
 	if not _is_leaving(a):
 		a.play("idle", 0.25)
 
-## Plays a move and waits until the weapon lands or the spell is cast.
 func strike(what := "attack") -> void:
 	if Session.instant:
 		return
@@ -100,7 +89,6 @@ func strike(what := "attack") -> void:
 	t.tween_interval(Models.STRIKE if what == "attack" else Models.CAST)
 	await t.finished
 
-## Models that are being replaced stay in the tree until the end of the frame.
 func _is_leaving(n: Node) -> bool:
 	while n != null and n != _body:
 		if n.is_queued_for_deletion():
@@ -108,11 +96,9 @@ func _is_leaving(n: Node) -> bool:
 		n = n.get_parent()
 	return false
 
-## Every visible part of the model.
 func meshes() -> Array:
 	return _body.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.mesh != null and not _is_leaving(m))
 
-## Where a ray touches the model itself, or null if it passes by.
 func touched_by(from: Vector3, way: Vector3) -> Variant:
 	var best: Variant = null
 	for mesh: MeshInstance3D in meshes():
@@ -131,7 +117,6 @@ func touched_by(from: Vector3, way: Vector3) -> Variant:
 			best = at
 	return best
 
-## The unit's own square closest to a point on its body.
 func cell_near(at: Vector3) -> Vector2i:
 	var best: Vector2i = info.pos
 	for o in info.offsets:
@@ -140,7 +125,6 @@ func cell_near(at: Vector3) -> Vector2i:
 			best = c
 	return best
 
-## The ring in the plinth goes dark once the piece has nothing left to do.
 func set_ready(on: bool) -> void:
 	if on != _bright:
 		_bright = on
@@ -184,7 +168,6 @@ func _build(wings: bool) -> void:
 	if not posing:
 		Models.breathe(_body, _breath)
 
-## Adds a model made for `squares` squares; one that had no room to grow is drawn small.
 func _add_big(file: String, squares: int) -> Node3D:
 	var m := _add(file, middle())
 	if info.offsets.size() < squares:
@@ -233,8 +216,6 @@ static func _glow(color: Color, power: float) -> Material:
 		_glows[key] = m
 	return _glows[key]
 
-# --- Animations. All of them can be awaited and are skipped in instant mode. ---
-
 func _tween() -> Tween:
 	var t := create_tween()
 	t.set_speed_scale(Session.speed)
@@ -269,8 +250,6 @@ func warp_to(c: Vector2i) -> void:
 		t.tween_property(self, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		await t.finished
 
-## Swings and jumps at the target; the match scene plays the hit when this returns.
-## `rush` is called when the jump begins.
 func lunge(at: Vector3, what: String, rush: Callable) -> void:
 	if Session.instant:
 		rush.call()
@@ -325,7 +304,6 @@ func swell() -> void:
 	t.tween_property(self, "scale", Vector3(1.18, 0.86, 1.18), 0.09)
 	t.tween_property(self, "scale", Vector3.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-## Falls over and sinks, then removes itself.
 func die() -> void:
 	if not Session.instant:
 		var t := _tween().set_parallel()

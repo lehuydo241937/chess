@@ -1,14 +1,12 @@
-## Which keys do what right now, as a row of key caps. They can be clicked as well.
 class_name KeyGuide
 extends HBoxContainer
 
-var _uses := {}  ## key cap -> what it does
+var _uses := {}
 
 func _init() -> void:
 	alignment = BoxContainer.ALIGNMENT_CENTER
 	add_theme_constant_override("separation", 8)
 
-## entries: [[[name of the key, what it does], ...], what to say about it]
 func tell(entries: Array) -> void:
 	_uses.clear()
 	for c in get_children():
@@ -45,7 +43,6 @@ static func cap_box(state := "normal") -> StyleBoxFlat:
 	b.content_margin_right = 8
 	return b
 
-## A key cap that is only looked at, for buttons that have a key.
 static func cap(text: String) -> Control:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", cap_box())

@@ -1,4 +1,3 @@
-## The screen between "Play" and the match: one half for each player, the settings between them.
 extends ViewCase
 
 func open_setup(unlocked := GameData.FACTIONS, computer := [false, true]) -> SetupView:
@@ -26,8 +25,6 @@ func shut(v: SetupView) -> void:
 
 func texts(c: Control) -> Array:
 	return c.find_children("*", "Label", true, false).filter(func(l): return l.is_visible_in_tree()).map(func(l): return l.text)
-
-# --- The halves ----------------------------------------------------------
 
 func test_the_screen_is_split_down_the_middle() -> void:
 	var v := open_setup()
@@ -109,8 +106,6 @@ func test_a_half_that_loses_its_faction_shows_the_logos() -> void:
 	eq(v.menu.faction_of(1), IRON, "with a faction that is open")
 	shut(v)
 
-# --- The keys ------------------------------------------------------------
-
 func test_each_half_has_its_keys() -> void:
 	var v := open_setup()
 	press(v, KEY_D)
@@ -161,8 +156,6 @@ func test_escape_leaves() -> void:
 	press(v, KEY_ESCAPE)
 	eq(m.setup(), null, "back at the title")
 	m.free()
-
-# --- The settings between them -------------------------------------------
 
 func test_the_settings_stand_on_the_line() -> void:
 	var v := open_setup()

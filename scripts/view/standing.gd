@@ -1,5 +1,3 @@
-## What a faction is working towards, as a row of pictures: signs that light up when something
-## is reached, and pips for the steps in between. Each of them carries its own words in `tip`.
 class_name Standing
 extends RefCounted
 
@@ -8,7 +6,6 @@ const SCALES := {"dragon": 4, "dragoneye": 2}
 const EGG_TURNS := {"wings": 6, "eye": 3}
 const ROLE_SIGN := {"Supporter": "cross", "Archer": "arrow", "Fighter": "sword", "Tanker": "shield"}
 
-## `mine`: it is told to the player whose side this is.
 static func of(s: GameState, side: int, mine := true) -> Dictionary:
 	match s.players[side].faction:
 		"Iron Sovereignty": return {"items": _iron(s.players[side], mine)}

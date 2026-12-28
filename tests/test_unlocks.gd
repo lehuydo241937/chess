@@ -1,4 +1,3 @@
-## Factions are earned one after the other, and their covers with them.
 extends ViewCase
 
 func fresh(open_ones := [IRON]) -> void:
@@ -10,7 +9,6 @@ func open_menu() -> MainMenu:
 	tree().root.add_child(m)
 	return m
 
-## Plays the last move of a match: the side `winner` takes the King.
 func finish(factions: Array, computer: Array, winner := 0) -> MatchMonitor:
 	var w := open(factions, computer)
 	var s := duel(factions[0], factions[1])
@@ -20,8 +18,6 @@ func finish(factions: Array, computer: Array, winner := 0) -> MatchMonitor:
 	set_up(w, s)
 	w.do({"t": "move", "id": rook.id, "to": s.king_of(1 - winner).pos})
 	return w
-
-# --- What a finished match opens -----------------------------------------
 
 func test_each_faction_opens_the_next() -> void:
 	fresh()
@@ -69,7 +65,7 @@ func test_what_is_unlocked_is_remembered() -> void:
 	fresh()
 	Session.read(file)
 	eq(Session.unlocked, [IRON, ELD], "read again")
-	var old := ConfigFile.new()  # from before there was anything to unlock, or spoilt
+	var old := ConfigFile.new()
 	old.set_value("settings", "speed", 1.0)
 	old.save(file)
 	fresh([IRON, ELD, DRG])
@@ -95,7 +91,7 @@ func test_tests_never_write_the_save_of_the_player() -> void:
 	var before := FileAccess.get_modified_time(Session.FILE) if FileAccess.file_exists(Session.FILE) else 0
 	var text := FileAccess.get_file_as_string(Session.FILE)
 	fresh()
-	Session.instant = false  # as in the tests of the animations
+	Session.instant = false
 	Session.finish_match([IRON])
 	Session.save()
 	Session.instant = true
@@ -113,8 +109,6 @@ func test_another_match_in_the_same_scene_counts_again() -> void:
 	w.do({"t": "move", "id": rook.id, "to": sq("h8")})
 	eq(w.opened, [DRG], "the second match")
 	close(w)
-
-# --- The setup -----------------------------------------------------------
 
 func test_a_person_cannot_pick_a_locked_faction() -> void:
 	fresh()
@@ -169,8 +163,6 @@ func test_choices_from_before_are_checked() -> void:
 	m.open_setup()
 	eq(m.faction_of(0), IRON, "the person starts with what is open")
 	close(m)
-
-# --- The covers ----------------------------------------------------------
 
 func test_covers_come_with_their_factions() -> void:
 	eq(Cover.choices([IRON]), ["iron"], "at first")

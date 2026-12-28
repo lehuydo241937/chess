@@ -1,9 +1,3 @@
-"""The music of the game. python tools/audio/music.py [menu iron_calm iron_battle ...] [--out folder]
-
-Everybody has the same melody, chords, speed and length, so at any moment one version can turn
-into another. A faction has two layers that are played together: `calm` always, `battle` while
-there is fighting. `danger` lies above both while a King is threatened.
-Four parts of eight bars: the theme, a second theme, the theme in full, a quiet part."""
 import os
 import subprocess
 import sys
@@ -30,7 +24,6 @@ QUIET = [("D2", "D3 A3 D4 F4"), ("C2", "D3 A3 D4 F4"), ("Bb1", "D3 F3 Bb3 D4"), 
          ("D2", "D3 A3 D4 F4"), ("F2", "C3 A3 C4 F4"), ("Bb1", "D3 F3 Bb3 D4"), ("A1", "E3 A3 C#4 E4")]
 CHORDS = [(hz(r), [hz(n) for n in c.split()]) for r, c in THEME + SECOND + THEME + QUIET]
 
-# A leap up, a long look around, two steps down.
 TUNE = [("D4", 1), ("A4", 2), ("G4", .5), ("F4", .5), ("F4", 1.5), ("E4", .5), ("D4", 2),
         ("A4", 1), ("C5", 2), ("Bb4", .5), ("A4", .5), ("G4", 3), ("E4", .5), ("F4", .5),
         ("G4", 1), ("D5", 2), ("C5", .5), ("Bb4", .5), ("A4", 1.5), ("G4", .5), ("F4", 2),
@@ -51,14 +44,12 @@ def human(at, much=.007):
 
 
 def bars(parts=(0, 1, 2, 3)):
-    """part, bar within it, when, root, the four notes above"""
     for b, (root, notes) in enumerate(CHORDS):
         if b // 8 in parts:
             yield b // 8, b % 8, b * BAR, root, notes
 
 
 def sing(track, play, part, octave=1.0, gain=1.0, join=1.04):
-    """Note by note, by a section."""
     at = part * 8 * BAR
     for note, beats in PARTS[part]:
         if note:
@@ -67,7 +58,6 @@ def sing(track, play, part, octave=1.0, gain=1.0, join=1.04):
 
 
 def alone(track, part, loud, where=0.0, gain=1.0, late=0.0, **k):
-    """All in one breath, by a single player."""
     y = I.solo(PARTS[part], BEAT, loud, **k)
     track.add(part * 8 * BAR + late, pan(y / np.sqrt((y ** 2).mean() + 1e-12) * .1, where), gain)
 
@@ -77,7 +67,6 @@ def tracks(n):
 
 
 def beds(low, warm, dark=1.2, parts=(0, 1, 2, 3), rise=.5):
-    """Low strings on the root, others on the chord."""
     for part, bar, at, root, notes in bars(parts):
         low.add(at, I.bowed(root, BAR * 1.02, .35, 6, rise, .8, .95, spread=.25))
         for i, f in enumerate(notes[:3]):
@@ -85,7 +74,6 @@ def beds(low, warm, dark=1.2, parts=(0, 1, 2, 3), rise=.5):
 
 
 def finish(parts, db):
-    """parts: (track, loudness in dB, how much hall). What still sounds at the end sounds at the start again."""
     I.rng = np.random.default_rng(99)
     clap = I.hall(2.4)
     n = int(SONG * SR)
@@ -98,10 +86,7 @@ def finish(parts, db):
     return I.master(total, db)
 
 
-# --- Menu ------------------------------------------------------------------
-
 def menu():
-    """Slow and grand: harp, low strings, voices from far away."""
     harp, low, warm, tune, high, voices, deep, far = tracks(8)
     for part, bar, at, root, notes in bars():
         up = [root * 2] + notes
@@ -127,8 +112,6 @@ def menu():
     sing(far, lambda f, s: I.horn(f, s * .97, .3, 2, .14, .4, .7), 3, .5, 1)
     return finish([(harp, -21, .35), (low, -23.5, .3), (warm, -25.5, .5), (tune, -20, .45), (high, -21.5, .55), (voices, -24.5, .8), (deep, -25, .5), (far, -23, .8)], -18)
 
-
-# --- Iron Sovereignty: brass, drums, anvil ----------------------------------
 
 def iron_calm():
     motor, low, warm, lead, war, metal, line = tracks(7)
@@ -175,8 +158,6 @@ def iron_battle():
     return finish([(motor, -21, .22), (brass, -22, .4), (stabs, -21, .35), (war, -17.5, .35), (small, -25, .35), (metal, -28, .5)], -19)
 
 
-# --- Eldritch Pact: voices, a cello that slides, things that crawl -------------
-
 def eldritch_calm():
     drone, voices, cello, rims, heart, talk, wet, high = tracks(8)
     for part, bar, at, root, notes in bars():
@@ -188,7 +169,7 @@ def eldritch_calm():
             voices.add(at, I.choir(f * 2 ** (I.rng.normal(0, 9) / 1200), BAR * 1.05, vowel, -.6 + .6 * i, 7, 1.0, 1.4), 1 if part else .8)
         for b, g in ((0, 1), (.4, .65)):
             heart.add(human(at + b * BEAT, .012), I.drum(49, 1.0, .10, 1.2, 5), g)
-        if bar % 4 == 2:  # a note that does not know where it wants to go
+        if bar % 4 == 2:
             x = np.arange(int(SR * BAR * 1.6)) / SR
             f = notes[3] * 2 * 2 ** ((60 * np.sin(2 * np.pi * x / (BAR * 1.6)) + 45 * x / x[-1]) / 1200)
             y = sum(I.turn(I.one_of(notes[3] * 2, lambda h, n: I.body(h) / n ** 1.2, "slide"), f * 2 ** (c / 1200)) for c in (-9, 0, 11))
@@ -222,7 +203,7 @@ def eldritch_battle():
             up = (1, 1, 2, 1, 16 / 15 * 2, 1, 2, 1)[i % 8]
             teeth.add(human(at + i * BEAT / 4, .006), I.spiccato(root * 2 * up, -.35 if i % 2 else .35, .09, 5), (1.1, .5, .75, .5)[i % 4])
         k = at + I.rng.uniform(0, .3)
-        while k < at + BAR:  # runs of small feet
+        while k < at + BAR:
             for j in range(I.rng.integers(5, 14)):
                 crawl.add(k + j * I.rng.uniform(.028, .045), pan(I.chitin(), I.rng.uniform(-.9, .9)), I.rng.uniform(.3, 1))
             k += I.rng.uniform(.6, 1.5)
@@ -234,8 +215,6 @@ def eldritch_battle():
     sing(wail, lambda f, s: I.choir(f, s, "oh", -.1, 9, .12, .4), 1, .5)
     return finish([(skins, -17.5, .35), (chant, -20, .5), (crawl, -31, .4), (deep, -23, .35), (teeth, -24, .25), (wail, -23.5, .7)], -19)
 
-
-# --- Dragon Soul: plucked strings, flute, big drums ----------------------------
 
 PENTA = [hz(n) for n in ("D3", "F3", "G3", "A3", "C4", "D4", "F4", "G4", "A4", "C5", "D5", "F5", "G5", "A5")]
 
@@ -251,7 +230,7 @@ def dragon_calm():
             strings.add(human(at + i * BEAT / 2, .010), pan(I.zheng(up[k], 2.6, .75, 1 if i % 4 else None), .35 - .1 * k), (1.15 if i == 0 else .8) * I.rng.uniform(.8, 1.1))
             if part == 2 and i % 2 == 0:
                 strings.add(human(at + (i + .5) * BEAT / 2, .006), pan(I.zheng(up[k] * 2 if up[k] < 330 else up[k], 1.6, .8, 1), -.3), .5)
-        if bar in (3, 7):  # a hand over all strings
+        if bar in (3, 7):
             run = PENTA[2:] if bar == 3 else PENTA[::-1][:12]
             for i, f in enumerate(run):
                 strings.add(at + 3 * BEAT + i * BEAT / 13, pan(I.zheng(f, 1.8, .8, 1), .5 - .08 * i), .28 + .025 * i)
@@ -292,13 +271,11 @@ def dragon_battle():
     return finish([(big_one, -20.5, .35), (middle, -22.5, .3), (sticks, -28, .35), (fast, -20.5, .25), (brass, -22.5, .4), (bronze, -27, .7), (line, -21.5, .45)], -19)
 
 
-# --- Aether-Mech: machines that sing ------------------------------------------
-
 def aether_calm():
     cloud, steps, lead, bells, tick, arms, low = tracks(7)
     for part, bar, at, root, notes in bars():
         b32 = part * 8 + bar
-        open_ = .35 + .55 * (.5 - .5 * np.cos(2 * np.pi * b32 / 8))  # it opens and closes again
+        open_ = .35 + .55 * (.5 - .5 * np.cos(2 * np.pi * b32 / 8))
         for i, f in enumerate(notes):
             cloud.add(at, I.pad(f, BAR * 1.02, -.6 + .4 * i, open_ * .5), .9)
         low.add(at, I.section(root, BAR * 1.0, I.low_pass(330, 3), 3, .12, .5, 0, .2, 0, 5, name="sub"))
@@ -336,7 +313,7 @@ def aether_battle():
         for i in range(16):
             air.add(at + i * BEAT / 4, pan(I.hiss(.20 if i % 4 == 2 else .06), -.4 if i % 2 else .4), 1 if i % 4 == 2 else .45)
             up = (1, 1, 2, 1, 1, 2, 1, 1.5, 1, 1, 2, 1, 1.5, 1, 2, 1)[i]
-            bass.add(at + i * BEAT / 4, I.buzz(root * (2 if root < 50 else 1) * up), .45 if i % 4 == 0 else .9)  # it ducks under the drum
+            bass.add(at + i * BEAT / 4, I.buzz(root * (2 if root < 50 else 1) * up), .45 if i % 4 == 0 else .9)
         for b, g in ((0, 1), (1.5, .85), (2.75, .7)) if part in (0, 2) else ((0, 1), (2.5, .8)):
             for i, f in enumerate(notes[1:]):
                 stabs.add(at + b * BEAT, I.section(f, BEAT * .3, I.low_pass(3400, 3), 5, .008, .16, -.5 + .5 * i, .4, 0, 11, name="stab"), g)
@@ -348,8 +325,6 @@ def aether_battle():
         sing(line, lambda f, s: I.section(f, s * .96, I.low_pass(2300, 3), 5, .02, .16, -.1, .6, 7, 10, name="saw lead"), part, octave, g)
     return finish([(boom, -17.5, .08), (hits, -23, .3), (air, -32, .15), (bass, -20, .08), (stabs, -24, .35), (arms, -29, .4), (line, -23, .4)], -19)
 
-
-# --- Whoever's King it is ---------------------------------------------------
 
 def danger():
     heart, shiver, pulse, low = tracks(4)
@@ -382,7 +357,7 @@ def write(name, y):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     names = [a for a in sys.argv[1:] if not a.startswith("-")] or [s.__name__ for s in SONGS]
-    if len(names) > 1:  # each in its own process
+    if len(names) > 1:
         env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
         running = [subprocess.Popen([sys.executable, __file__, n], env=env) for n in names]
         sys.exit(max(p.wait() for p in running))

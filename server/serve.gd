@@ -1,22 +1,20 @@
-## The server of Chess War: takes in players over WebSocket and hands what they say to the Lobby.
-## godot --headless --path <folder made by server/pack.sh> -s serve.gd -- [--port=8798] [--bind=*]
 extends SceneTree
 
 const PORT := 8798
 const PLAYERS := 300
-const LARGEST := 4096       ## bytes: a player never has more to say at once
-const TALKATIVE := 40       ## messages in one second are too many
-const GREETING := 10.0      ## seconds to finish the handshake
-const IDLE := 60.0          ## seconds without a room or a match
-const ALIVE := 10.0         ## seconds between two signs of life
+const LARGEST := 4096
+const TALKATIVE := 40
+const GREETING := 10.0
+const IDLE := 60.0
+const ALIVE := 10.0
 
 class Player:
 	var socket := WebSocketPeer.new()
-	var age := 0.0   ## seconds without a room or a match
-	var said := 0    ## messages in this second
+	var age := 0.0
+	var said := 0
 
 var _door := TCPServer.new()
-var _players := {}  ## number -> Player
+var _players := {}
 var _next := 1
 var _lobby := Lobby.new()
 var _second := 0.0

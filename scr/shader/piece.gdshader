@@ -1,4 +1,3 @@
-// A model that stands on the board.
 shader_type spatial;
 
 #include "surface.gdshaderinc"

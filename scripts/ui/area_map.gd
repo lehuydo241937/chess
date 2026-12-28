@@ -1,12 +1,9 @@
-## A little board that shows which squares around a piece something is about. See Reach for
-## what is in a map. It is turned the way its reader sees the real board.
 class_name AreaMap
 extends Control
 
 const COLORS := {"move": Color("58b4f5"), "both": Color("58b4f5"), "foe": Color("f0513f"), "aim": Color("ff9a2e"), "friend": Color("5fce74"),
 	"new": Color("b77bff"), "scrap": Color("3fd8e6"), "king": Color("f0c35e"), "block": Color("8a90a6"), "also": Color("f0513f", 0.5)}
 const WORDS := {"foe": "enemies", "aim": "target", "friend": "your pieces", "new": "free squares", "scrap": "Scrap", "king": "your King", "block": "in the way", "both": "moves or attacks", "move": "moves"}
-## The same on the panel of an enemy piece, for whom "your" pieces are the enemies.
 const FOE_WORDS := {"foe": "your pieces", "friend": "its own side", "king": "its King"}
 const MOVE_WORDS := {"move": "moves", "both": "moves or attacks", "foe": "attacks"}
 
@@ -28,7 +25,6 @@ func _init(map := {}, body: Array = [Vector2i.ZERO], seen_by := 0, art := "", wi
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
-## [[colour, what it means], ...] for the kinds of squares on a map.
 static func legend(map: Dictionary, moves := false, of_enemy := false) -> Array:
 	var out: Array = []
 	var words: Dictionary = MOVE_WORDS if moves else FOE_WORDS.merged(WORDS) if of_enemy else WORDS
@@ -53,7 +49,6 @@ func _draw() -> void:
 		high = high.max(c)
 	var span := maxi(5, maxi(high.x - low.x, high.y - low.y) + 1)
 	var px := size.x / span
-	# The middle of what matters is the middle of the map, on whole squares.
 	var first := low - Vector2i((span - (high.x - low.x + 1)) / 2, (span - (high.y - low.y + 1)) / 2)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.025, 0.045, 0.85))
 	for x in span:
@@ -83,7 +78,7 @@ func _draw() -> void:
 func _square(r: Rect2, kind: String, px: float) -> void:
 	var color: Color = COLORS[kind]
 	draw_rect(r.grow(-0.5), Color(color, color.a * 0.62))
-	if px < 12.0:  # too small for a sign
+	if px < 12.0:
 		draw_rect(r.grow(-px * 0.24), COLORS.foe.lightened(0.15) if kind == "both" else Color(color.lightened(0.35), 0.9))
 		return
 	var m := r.get_center()

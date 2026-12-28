@@ -1,12 +1,3 @@
-"""Paints a sculpt and bakes it onto the reduced model.
-
-Every material is a small recipe of layers: paint with chips down to the steel, bronze with
-green in the corners, chitin, lacquer, cloth. The recipes look at the sculpt itself: worn at
-its edges, dirty where little light gets in. Baked are three pictures:
-  albedo: colour; alpha says where the colour of the side goes
-  normal: the shape of the sculpt (OpenGL)
-  orm:    ambient occlusion, roughness, metal; alpha says where it glows
-"""
 import math
 import os
 import bpy
@@ -19,8 +10,6 @@ DUST = (.30, .25, .19)
 
 
 class Mix:
-    """Shader nodes, written like formulas."""
-
     def __init__(self, tree):
         self.t = tree
         self.kept = {}
@@ -62,7 +51,6 @@ class Mix:
     def inv(self, a): return self.m("SUBTRACT", 1.0, a, clamp=True)
 
     def ramp(self, x, a, b, to=(0.0, 1.0)):
-        """Smooth step from a to b (a may be the larger one)."""
         lo, hi, t0, t1 = (a, b, *to) if a < b else (b, a, to[1], to[0])
         return self.node("ShaderNodeMapRange", {"Value": x, "From Min": lo, "From Max": hi, "To Min": t0, "To Max": t1}, interpolation_type="SMOOTHSTEP")
 
@@ -74,7 +62,6 @@ class Mix:
         return n.outputs[0]
 
     def blend(self, a, b, f, how="MIX"):
-        """Mixes two colours."""
         n = self.t.nodes.new("ShaderNodeMix")
         n.data_type = "RGBA"
         n.blend_type = how
@@ -83,7 +70,6 @@ class Mix:
         return n.outputs[2]
 
     def shade(self, color, f):
-        """A colour made darker or lighter by a factor."""
         return self.node("ShaderNodeVectorMath", {"Vector": color, "Scale": f}, operation="SCALE")
 
     def attr(self, name, out="Fac"):
@@ -91,7 +77,6 @@ class Mix:
         n.attribute_name = name
         return n.outputs[out]
 
-    # --- what the sculpt says about this spot
     @property
     def at(self): return self.once("at", lambda: self.attr("rest", "Vector"))
     @property
@@ -110,7 +95,6 @@ class Mix:
     def up(self): return self.once("up", lambda: self.ramp(self.node("ShaderNodeSeparateXYZ", (self.node("ShaderNodeNewGeometry", out=1),), 2), .15, .95))
     @property
     def grime(self):
-        """Dirt collects where little light gets in and in the seams."""
         def make():
             deep = self.ramp(self.ao, .80, .22)
             spots = self.ramp(self.noise(7, 5), .30, .72)
@@ -118,7 +102,6 @@ class Mix:
         return self.once("grime", make)
 
     def coords(self, stretch):
-        """Position along and across the part: x and y across, z along it."""
         if stretch is None:
             return self.at
         def make():
@@ -135,7 +118,6 @@ class Mix:
         return self.node("ShaderNodeTexVoronoi", {"Vector": self.coords(stretch), "Scale": scale, "Randomness": wild}, out, feature=feature)
 
     def scratches(self, much=.5):
-        """Fine lines in two directions."""
         def make():
             out = 0.0
             for i, turn in enumerate(((.3, .5, .2), (1.2, -.4, .9))):
@@ -146,10 +128,7 @@ class Mix:
         return self.mul(self.once("scratches", make), much)
 
 
-# --- Recipes. Each returns colour, roughness, metal, height in metres, side colour and glow.
-
 def painted(s, base, rough=.42, under=STEEL, wear=1.0, rust=0.0, team=0.0):
-    """Enamel over metal: chipped at the edges, scratched, dirty in the corners."""
     tone = s.blend(base, s.shade(base, .72), s.ramp(s.noise(4.5, 5), .35, .7))
     tone = s.shade(tone, s.lerp(.90, 1.10, s.luck))
     ragged = s.add(s.mul(s.edge, .85), s.sub(s.mul(s.noise(34, 6, .65), 1.1), .62))
@@ -168,14 +147,12 @@ def painted(s, base, rough=.42, under=STEEL, wear=1.0, rust=0.0, team=0.0):
 
 
 def dirt(s, color, rough, much=.8, dust=.28):
-    """Dark grime in the corners and a little pale dust on what looks up."""
     color = s.blend(color, s.shade(color, .16), s.mul(s.grime, much))
     lies = s.mul(s.mul(s.up, s.ramp(s.noise(9, 6, .65), .42, .78)), dust)
     return s.blend(color, DUST, lies), s.lerp(s.lerp(rough, .88, s.mul(s.grime, much)), .9, lies)
 
 
 def metal(s, base, rough=.30, dark=None, patina=None, brush=.5):
-    """Bare metal: brushed along the part, polished edges, tarnish or verdigris in the corners."""
     grain = s.noise(70, 3, .6, stretch=.06)
     tone = s.blend(base, dark or s.shade(base, .45), s.ramp(s.noise(6, 6, .62), .42, .78))
     tone = s.blend(tone, s.shade(base, 1.35), s.mul(s.edge, .75))
@@ -191,7 +168,6 @@ def metal(s, base, rough=.30, dark=None, patina=None, brush=.5):
 
 
 def chitin(s, base, rim, rough=.30, wet=.0):
-    """Horn and shell: ridges across the limb, veins, a waxy shine."""
     ridges = s.node("ShaderNodeTexWave", {"Vector": s.coords(1.0), "Scale": 9.0, "Distortion": 7.0, "Detail": 3.0, "Detail Scale": 1.4}, 1)
     cell = s.cells(15, "DISTANCE_TO_EDGE", .5)
     vein = s.ramp(cell, .07, .0)
@@ -205,7 +181,6 @@ def chitin(s, base, rim, rough=.30, wet=.0):
 
 
 def flesh(s, base, deep, rough=.34):
-    """Raw muscle: strands along the limb, blood in the furrows."""
     strand = s.noise(26, 4, .6, stretch=.13, warp=.4)
     vein = s.ramp(s.m("ABSOLUTE", s.sub(s.noise(7.5, 3, .5, warp=1.2), .5)), .028, .004)
     tone = s.blend(deep, base, s.ramp(strand, .32, .62))
@@ -216,7 +191,6 @@ def flesh(s, base, deep, rough=.34):
 
 
 def scaled(s, base, rim, rough=.36, metal_=.0):
-    """Skin under scales; each scale is a little different and pale at its tip."""
     tone = s.blend(s.shade(base, .62), base, s.ramp(s.noise(4, 5), .32, .66))
     tone = s.blend(tone, rim, s.mul(s.edge, .60))
     tone = s.blend(tone, s.shade(base, .30), s.mul(s.cave, .8))
@@ -226,7 +200,6 @@ def scaled(s, base, rim, rough=.36, metal_=.0):
 
 
 def lacquer(s, base, team=0.0):
-    """Many coats of polish with fine cracks; worn to dark wood at the edges."""
     crack = s.ramp(s.cells(11, "DISTANCE_TO_EDGE"), .012, .002)
     crack = s.mul(crack, s.ramp(s.noise(3, 3), .5, .62))
     worn = s.ramp(s.add(s.mul(s.edge, .8), s.sub(s.noise(30, 5, .65), .52)), .46, .58)
@@ -237,7 +210,6 @@ def lacquer(s, base, team=0.0):
 
 
 def stone(s, base, team=0.0, veins=.0, rough=.80):
-    """Chiselled stone: pits, chips, moss-dark corners; `veins` turns it into marble."""
     pits = s.ramp(s.cells(38), .30, .06)
     chips = s.ramp(s.add(s.mul(s.edge, .7), s.sub(s.noise(15, 6, .62), .45)), .40, .58)
     tone = s.blend(s.shade(base, .74), s.shade(base, 1.1), s.noise(8, 7, .62))
@@ -251,7 +223,6 @@ def stone(s, base, team=0.0, veins=.0, rough=.80):
 
 
 def wood(s, base, team=0.0, rough=.45):
-    """Turned and oiled wood: long grain, year rings, dents."""
     ring = s.node("ShaderNodeTexWave", {"Vector": s.coords(.16), "Scale": 5.0, "Distortion": 9.0, "Detail": 4.0, "Detail Scale": .8, "Detail Roughness": .6}, 1)
     fibre = s.noise(95, 4, .7, stretch=.035)
     tone = s.blend(s.shade(base, .74), base, s.ramp(s.add(s.mul(ring, .30), s.mul(fibre, .75)), .25, .72))
@@ -262,7 +233,6 @@ def wood(s, base, team=0.0, rough=.45):
 
 
 def bone(s, base, team=0.0):
-    """Old bone: stained in the corners, cracked along its length."""
     crack = s.ramp(s.m("ABSOLUTE", s.sub(s.noise(17, 3, .5, stretch=.10), .5)), .030, .004)
     crack = s.mul(crack, s.ramp(s.noise(4, 2), .52, .66))
     tone = s.blend(s.shade(base, .62), base, s.ramp(s.noise(7, 6, .6), .30, .60))
@@ -273,7 +243,6 @@ def bone(s, base, team=0.0):
 
 
 def jade(s, base, pale):
-    """Polished stone: clouds in the depth, a waxy shine, dirt only in the corners."""
     cloud = s.ramp(s.noise(5, 5, .6, warp=1.6), .36, .66)
     tone = s.blend(base, pale, s.mul(cloud, .75))
     tone = s.blend(tone, s.shade(pale, 1.25), s.mul(s.edge, .5))
@@ -282,7 +251,6 @@ def jade(s, base, pale):
 
 
 def ivory(s, base):
-    """Smooth carved mask, stained where it is deep."""
     tone = s.blend(s.shade(base, .80), base, s.ramp(s.noise(6, 4), .35, .6))
     tone = s.blend(tone, (.16, .085, .045), s.mul(s.grime, .60))
     color, rgh = dirt(s, tone, s.add(.30, s.mul(s.noise(26, 4), .12)), .35, 0)
@@ -290,7 +258,6 @@ def ivory(s, base):
 
 
 def leather(s, base):
-    """Grained hide, rubbed pale at the edges."""
     grain = s.cells(62, "DISTANCE_TO_EDGE")
     tone = s.blend(s.shade(base, .55), base, s.ramp(s.noise(9, 5), .3, .7))
     tone = s.blend(tone, s.shade(base, 2.1), s.mul(s.edge, .55))
@@ -299,7 +266,6 @@ def leather(s, base):
 
 
 def cloth(s, base, team=0.0):
-    """Heavy woven cloth with a frayed, muddy hem."""
     v = s.node("ShaderNodeSeparateXYZ", (s.at,))
     n = s.t.nodes.new("ShaderNodeSeparateXYZ")
     s.link(s.at, n.inputs[0])
@@ -316,15 +282,12 @@ def cloth(s, base, team=0.0):
 
 
 def rubber(s, base):
-    """Dark gunmetal, tyres and gloves."""
     tone = s.blend(base, s.shade(base, 2.1), s.mul(s.edge, .8))
     color, rgh = dirt(s, tone, s.add(.44, s.mul(s.noise(18, 5), .28)), .6, .22)
     return color, rgh, .35, s.sub(s.mul(s.noise(85, 3), .0008), s.mul(s.scratches(), .0008)), 0.0, 0.0
 
 
 def glow(s, base, team=0.0, veins=0.0):
-    """Light behind a skin: hot in the middle, darker towards its frame, with veins and
-    something floating in it."""
     if team:
         return s.shade(base, 1.0), .25, 0.0, 0.0, team, s.ramp(s.ao, .1, .6)
     heart = s.ramp(s.ao, .30, .95)
@@ -335,9 +298,8 @@ def glow(s, base, team=0.0, veins=0.0):
     return tone, .16, 0.0, s.add(s.mul(s.noise(20, 3), .0012), s.mul(vein, .0016)), 0.0, s.lerp(.22, 1.0, light)
 
 
-KIND = "CUDA"  # OPTIX has to compile its kernels for the occlusion node, which takes many minutes
+KIND = "CUDA"
 WHITE = (.80, .80, .80)
-# Recipes by material. "Team" and cloth depend on the faction.
 MATS = {
     "Dark": lambda s: rubber(s, (.032, .033, .038)),
     "Leather": lambda s: leather(s, (.155, .072, .036)),
@@ -397,7 +359,6 @@ TEAM = {
 
 
 def recipe(name, theme, woven):
-    """A Blender material with one output per picture."""
     key = "%s %s%s" % (name, theme if name == "Team" else "", " cloth" if woven else "")
     old = bpy.data.materials.get(key)
     if old:
@@ -427,7 +388,6 @@ def recipe(name, theme, woven):
         c.name = part
         for v, i in zip(three, c.inputs):
             s.link(v, i)
-    # For pictures made in Blender: the finished surface
     s.link(s.blend(color, s.blend(color, (.80, .72, .56), 1.0, "MULTIPLY"), s.sat(team)), body.inputs["Base Color"])
     s.link(s.sat(rough), body.inputs["Roughness"])
     s.link(s.sat(met), body.inputs["Metallic"])
@@ -440,7 +400,6 @@ def recipe(name, theme, woven):
 
 
 def output(mats, what):
-    """Lets the materials send out one of their pictures as light, or the finished surface."""
     for m in mats:
         n, l = m.node_tree.nodes, m.node_tree.links
         if what in ("body", "normal"):
@@ -451,7 +410,6 @@ def output(mats, what):
 
 
 def dress(ob, mats, theme):
-    """Gives the points of the sculpt their materials. `cloth` marks woven parts."""
     me = ob.data
     n = len(me.polygons)
     first = np.empty(n, np.int32)
@@ -481,7 +439,6 @@ def device():
 
 
 def occlusion(ob, samples=3):
-    """How much light reaches every point of the assembled sculpt, standing on a floor."""
     device()
     sc = bpy.context.scene
     me = ob.data
@@ -505,7 +462,7 @@ def occlusion(ob, samples=3):
     me.materials.clear()
     me.materials.append(m)
     others = [o for o in sc.objects if o not in (ob, floor) and not o.hide_render]
-    for o in others:  # the reduced model lies on the sculpt and would darken it
+    for o in others:
         o.hide_render = True
     alone(ob)
     sc.cycles.samples = samples
@@ -519,7 +476,7 @@ def occlusion(ob, samples=3):
     me.materials.clear()
     for x in kept:
         me.materials.append(x)
-    calm = sculpt.Tree("calm")  # few rays, but a neighbour is as good as another ray
+    calm = sculpt.Tree("calm")
     light = calm.node("GeometryNodeBlurAttribute", {"Value": calm.attr("AO", "FLOAT_COLOR"), "Iterations": 3}, data_type="FLOAT_COLOR")
     better = sculpt.run(ob, calm.done(calm.store(calm.start, "AO", light, "FLOAT_COLOR")))
     ob.data = better.data
@@ -535,7 +492,6 @@ def alone(*obs):
 
 
 def unwrap(ob, margin=.004):
-    """Flat pieces for the pictures. Hard edges lie only between pieces."""
     alone(ob)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
@@ -555,7 +511,6 @@ def unwrap(ob, margin=.004):
 
 
 def explode(obs, step=7.0, back=False):
-    """Moves the fused groups far apart (or back), so that none catches rays meant for another."""
     for ob in obs:
         me = ob.data
         co = np.empty(len(me.vertices) * 3, np.float32)
@@ -570,7 +525,6 @@ def explode(obs, step=7.0, back=False):
 
 
 def bake(high, low, size, reach=.022):
-    """{name: size x size x 4 floats}, the first row at the bottom."""
     device()
     sc = bpy.context.scene
     img = bpy.data.images.new("bake", size, size, alpha=False, float_buffer=True, is_data=True)
@@ -611,7 +565,6 @@ def bake(high, low, size, reach=.022):
     return out
 
 
-# WebP forgets the colour of pixels whose alpha is 0, so a mask of 0 is stored as this.
 FLOOR = .1
 
 
@@ -621,7 +574,6 @@ def srgb(x):
 
 
 def save(pics, folder, name, quality=92):
-    """Writes the three pictures; returns {picture: path}."""
     os.makedirs(folder, exist_ok=True)
     size = pics["color"].shape[0]
     masks = FLOOR + (1 - FLOOR) * np.clip(pics["masks"], 0, 1)

@@ -1,5 +1,3 @@
-## The rules that hold for every faction, in a few pages. What is special about a faction is in
-## the compendium.
 class_name HelpPanel
 extends PanelContainer
 

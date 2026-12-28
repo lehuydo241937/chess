@@ -1,4 +1,3 @@
-## A line to a server that never answers.
 extends RefCounted
 func is_open() -> bool: return false
 func is_dead() -> bool: return false

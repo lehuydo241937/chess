@@ -1,5 +1,3 @@
-## The mana of one side, set into the edge of its plate: a bolt, a slime egg, a dragon scale or
-## a spark bulb for every point. Spent ones leave an empty socket behind.
 class_name ManaRim
 extends Control
 
@@ -7,7 +5,7 @@ var faction := ""
 var full := 0
 var total := 0
 
-var _level: Array[float] = []  ## 1 is there, 0 is gone, between is on its way
+var _level: Array[float] = []
 var _time := 0.0
 var _light := Control.new()
 
@@ -33,7 +31,6 @@ func show_mana(of: String, n: int, out_of: int) -> void:
 	_level.resize(total)
 	queue_redraw()
 
-## One after the other: the last goes first, the first comes first.
 func _process(delta: float) -> void:
 	if not is_visible_in_tree() or DisplayServer.get_name() == "headless":
 		return
@@ -76,14 +73,14 @@ func _draw() -> void:
 		var q := 1.0 - p
 		var leaving := i >= full
 		match faction:
-			"Iron Sovereignty":  # unscrewed
+			"Iron Sovereignty":
 				_put(there, at + Vector2(0, -16.0 * q), w, Vector2.ONE * (1.0 + 0.35 * q), -q * TAU * 1.5, minf(1.0, p * 2.0))
-			"Eldritch Pact":  # it swells and bursts
+			"Eldritch Pact":
 				var breath := 1.0 + 0.035 * sin(_time * 2.2 + i * 1.7)
 				_put(there, at, w, Vector2(breath, 2.0 - breath) * (1.0 + (0.8 * q if leaving else -0.6 * q)), sin(_time * 1.3 + i) * 0.05, minf(1.0, p * 1.6))
-			"Dragon Soul":  # it turns over and falls off
+			"Dragon Soul":
 				_put(there, at + Vector2(0, 26.0 * q * q if leaving else -20.0 * q), w, Vector2(cos(q * PI * 2.5), 1.0), q * 0.8, minf(1.0, p * 2.0))
-			"Aether-Mech":  # a last flicker
+			"Aether-Mech":
 				_put(there, at, w, Vector2.ONE, 0.0, 1.0 if p >= 1.0 or fposmod(p * 9.0, 1.0) > 0.45 else 0.15)
 			_:
 				_put(there, at, w, Vector2.ONE * (1.0 - 0.5 * q), 0.0, p)
@@ -106,6 +103,6 @@ func _draw_light() -> void:
 		match faction:
 			"Eldritch Pact": beat = 0.20 + 0.10 * sin(_time * 2.2 + i * 1.7)
 			"Aether-Mech": beat = 0.34 + 0.05 * sin(_time * 9.0 + i * 2.1)
-			_: beat = 0.24 + 0.04 * sin(_time * 1.6)  # the same for all, or one would seem to be the only one left
+			_: beat = 0.24 + 0.04 * sin(_time * 1.6)
 		var r := w * (1.5 + 2.2 * (1.0 - p))
 		_light.draw_texture_rect(Dress.halo(), Rect2(_spot(i) - Vector2.ONE * r / 2.0, Vector2.ONE * r), false, Color(glow, beat + 0.8 * (p - p * p) * 4.0 * 0.5))

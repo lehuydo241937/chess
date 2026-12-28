@@ -1,4 +1,3 @@
-## What is written and drawn around the board.
 extends ViewCase
 
 const NEAR := ["next to", "adjacent", "beside", "within", "next to", "in a line", "straight line", "any direction", "like a knight", "touching"]
@@ -17,8 +16,6 @@ func entry_named(d: Dictionary, title: String) -> Dictionary:
 
 func section_names(d: Dictionary) -> Array:
 	return d.sections.map(func(p): return p.name)
-
-# --- What is known about a piece -----------------------------------------
 
 func test_a_hero_is_described_in_parts() -> void:
 	var s := duel()
@@ -63,8 +60,6 @@ func test_a_plain_piece_shows_which_heroes_it_can_become() -> void:
 	eq(d.heroes.size(), 4, "one for each rite")
 	yes(d.heroes.any(func(h): return h.role == "Fighter" and h.size == "2 squares"), "with the squares it will cover")
 	eq(Dossier.of(s, s.add_hero(0, "Pawn", "Archer", sq("f4")), 0).heroes, [], "a hero is one already")
-
-# --- What kind of hero it is ---------------------------------------------
 
 func test_there_are_four_medals_one_for_each_class() -> void:
 	var medals := GameData.ROLES.map(func(role): return HeroType.art(role))
@@ -221,8 +216,6 @@ func test_enemy_traps_are_left_out() -> void:
 	no(entry_named(Dossier.of(s, u, 0), "Minefield").is_empty(), "the owner reads it")
 	yes(entry_named(Dossier.of(s, u, 1), "Minefield").is_empty(), "the enemy does not")
 
-# --- The panel -----------------------------------------------------------
-
 func test_pointing_at_an_ability_shows_its_squares_on_the_board() -> void:
 	var w := open([IRON, DRG])
 	var s := duel(IRON, DRG)
@@ -291,8 +284,6 @@ func test_the_panel_never_leaves_the_screen() -> void:
 	yes(tree().root.get_visible_rect().encloses(box), "all of it can be seen: %s" % box)
 	no(box.intersects(w.ui.end_button().get_global_rect()), "it leaves the End turn button free")
 	close(w)
-
-# --- Mana, decks and frames ----------------------------------------------
 
 func test_mana_sits_on_the_rim_in_the_shape_of_the_faction() -> void:
 	var w := open([IRON, ELD])
@@ -363,8 +354,6 @@ func test_parts_of_the_interface_do_not_cover_each_other() -> void:
 	await tree().process_frame
 	close(w)
 
-# --- Frames --------------------------------------------------------------
-
 func test_a_side_is_covered_by_an_odd_number_of_pieces() -> void:
 	var b := SkinBox.new()
 	for l in [10.0, 100.0, 333.0, 720.0]:
@@ -379,8 +368,6 @@ func test_the_curtain_wears_the_colours_of_who_comes_next() -> void:
 	var go: Button = w.ui.find_children("*", "Button", true, false).filter(func(b): return b.text == "Show my hand")[0]
 	yes(go.get_theme_stylebox("normal") == Dress.theme(DRG).get_stylebox("normal", "Button"), "a Dragon button for the Dragon player")
 	close(w)
-
-# --- The mouse on the piece panel ----------------------------------------
 
 func mouse(at: Vector2, down := false, button := MOUSE_BUTTON_NONE) -> void:
 	var e: InputEventMouse = InputEventMouseMotion.new() if button == MOUSE_BUTTON_NONE else InputEventMouseButton.new()

@@ -1,4 +1,3 @@
-## Colours, fonts, pictures and small building blocks shared by every screen.
 class_name Look
 extends RefCounted
 
@@ -88,7 +87,6 @@ static func paragraph(text: String, size := 20, color := IVORY) -> Label:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
 
-## How a button with this text sounds.
 static func way_of(text: String) -> String:
 	if text in ["Play", "Start", "Find match", "End turn", "Open a room", "Join a room", "Join anyway", "Play again", "Restart", "Give up"]:
 		return "heavy"
@@ -105,7 +103,6 @@ static func button(text: String, pressed: Callable, size := 24, wide := 0.0) -> 
 		pressed.call())
 	return touchable(b)
 
-## The mouse is heard when it comes onto this.
 static func touchable(c: Control) -> Control:
 	c.mouse_entered.connect(Sound.enter.bind(c))
 	return c
@@ -123,11 +120,9 @@ static func picture(path: String, side: float) -> TextureRect:
 static func hero_art(faction: String, base: String, role: String) -> String:
 	return "res://scr/ui/portraits/%s_%s_%s.png" % [FACTIONS[faction].key, base.to_lower(), role.to_lower()]
 
-## The large picture of a deck: the piece it is about.
 static func splash(_faction: String, style: String) -> String:
 	return "res://scr/ui/decks/%s.webp" % style.to_lower().replace(" ", "_")
 
-## The portrait of the same piece.
 static func deck_art(faction: String, style: String) -> String:
 	return "res://scr/ui/portraits/%s.png" % GameData.decks[faction][style].hero
 
@@ -148,7 +143,6 @@ static func unit_art(u: UnitState) -> String:
 			return "res://scr/ui/portraits/normal_%s.png" % u.base.to_lower()
 	return "res://scr/ui/portraits/%s.png" % u.form
 
-## "Iron land"
 static func land_name(faction: String) -> String:
 	return faction.replace("-", " ").get_slice(" ", 0) + " land"
 

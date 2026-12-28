@@ -1,5 +1,3 @@
-## Everything there is to know outside of a match: who the factions are, their pieces to turn
-## around and set in motion, and all cards.
 class_name Compendium
 extends PanelContainer
 
@@ -7,14 +5,12 @@ signal closed
 
 const TABS := ["Introduction", "Models", "Cards"]
 const BASES := ["Pawn", "Knight", "Bishop", "Rook", "Queen", "King"]
-## Forms besides the heroes: key -> name on its button.
 const SPECIAL := {
 	"Iron Sovereignty": {},
 	"Eldritch Pact": {"helling": "Helling", "flock": "Flock", "husk": "Husk", "thrall": "Thrall"},
 	"Dragon Soul": {"egg": "Egg", "dragon": "Dragon", "dragoneye": "Dragon-Eyed"},
 	"Aether-Mech": {"megamech": "MegaMech", "evolved": "Evolved"},
 }
-## story, [what it does, the art beside it], land, heroes to show
 const TEXT := {
 	"Iron Sovereignty": {
 		"story": "The Sovereignty has been at war for so long that nobody remembers the first enemy. Its forges never cool. Every soldier is a number in a ledger, every weapon a relic that has outlived a hundred owners, and every victory buys just enough time to build a bigger gun.",
@@ -77,7 +73,7 @@ var _head := HBoxContainer.new()
 var _page := HBoxContainer.new()
 var _stage: ModelStage
 var _ability: Button
-var _info: Control     ## what belongs to the picked model or card
+var _info: Control
 var _keys: Array = []
 
 func _init() -> void:
@@ -184,8 +180,6 @@ func _card_of(child: Control) -> PanelContainer:
 	p.add_child(child)
 	return p
 
-# --- Introduction --------------------------------------------------------
-
 func _introduction() -> void:
 	var d: Dictionary = TEXT.get(_faction, COMMON)
 	var left := VBoxContainer.new()
@@ -271,8 +265,6 @@ func _deck(style: String) -> Control:
 			row.add_child(art)
 	col.add_child(row)
 	return col
-
-# --- Models --------------------------------------------------------------
 
 func models_shown() -> Array:
 	return _keys if _tab == "Models" else []
@@ -366,7 +358,6 @@ func _models() -> void:
 	_page.add_child(_info)
 	pick(_keys[0])
 
-## The names of the classes in front of their rows.
 func _with_rows(grid: GridContainer) -> Control:
 	var both := HBoxContainer.new()
 	both.add_theme_constant_override("separation", 6)
@@ -394,11 +385,10 @@ func _special_art(key: String) -> String:
 		return Look.hero_art(_faction, "Queen", "Fighter")
 	return "res://scr/ui/portraits/%s.png" % {"flock": "helling", "thrall": "normal_rook"}.get(key, key)
 
-## A piece as it stands in a match: [state, unit]
 func _unit(key: String) -> Array:
 	var f: String = _faction if _faction != "" else GameData.FACTIONS[0]
 	var s := GameState.blank([f, f])
-	s.turn = 1  # nothing has to be said about the move it still has
+	s.turn = 1
 	var at := Vector2i(3, 3)
 	var u: UnitState
 	if _faction == "":
@@ -439,16 +429,13 @@ func _unit(key: String) -> Array:
 					u.parts = GameState.PART_ORDER.map(func(r): return {"role": r, "hp": 3, "max": 3, "trap": ""})
 	return [s, u]
 
-# --- Cards ---------------------------------------------------------------
-
 func cards_shown() -> Array:
 	return _keys if _tab == "Cards" else []
 
 func _cards() -> void:
-	# With the cards of a faction stand those of everyone that do something else for it.
 	_keys = GameData.cards.keys().filter(func(c): return GameData.cards[c].faction == _faction or GameData.cards[c].get("texts", {}).has(_faction))
 	_keys.sort_custom(func(a, b): return Look.TYPE_NAME.keys().find(GameData.cards[a].type) < Look.TYPE_NAME.keys().find(GameData.cards[b].type))
-	var small := 0.70  # so that all cards of a faction fit without scrolling
+	var small := 0.70
 	var grid := HFlowContainer.new()
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 18)
@@ -521,7 +508,6 @@ func _fact(what: String, text: String) -> Control:
 	col.add_child(Look.paragraph(text, 20, Color("dcd6c8")))
 	return col
 
-## Shows one model or card of the open page.
 func pick(key: String) -> void:
 	_picked = key
 	if _tab == "Models":

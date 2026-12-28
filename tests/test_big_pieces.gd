@@ -1,10 +1,8 @@
-## Pieces that cover more than one square: "occupy" in piece_config.json.
 extends TestCase
 
 func body(s: GameState, u: UnitState) -> String:
 	return names(s.cells_of(u))
 
-## Every square of the body points back at the unit and nothing else does.
 func grid_is_right(s: GameState) -> bool:
 	var want := {}
 	for u in s.units.values():
@@ -20,7 +18,6 @@ func test_the_config_says_how_big_a_hero_is() -> void:
 	eq(names(GameData.shape(IRON, "Knight", "Fighter", 1).map(func(o): return o + sq("d4"))), "d4 d5", "Black faces the other way")
 	eq(GameData.shape(IRON, "Queen", "Fighter", 0), [Vector2i.ZERO], "others stay 1x1")
 
-## Which hero has which size is a design decision: see docs/GAME_RULES.md.
 func test_every_hero_has_its_own_size() -> void:
 	var want := {
 		"2x2": ["Breacher Tank", "Bunker Crawler", "Hive Tower", "Siege Abomination", "Chitin Den", "Brood Mother", "Womb of Stone",

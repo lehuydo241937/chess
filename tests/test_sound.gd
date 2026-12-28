@@ -1,9 +1,7 @@
-## Which sounds and which music are asked for. Nothing can be heard here.
 extends ViewCase
 
 const LAYERS := ["menu", "iron_calm", "iron_battle", "eldritch_calm", "eldritch_battle", "dragon_calm", "dragon_battle", "aether_calm", "aether_battle", "danger"]
 
-## What was heard while `what` happened.
 func heard_in(what: Callable) -> Array:
 	var out := []
 	var note := func(sound: String): out.append(sound)
@@ -12,7 +10,6 @@ func heard_in(what: Callable) -> Array:
 	Sound.heard.disconnect(note)
 	return out
 
-## The mouse comes to this place.
 func point(at: Vector2) -> void:
 	var e := InputEventMouseMotion.new()
 	e.position = at
@@ -35,8 +32,6 @@ func press(c: Node, text: String) -> void:
 			return
 	yes(false, "there is no button " + text)
 
-# --- Files ----------------------------------------------------------------
-
 func test_every_button_has_its_sounds() -> void:
 	for matter in Sound.MATTERS:
 		for way in Sound.WAYS:
@@ -49,7 +44,7 @@ func test_every_button_has_its_sounds() -> void:
 func test_every_piece_and_ability_has_its_sounds() -> void:
 	for who in ["chess", "iron", "eldritch", "dragon", "aether"]:
 		for what in Sound.ACTS:
-			if who + what != "chessshot":  # they only strike what they reach
+			if who + what != "chessshot":
 				yes(Sound.versions("%s_%s" % [who, what]).size() >= 2, "%s %s: more than one, it comes often" % [who, what])
 	for skill in GameData.skills.keys() + Sound.OTHER:
 		eq(Sound.versions("skill_" + skill).size(), 1, skill)
@@ -67,8 +62,6 @@ func test_all_music_is_as_long() -> void:
 	for n in LAYERS:
 		var s: AudioStreamOggVorbis = load(Sound.music_file(n))
 		near(s.get_length(), 96.0, n + ": 32 bars, or one would run away from the other")
-
-# --- Buttons ---------------------------------------------------------------
 
 func test_buttons_sound_like_what_they_do() -> void:
 	var m := menu()
@@ -117,8 +110,6 @@ func test_the_page_of_a_faction_sounds_like_it() -> void:
 	eq(heard_in(press.bind(m, "Models")), ["iron_tap"], "its page")
 	m.free()
 
-# --- The mouse comes in -----------------------------------------------------
-
 func test_the_mouse_is_heard_when_it_comes_in() -> void:
 	var m := menu()
 	await tree().process_frame
@@ -138,8 +129,6 @@ func test_the_same_sound_does_not_come_twice() -> void:
 		var now := Sound.another("tap", 4)
 		no(now == last, "another one than before")
 		last = now
-
-# --- Music -----------------------------------------------------------------
 
 func test_the_menu_has_its_own_music() -> void:
 	var m: MainMenu = load("res://scenes/menu.tscn").instantiate()
@@ -214,8 +203,6 @@ func test_heat_grows_with_blows_and_losses() -> void:
 		m.hear({"e": "turn"})
 	yes(m.battle() > 0.0 and m.battle() < 0.2, "losses are not forgotten: %s" % m.battle())
 
-# --- Pieces ----------------------------------------------------------------
-
 func test_a_chess_piece_is_heard() -> void:
 	var w := open([IRON, ELD])
 	var s := duel(IRON, ELD)
@@ -272,9 +259,6 @@ func test_the_compendium_lets_them_be_heard() -> void:
 	eq(heard_in(book.play.bind("idle")), [], "it stands there")
 	m.free()
 
-# --- What happens to them -----------------------------------------------------
-
-## Everything that was heard has a file.
 func all_exist(sounds: Array, why: String) -> void:
 	for sound in sounds:
 		yes(not Sound.versions(sound).is_empty(), "%s: %s" % [why, sound])
@@ -383,7 +367,6 @@ func test_the_table_has_its_sounds() -> void:
 	for what in {"card": 3, "draw": 2, "warn": 1, "tick": 2}:
 		eq(Sound.versions(what).size(), {"card": 3, "draw": 2, "warn": 1, "tick": 2}[what], what)
 
-## All names of sounds in the code, wherever they are asked for.
 func test_no_script_asks_for_a_sound_that_is_missing() -> void:
 	var ask := RegEx.create_from_string("Sound\\.(play|cast|act|side|press)\\b(.*)")
 	var name := RegEx.create_from_string("\"([a-z_]+)\"")

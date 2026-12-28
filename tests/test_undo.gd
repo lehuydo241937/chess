@@ -1,19 +1,15 @@
-## Undo against the computer: back to the closest turn, and only once until the next move.
 extends ViewCase
 
-## Iron against the computer, with a few pieces to play with.
 func game(human := 0) -> MatchMonitor:
 	var w := open([IRON, DRG], [human == 1, human == 0])
 	return w
 
-## Lets the computer play until the person has the next turn, or the match is over.
 func wait_for_person(w: MatchMonitor) -> void:
 	for i in 400:
 		if w.state.winner != -1 or w.state.is_draw or not w.is_away(w.state.turn) and not w.busy:
 			return
 		await tree().process_frame
 
-## Everything the rules know about a match, to compare two of them.
 func all_of(s: GameState) -> String:
 	var units := s.units.keys()
 	units.sort()
@@ -89,7 +85,6 @@ func test_it_never_leads_back_more_than_one_turn() -> void:
 	eq(all_of(w.state), second, "turn 2")
 	w.undo()
 	eq(all_of(w.state), second, "and no further")
-	# Ending the turn is no move.
 	w.end_turn()
 	await wait_for_person(w)
 	yes(w.ui.undo_button().disabled, "still used up after an empty turn")
@@ -146,7 +141,6 @@ func test_heroes_land_and_new_pieces_vanish_from_the_board() -> void:
 	eq(mismatches(w), "", "the board")
 	eq(w.board.landmarks(), 0, "no landmark of land that is gone")
 	eq(w.board.names_shown().size(), 16, "letters and numbers at the edge")
-	# What was there before the turn stays.
 	w.do({"t": "card", "card": "dimension", "to": Vector2i.ZERO, "section": "home"})
 	var signs := w.board.landmarks()
 	yes(signs > 0, "landmarks of the new land")
@@ -161,7 +155,6 @@ func test_heroes_land_and_new_pieces_vanish_from_the_board() -> void:
 	close(w)
 
 func test_what_is_left_of_an_undone_turn_does_not_reach_the_marks() -> void:
-	# The same turn can be tried again and again, and always begins the same.
 	var w := game()
 	var before := all_of(w.state)
 	var dice := RandomNumberGenerator.new()

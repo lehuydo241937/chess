@@ -1,4 +1,3 @@
-## The fan of cards at the bottom. Click a card to pick it, or drag it onto the board.
 class_name HandView
 extends Control
 
@@ -7,15 +6,13 @@ signal dropped(at: Vector2)
 
 const SMALL := 0.70
 const WORDS_WIDE := 280.0
-const HIDDEN := 74.0  ## how much of a resting card is below the edge of the screen
+const HIDDEN := 74.0
 
-## The middle of the deck on screen: new cards come from there.
 var deck_at := Vector2.INF
 
 var _views: Array[CardView] = []
 var _hover: CardView
 var _pressed_at := Vector2.ZERO
-## What the words on the lifted card mean, beside it.
 var _words := PanelContainer.new()
 
 func _init() -> void:
@@ -28,7 +25,6 @@ func _init() -> void:
 func shown() -> Array:
 	return _views.map(func(v): return v.card)
 
-## Rebuilds only what changed, so cards slide instead of blinking.
 func set_cards(cards: Array, faction: String) -> void:
 	var old := _views.duplicate()
 	var fresh: Array[CardView] = []
@@ -72,7 +68,6 @@ func set_state(can_play: Callable, chosen: String) -> void:
 	arrange()
 	_words.visible = _words.visible and _hover != null and _hover.lifted
 
-## From one card to the next.
 func _step() -> float:
 	var wide := CardView.SIZE.x * SMALL
 	return minf(wide + 10, (size.x - wide) / maxf(1, _views.size() - 1))
@@ -81,7 +76,6 @@ func arrange() -> void:
 	var n := _views.size()
 	if n == 0:
 		return
-	# While a target is being chosen the cards stay low, so they never cover the pieces.
 	var choosing := _views.any(func(v): return v.chosen)
 	var step := _step()
 	for i in n:
@@ -112,7 +106,6 @@ func _on_hover(v: CardView) -> void:
 	arrange()
 	_explain()
 
-## The box stands on the side of the card where there is more room.
 func _explain() -> void:
 	for c in _words.get_children():
 		_words.remove_child(c)
@@ -132,7 +125,7 @@ func _explain() -> void:
 	_words.add_child(col)
 	_words.reset_size()
 	if not Session.instant and is_inside_tree():
-		_words.modulate.a = 0.0  # not for a pointer that only passes by
+		_words.modulate.a = 0.0
 		var t := _words.create_tween()
 		t.tween_interval(0.25)
 		t.tween_property(_words, "modulate:a", 1.0, 0.12)
@@ -162,19 +155,16 @@ func _on_input(event: InputEvent, v: CardView) -> void:
 		elif at.distance_to(_pressed_at) > 60 and at.y < get_global_rect().end.y - 175:
 			dropped.emit(at)
 
-## Darker while the player waits.
 func dim(on: bool) -> void:
 	var c := SidePlate.WAITING if on else Color.WHITE
 	modulate = Color(c.r, c.g, c.b, modulate.a)
 
-## Where resting cards begin, on screen.
 func resting_top() -> float:
 	return get_global_rect().end.y - CardView.SIZE.y * SMALL + HIDDEN - 10.0
 
 func point_at(i: int) -> void:
 	_on_hover(_views[i])
 
-## Upper edge of a card as it appears, in this control's coordinates.
 func top_of(i: int) -> float:
 	var v := _views[i]
 	return v.position.y + CardView.SIZE.y * (1.0 - v.scale.y)

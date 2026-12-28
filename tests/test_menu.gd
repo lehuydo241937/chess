@@ -1,6 +1,5 @@
 extends ViewCase
 
-## With everything unlocked; test_unlocks looks at the rest.
 func open_menu() -> MainMenu:
 	Session.instant = true
 	Session.unlocked = GameData.FACTIONS.duplicate()

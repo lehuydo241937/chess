@@ -1,5 +1,3 @@
-## Writes the licences that have to go with the finished game: recordings, fonts, engine.
-## godot --headless --path . -s tools/licenses.gd -- build/itch/LICENSES.txt
 extends SceneTree
 func _initialize() -> void:
 	var out := "CHESS WAR\n\nInstrument recordings: Versilian Community Sample Library, CC0 1.0, https://github.com/sgossner/VCSL\n\n"

@@ -1,47 +1,34 @@
-## The server: it brings two players together, runs their match by the real rules and tells
-## each of them what they may know. It knows nothing about the network: `hear` gets what a
-## player has sent, `send` is called with the answers. A player is a number.
-##
-## From a player:  play {want: open|join|any, code, faction, style, time, strict, version}, change {faction, style, time},
-##                 do {a: action}, quit, back {token}
-## To a player:    wait {code}, start {side, token, factions, styles, time, left, state, again},
-##                 did {action, events, state, left}, refused {state, left}, away {left}, here,
-##                 over {winner, why}, no {why, time}
-##
-## `time` is what a player wants, or ANY. In a room with a code its host decides. Somebody who
-## joins with another wish is told, if they are `strict`, and can ask again with that time.
 class_name Lobby
 extends RefCounted
 
-const LETTERS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  ## without I, O, 0 and 1, which look alike
+const LETTERS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const CODE_LENGTH := 4
 const ROOMS := 200
-const WAIT := 1800.0  ## seconds a room stays open for somebody to come
-const AWAY := 120.0   ## seconds somebody who has lost the connection has to come back
-## The clock of a player stops while something is shown to them, and that of the server does not.
+const WAIT := 1800.0
+const AWAY := 120.0
 const SLACK := 60.0
 const TIMES := [0, 60, 120, 180]
 const USUAL_TIME := 120
-const ANY := -1  ## every turn length is fine
+const ANY := -1
 
 class Seat:
-	var who := 0  ## 0: nobody is connected
+	var who := 0
 	var token := ""
 	var faction := ""
 	var style := ""
 	var gone := 0.0
 
 class Room:
-	var code := ""  ## "" for strangers
+	var code := ""
 	var time := USUAL_TIME
-	var seats: Array[Seat] = []  ## White first, once the match has begun
+	var seats: Array[Seat] = []
 	var state: GameState
-	var left := 0.0    ## seconds until the server ends the turn
+	var left := 0.0
 	var waited := 0.0
 
 var send := func(_who: int, _message: Dictionary): pass
 var _rooms: Array[Room] = []
-var _room_of := {}  ## player -> Room
+var _room_of := {}
 
 func matches() -> Array:
 	return _rooms.filter(func(r): return r.state != null).map(func(r): return r.state)
@@ -69,7 +56,6 @@ func hear(who: int, m: Dictionary) -> void:
 		"back":
 			_come_back(who, m.get("token"))
 
-## The connection of a player is gone.
 func leave(who: int) -> void:
 	var r: Room = _room_of.get(who)
 	if r == null or r.state == null:
@@ -93,15 +79,13 @@ func tick(seconds: float) -> void:
 		for side in 2:
 			if r.seats[side].who == 0:
 				r.seats[side].gone += seconds
-		var later := 0 if r.seats[0].gone > r.seats[1].gone else 1  # who has been away for longer
+		var later := 0 if r.seats[0].gone > r.seats[1].gone else 1
 		if r.seats[later].who == 0 and r.seats[later].gone > AWAY:
 			_finish(r, 1 - later, "left")
 			continue
 		r.left -= seconds
 		if r.time > 0 and r.left < 0.0:
 			_apply(r, {"t": "end"})
-
-# --- Finding each other --------------------------------------------------
 
 func _play(who: int, m: Dictionary) -> void:
 	if not m.get("version") is String or m.version != Wire.version():
@@ -139,7 +123,6 @@ func _play(who: int, m: Dictionary) -> void:
 		_room_of[who] = r
 		send.call(who, {"t": "wait", "code": r.code})
 
-## The deck and the time somebody would like. False if there is no such deck.
 func _take_wishes(r: Room, seat: Seat, m: Dictionary) -> bool:
 	if not m.get("faction") is String or not m.get("style") is String or not m.faction in GameData.FACTIONS or not m.style in GameData.styles(m.faction):
 		return false
@@ -152,14 +135,12 @@ func _take_wishes(r: Room, seat: Seat, m: Dictionary) -> bool:
 func _agree(one: int, other: int) -> bool:
 	return one == other or one == ANY or other == ANY
 
-## The open room with this code. Strangers ("") only meet if the time suits both.
 func _waiting(code: String, time := 0, but: Room = null) -> Room:
 	for r in _rooms:
 		if r.state == null and r.code == code and r != but and (code != "" or _agree(r.time, time)):
 			return r
 	return null
 
-## The second player. Their wish only counts if the first has none.
 func _come_in(there: Room, seat: Seat, time: int) -> void:
 	if there.time == ANY:
 		there.time = time if time != ANY else USUAL_TIME
@@ -167,7 +148,6 @@ func _come_in(there: Room, seat: Seat, time: int) -> void:
 	_room_of[seat.who] = there
 	_start(there)
 
-## A stranger wants another time now. Maybe somebody is waiting for that one.
 func _meet(r: Room) -> void:
 	var there := _waiting("", r.time, r)
 	if there != null:
@@ -183,14 +163,11 @@ func _new_code() -> String:
 			return code
 	return ""
 
-## Whoever waits alone closes the room behind them.
 func _leave_room(who: int) -> void:
 	var r: Room = _room_of.get(who)
 	if r != null and r.state == null:
 		_rooms.erase(r)
 		_room_of.erase(who)
-
-# --- Playing -------------------------------------------------------------
 
 func _start(r: Room) -> void:
 	if randi() % 2 == 1:
@@ -223,7 +200,6 @@ func _apply(r: Room, a: Dictionary) -> bool:
 		_close(r)
 	return true
 
-## The time a player still has, as their own clock counts it.
 func _seconds(r: Room) -> float:
 	return clampf(r.left, 0.0, r.time)
 

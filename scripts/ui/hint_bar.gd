@@ -1,9 +1,6 @@
-## One line at the bottom of the screen: how to use what has just been chosen. It goes away with
-## the choice, and *Settings > Hints* turns it off.
 class_name HintBar
 extends PanelContainer
 
-## What to click, by the first word of the target in cards.json and skills.json.
 const CLICK := {"enemy": "a glowing enemy", "ally": "one of your glowing pieces", "king": "your glowing King", "rebuild": "one of your glowing pieces",
 	"empty": "a glowing square", "home": "a glowing square"}
 
@@ -21,7 +18,6 @@ func _init() -> void:
 	row.add_child(Look.label("Right click: cancel", 20, Look.MUTED))
 	visible = false
 
-## `u` uses the ability in `tool`. `at_once`: the card in it is played as it is.
 func tell(u: UnitState, tool: Dictionary, at_once: bool, faction: String) -> void:
 	_text.text = _line(u, tool, at_once) if Session.hints else ""
 	visible = _text.text != ""
@@ -39,7 +35,7 @@ static func _line(u: UnitState, tool: Dictionary, at_once: bool) -> String:
 		var d: Dictionary = GameData.cards[tool.card]
 		if at_once:
 			return "%s: click the card to play it, or drag it onto the board." % d.name
-		if d.target != "section":  # the kinds of land stand there to choose from
+		if d.target != "section":
 			return "%s: click %s." % [d.name, CLICK[d.target.get_slice("_", 0)]]
 	return ""
 

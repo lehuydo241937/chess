@@ -1,4 +1,3 @@
-## Everything drawn on top of the board during a match.
 class_name GameUI
 extends CanvasLayer
 
@@ -7,10 +6,8 @@ signal curtain_closed
 const SECTIONS := ["home", "left", "right", "back"]
 
 const EDGE := 16.0
-const MEDAL := 66.0  ## size of the round buttons
-## Lifted cards lie above most things, but a window lies above them, and the curtain above all.
+const MEDAL := 66.0
 const OVER_CARDS := 60
-## The hint lies on the resting cards, but a card that is read lies on the hint.
 const ON_CARDS := 19
 const OVER_ALL := 80
 
@@ -40,13 +37,9 @@ var _toast_box := PanelContainer.new()
 var _toast_tween: Tween
 var _announce := Look.label("", 74, Look.IVORY, true)
 var _hint := Look.label("", 22, Look.IVORY)
-## The match after a click on the square under the pointer, or null.
 var _then: GameState
-## The same, only while a Hero rite points at a piece.
 var _after: GameState
-## The pointer has to rest this long on land before it explains itself.
 const LAND_REST := 0.5
-## Seconds the pointer has rested on one square; below 0 when that has been dealt with.
 var _rest := 0.0
 var _show_spot := Control.new()
 var _curtain := ColorRect.new()
@@ -55,7 +48,7 @@ var _curtain_sign: TextureRect
 var _dialog: Control
 var _deck_view: DeckView
 var _result := ""
-var _choices := {}  ## text on a button of the open window -> what it does
+var _choices := {}
 
 func setup(world: MatchMonitor) -> void:
 	_world = world
@@ -74,8 +67,6 @@ func setup(world: MatchMonitor) -> void:
 	_root.add_child(title_card)
 	_build_curtain()
 
-# --- Building ------------------------------------------------------------
-
 func _put(node: Control, preset: int, offset: Rect2) -> void:
 	_root.add_child(node)
 	node.set_anchors_preset(preset)
@@ -84,7 +75,6 @@ func _put(node: Control, preset: int, offset: Rect2) -> void:
 	node.offset_right = offset.end.x
 	node.offset_bottom = offset.end.y
 
-## Both sides have a plate and a deck. The player on screen has theirs at the bottom.
 func _build_sides() -> void:
 	for side in 2:
 		var plate := SidePlate.new(side)
@@ -120,7 +110,6 @@ func _build_top() -> void:
 	_pause.tooltip_text = "Pause (Esc)"
 	_put(_pause, Control.PRESET_TOP_RIGHT, Rect2(-EDGE - MEDAL, EDGE - 10, MEDAL, MEDAL))
 
-## A round button that is only a picture.
 func _medal(pressed: Callable, way: String) -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
@@ -224,9 +213,6 @@ func _build_curtain() -> void:
 	col.add_child(go)
 	_curtain.visible = false
 
-# --- Refreshing ----------------------------------------------------------
-
-## What a side is called: "You" and "Enemy" against the computer, else by its colour.
 func who(side: int) -> String:
 	if _world.is_away(0) == _world.is_away(1):
 		return Look.SIDE_NAME[side]
@@ -266,11 +252,9 @@ func refresh() -> void:
 	_end.add_theme_stylebox_override("normal", Dress.button(_skin, Color(1.5, 1.35, 1.05) if idle else Color.WHITE, 0.45))
 	_end.add_theme_color_override("font_color", Look.GOLD if idle else Look.IVORY)
 
-## Nothing is left to do but to end the turn.
 func turn_is_done() -> bool:
 	return _world.may_act() and not _world.state.can_go_on()
 
-## Undo is only there against the computer, and the warning stands above it then.
 func _refresh_undo() -> void:
 	_undo.visible = _world.against_computer()
 	_undo.disabled = not _world.can_undo()
@@ -289,7 +273,6 @@ static func danger_text(s: GameState, side: int) -> String:
 		return "The %s can kill your King!" % foes[0].plain_name().trim_prefix("The ")
 	return "%d pieces%s can kill your King!" % [foes.size(), " together" if s.king_danger(side, 1).is_empty() else ""]
 
-## The interface wears the faction of the player on screen.
 func _dress() -> void:
 	var f := faction()
 	if f != _skin or _plates[_world.viewer].near == false or _plates[1 - _world.viewer].near:
@@ -329,7 +312,6 @@ func _refresh_sections() -> void:
 		col.add_child(line)
 		_section_row.add_child(col)
 
-## Left and right as seen by the player on screen; the rules count from White's side.
 func _section_name(key: String) -> String:
 	var p := _world.state.players[_world.viewer]
 	var place: String = {"home": "", "back": "behind you",
@@ -339,7 +321,6 @@ func _section_name(key: String) -> String:
 		return "Your half again" if key == "home" else "Board %s again" % place
 	return "Your half" if key == "home" else "New board " + place
 
-## What shaping this land brings.
 func section_text(key: String) -> String:
 	var f := faction()
 	if _world.state.players[_world.viewer].sections.has(key):
@@ -348,7 +329,6 @@ func section_text(key: String) -> String:
 		"Dragon Soul": "Heals your pieces on it by 1 HP each turn.", "Aether-Mech": "1 Scrap on it each turn."}[f]
 	return gain if key == "home" else "64 more squares. " + gain
 
-## The kinds of land to choose from. A single one needs no question.
 func section_choices() -> Array:
 	var card: String = _world.tool.get("card", "")
 	if card == "" or GameData.cards[card].target != "section" or not _world.may_act():
@@ -356,7 +336,6 @@ func section_choices() -> Array:
 	var open := CardRules.options(_world.state, card).map(func(a): return a.section)
 	return SECTIONS.filter(func(k): return k in open) if open.size() > 1 else []
 
-## `u` is the piece under the pointer, `action` what a click there does, `then` the match after it.
 func hover(u: UnitState, action: Dictionary, then: GameState) -> void:
 	_hovered = u
 	_after = then if action.get("t", "") == "card" and GameData.cards[action.card].target == "ally_rite" else null
@@ -364,12 +343,10 @@ func hover(u: UnitState, action: Dictionary, then: GameState) -> void:
 	_then = then
 	_show_hint(u, action)
 
-## A piece has just changed sides. `u` is what has become of it.
 func turned_text(u: UnitState) -> String:
 	var where: String = {"You": "The enemy %s is on your side now", "Enemy": "Your %s is on the enemy side now"}.get(who(u.side), "The %%s fights for %s now" % who(u.side))
 	return where % u.base + ", as a Thrall with 1 HP."
 
-## Small text at the pointer: what a click here would do.
 func _show_hint(u: UnitState, action: Dictionary) -> void:
 	_hint.text = ""
 	_rest = 0.0
@@ -383,7 +360,6 @@ func _show_hint(u: UnitState, action: Dictionary) -> void:
 		lines[0] = "%s%s, %s" % [GameData.hero(u.faction, u.base, role).name, "" if size == "" else ", " + size, lines[0]]
 	_hint.text = "\n".join(Chronicle.read(lines, who(1 - s.turn)))
 
-## What the land under the pointer does, once the pointer has rested there and nothing is picked.
 func _explain_land(delta: float) -> void:
 	if _rest < 0.0 or _hint.text != "" or _hovered != null or _world.selected != 0 or not _world.tool.is_empty():
 		return
@@ -395,7 +371,6 @@ func _explain_land(delta: float) -> void:
 	if tile.get("env", "") != "":
 		_hint.text = land_text(tile.env, tile.owner == _world.viewer, tile.level)
 
-## What land does, told to its owner or to the other side.
 static func land_text(env: String, mine: bool, level: int) -> String:
 	var text: String = {"Iron Sovereignty": "%s research each turn." % ("+1" if mine else "+1 enemy"),
 		"Eldritch Pact": "every 2nd turn it infects %s on it by 1 and spawns a Helling." % ("enemies" if mine else "your pieces"),
@@ -413,21 +388,16 @@ func _process(_delta: float) -> void:
 		_hint.reset_size()
 		_hint.position = (_world.pointer() + Vector2(22, -44)).clamp(Vector2(8, 8), _root.size - _hint.size - Vector2(8, 8))
 
-# --- The piece panel -----------------------------------------------------
-
 func _refresh_unit() -> void:
 	var s := _world.state
 	var u: UnitState = s.units.get(_world.selected)
 	if u == null and _hovered != null:
 		u = s.units.get(_hovered.id)
-	# A rite over a piece shows the hero it would become.
 	if _hovered != null and _after != null and _after.units.has(_hovered.id):
 		s = _after
 		u = s.units[_hovered.id]
 	var act: bool = u != null and _world.may_act() and u.side == s.turn and u.id == _world.selected
 	panel.show_piece(Dossier.of(s, u, _world.viewer) if u != null else {}, _skin, _world.viewer, act, _world.tool.get("skill", ""))
-
-# --- Messages ------------------------------------------------------------
 
 func tip_text() -> String:
 	return tip.text()
@@ -443,7 +413,7 @@ func toast(text: String) -> void:
 		_toast_tween.kill()
 	_toast_tween = create_tween()
 	_toast_tween.tween_property(_toast_box, "modulate:a", 1.0, 0.12)
-	_toast_tween.tween_interval(1.4 + text.length() * 0.03)  # long enough to read it
+	_toast_tween.tween_interval(1.4 + text.length() * 0.03)
 	_toast_tween.tween_property(_toast_box, "modulate:a", 0.0, 0.5)
 
 func announce(text: String, side: int) -> void:
@@ -456,7 +426,6 @@ func announce(text: String, side: int) -> void:
 	t.tween_interval(0.55)
 	t.tween_property(_announce, "modulate:a", 0.0, 0.35)
 
-## Puts the title of a transformation scene up and the rest away; 0 is normal, 1 the scene.
 func show_title(amount: float) -> void:
 	title_card.show_up(amount)
 	for n: Control in [overlay, _hand, _end, _undo, panel, timeline, _pause, _warning_box, _hint, coach, tip] + _plates + _decks:
@@ -464,7 +433,6 @@ func show_title(amount: float) -> void:
 	if amount == 0.0:
 		refresh()
 
-## Shows a card at the side of the board for a moment.
 func show_card(card: String, faction: String, face_down: bool) -> void:
 	if Session.instant:
 		return
@@ -482,8 +450,6 @@ func show_card(card: String, faction: String, face_down: bool) -> void:
 	var out := create_tween().set_speed_scale(Session.speed)
 	out.tween_property(v, "modulate:a", 0.0, 0.25)
 	out.tween_callback(v.queue_free)
-
-# --- Curtain, result and pause -------------------------------------------
 
 func raise_curtain(side: int) -> void:
 	if deck_is_open():
@@ -505,15 +471,12 @@ func close_curtain() -> void:
 func curtain_is_up() -> bool:
 	return _curtain.visible
 
-## A window is open that the board must not react behind.
 func is_blocking() -> bool:
 	return _curtain.visible or _dialog != null
 
-## The deck may be read, but not to gain time.
 func stops_the_clock() -> bool:
 	return is_blocking() and not deck_is_open() and _world.online == null
 
-## Only the player on screen may look, and only into their own deck.
 func open_deck(side: int) -> void:
 	if side != _world.viewer or _world.is_away(side) or is_blocking() or entrance_is_on():
 		return
@@ -548,7 +511,6 @@ func show_result() -> void:
 	Sound.side(s.players[played_by].faction, "lose" if lost else "win")
 	_open_dialog(_result, Look.GOLD if s.is_draw else Look.SIDE[s.winner], ending_text(), _ways_on(), _world.opened.map(func(f): return UnlockView.new(f)))
 
-## What can be done after the match.
 func _ways_on() -> Array:
 	var out := [["Play again", _restart], ["Look at the board", close_dialog], ["Main menu", _to_menu]]
 	if _world.can_undo():
@@ -557,7 +519,6 @@ func _ways_on() -> Array:
 			_world.undo()])
 	return out
 
-## How the match ended.
 func ending_text() -> String:
 	var s := _world.state
 	if _world.cause != "":
@@ -582,14 +543,12 @@ func open_pause() -> void:
 	_open_dialog("Paused", Look.IVORY, "", [
 		["Continue", close_dialog], ["How to play", _open_page.bind("help")], ["Compendium", _open_page.bind("compendium")], ["Settings", _open_page.bind("settings")]] + ways_out)
 
-## Gives this match up for something else, after a question if there is still something to lose.
 func leave(question: String, yes: String, then: Callable) -> void:
 	if _world.state.winner != -1 or _world.state.is_draw:
 		then.call()
 	else:
 		ask(question, "This match will not be saved.", yes, then)
 
-## A question before something that cannot be taken back. `yes` stands on the button that does it.
 func ask(question: String, text: String, yes: String, then: Callable) -> void:
 	_open_dialog(question, Look.IVORY, text, [["Keep playing", close_dialog], [yes, func():
 		close_dialog()
@@ -609,7 +568,6 @@ func _open_page(page: String) -> void:
 		open_pause())
 	_dialog = _dimmed(panel)
 
-## `news` are shown between the text and the choices. `beside`: the choices stand side by side.
 func _open_dialog(title: String, color: Color, text: String, choices: Array, news := [], beside := false) -> void:
 	close_dialog()
 	var panel := PanelContainer.new()
@@ -658,13 +616,12 @@ func close_dialog() -> void:
 	_deck_view = null
 
 func _restart() -> void:
-	if _world.online != null:  # the next opponent has to be found first
+	if _world.online != null:
 		MainMenu.opens_setup = true
 		_to_menu()
 		return
 	get_tree().change_scene_to_file("res://scenes/world.tscn")
 
-## Without a line nobody can be told, but the server will notice.
 func _give_up() -> void:
 	if _world.online.lost:
 		_to_menu()
@@ -686,8 +643,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_world.cancel()
 		else:
 			open_pause()
-
-# --- What is on screen, for the tests ------------------------------------
 
 func hand_shown() -> Array:
 	return _hand.shown()
@@ -734,7 +689,6 @@ func deck_hint() -> String:
 func hand_light() -> float:
 	return _hand.modulate.v
 
-## Where the resting cards begin, on screen.
 func hand_top() -> float:
 	return _hand.resting_top()
 
@@ -759,7 +713,6 @@ func unit_text() -> String:
 func point_at_card(i: int) -> void:
 	_hand.point_at(i)
 
-## The meaning of the words on the lifted card, and where that stands.
 func card_words() -> String:
 	return _hand.words_shown()
 
@@ -772,10 +725,8 @@ func card_top(i: int) -> float:
 func card_is_dim(i: int) -> bool:
 	return _hand.is_dim(i)
 
-## Which card is lifted, or -1.
 func card_pointed_at() -> int:
 	return _hand.pointed_at()
 
-## The middle of a card as it lies in the hand, on screen.
 func card_spot(i: int) -> Vector2:
 	return _hand.spot_of(i)

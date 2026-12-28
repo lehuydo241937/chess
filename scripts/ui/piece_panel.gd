@@ -1,24 +1,21 @@
-## Shows a Dossier: numbers on top, then one row for every move, ability, perk and item, with
-## a map wherever squares matter. Abilities are used by clicking their row.
 class_name PiecePanel
 extends PanelContainer
 
 signal skill_picked(id: String)
-## The mouse is on a row that has this map ({} when it leaves).
 signal pointed(entry: Dictionary)
 
 const WIDE := 424.0
 const MAP := 96.0
-const SMALL_MAP := 66.0  ## when there is a lot to say
+const SMALL_MAP := 66.0
 
-var room := 760.0   ## the tallest it may become
+var room := 760.0
 var data := {}
 var _skin := ""
 var _seen_by := 0
 var _act := false
 var _chosen := ""
 var _map := MAP
-var _rows := {}     ## title -> [row, entry]
+var _rows := {}
 var _scroll := ScrollContainer.new()
 var _box := VBoxContainer.new()
 
@@ -32,7 +29,6 @@ func _init() -> void:
 	_scroll.add_child(_box)
 	visible = false
 
-## `act`: its abilities can be used now. `chosen`: the ability that waits for a target.
 func show_piece(d: Dictionary, skin: String, seen_by: int, act: bool, chosen: String) -> void:
 	visible = not d.is_empty()
 	if d == data and act == _act and chosen == _chosen and seen_by == _seen_by and skin == _skin:
@@ -63,7 +59,6 @@ func show_piece(d: Dictionary, skin: String, seen_by: int, act: bool, chosen: St
 		_box.add_child(_heroes())
 	_fit()
 
-## The wheel belongs to the text here, even when there is nothing to scroll.
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		accept_event()
@@ -72,7 +67,6 @@ func _process(_delta: float) -> void:
 	if visible:
 		_fit()
 
-## As tall as its text, up to `room`. Beyond that the maps get smaller, and then it scrolls.
 func _fit() -> void:
 	var frame := get_theme_stylebox("panel").get_minimum_size().y
 	var tall := minf(_box.get_combined_minimum_size().y, room - frame)
@@ -85,7 +79,6 @@ func _fit() -> void:
 	if absf(size.y - tall - frame) > 0.5:
 		size.y = tall + frame
 
-## How much of the text can only be read by scrolling.
 func hidden_part() -> float:
 	return _box.get_combined_minimum_size().y - _scroll.size.y
 
@@ -111,7 +104,6 @@ func _head() -> void:
 		hp += "+%d" % (data.armor + data.shield)
 	col.add_child(_numbers(hp, data.damage, data.offsets, 24, true))
 
-## HP, damage and size, each with its sign instead of a word.
 func _numbers(hp: String, damage: int, offsets: Array, letters: int, title := false) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 3)
@@ -125,7 +117,7 @@ func _numbers(hp: String, damage: int, offsets: Array, letters: int, title := fa
 		row.add_child(c)
 	row.add_child(Look.label(hp, letters, Look.GOOD.lightened(0.2), title))
 	sign.call("hp")
-	if title:  # there is a stroke in the HP already
+	if title:
 		gap.call(8.0)
 	else:
 		row.add_child(Look.label("/", letters, Look.MUTED))
@@ -133,16 +125,14 @@ func _numbers(hp: String, damage: int, offsets: Array, letters: int, title := fa
 	sign.call("damage")
 	gap.call(8.0)
 	var size_of := GameData.size_name(offsets)
-	if size_of == "":  # a flock, so many squares in any shape
+	if size_of == "":
 		row.add_child(Look.label(str(offsets.size()), letters, Look.IVORY, title))
 	sign.call(size_of if size_of != "" else "1x1", 1.2 if title else 1.4)
 	return row
 
-## The same in words.
 static func numbers_text(hp: String, damage: int, offsets: Array) -> String:
 	return "%s HP, %s, fills %s." % [hp, "%d damage" % damage if damage >= 0 else "cannot attack", "%d square%s" % [offsets.size(), "" if offsets.size() == 1 else "s"]]
 
-## A picture in the ring of its faction.
 static func portrait(art: String, of: String, wide: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(wide, wide)
@@ -204,7 +194,7 @@ func _row(e: Dictionary, moves: bool) -> Control:
 	row.gui_input.connect(func(event):
 		if usable and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			Sound.press("tap", row)
-			row.accept_event()  # choosing rebuilds the panel, and the board must not get the click instead
+			row.accept_event()
 			skill_picked.emit(skill.id))
 	_rows[e.title] = [row, e]
 	var line := HBoxContainer.new()
@@ -238,7 +228,6 @@ func _row(e: Dictionary, moves: bool) -> Control:
 		line.add_child(AreaMap.new(e.map, data.offsets, _seen_by, data.art, _map, Dress.accent(data.faction)))
 	return row
 
-## What the colours on a map mean.
 static func key(map: Dictionary, moves := false, of_enemy := false) -> Control:
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 5)
@@ -250,7 +239,7 @@ static func key(map: Dictionary, moves := false, of_enemy := false) -> Control:
 		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var dot := Panel.new()
 		var box := StyleBoxFlat.new()
-		box.bg_color = AreaMap.COLORS.foe if item[2] == "both" else item[0]  # a move with an attack in it
+		box.bg_color = AreaMap.COLORS.foe if item[2] == "both" else item[0]
 		box.border_color = item[0]
 		box.set_border_width_all(3)
 		dot.add_theme_stylebox_override("panel", box)
@@ -262,7 +251,6 @@ static func key(map: Dictionary, moves := false, of_enemy := false) -> Control:
 		flow.add_child(pair)
 	return flow
 
-## The medal of a class, and to the right of it what kind of hero it is.
 func _type(role: String, types: Array, wide: float, letters: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -274,8 +262,6 @@ func _type(role: String, types: Array, wide: float, letters: int) -> Control:
 	row.add_child(l)
 	return row
 
-## One line for every hero a rite can make of it: how it looks, what kind of hero it is, and
-## its numbers.
 func _heroes() -> Control:
 	var all := VBoxContainer.new()
 	all.add_theme_constant_override("separation", 3)
@@ -299,7 +285,7 @@ func _heroes() -> Control:
 		var type := _type(h.role, h.types, 30, 18)
 		type.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(type)
-		if h.gift != "":  # a King stays as weak as he is
+		if h.gift != "":
 			col.add_child(Look.paragraph(h.gift, 16, Color("dcd6c8")))
 			continue
 		var numbers := _numbers(str(h.hp), h.damage, h.offsets, 19)
@@ -307,12 +293,9 @@ func _heroes() -> Control:
 		col.add_child(numbers)
 	return all
 
-# --- For the tests -------------------------------------------------------
-
 func point_at(title: String) -> void:
 	pointed.emit(_rows[title][1] if _rows.has(title) else {})
 
-## The middle of a row, on screen.
 func row_spot(title: String) -> Vector2:
 	return _rows[title][0].get_global_rect().get_center()
 

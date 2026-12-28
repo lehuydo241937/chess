@@ -1,14 +1,3 @@
-"""Lets a model move: weights, three animations and the .glb for the game.
-
-The kit says which bone every shape hangs on. All bones rest without a rotation, so every
-turn below is around the axes of the model: x to its left, -y ahead, z up. A move is a list
-of key poses; feet stay where they stand, arms and legs follow with two-bone IK, and cloth,
-tails and tentacles swing after on springs.
-
-  idle    a loop
-  attack  strikes after STRIKE seconds
-  skill   takes effect after CAST seconds
-"""
 import json
 import math
 import struct
@@ -21,11 +10,7 @@ STRIKE, CAST = .34, .45
 LONG = {"idle": 3.2, "attack": 1.0, "skill": 1.3}
 
 
-# --- Weights
-
 def weights(ob, k, soft):
-    """points x bones: how much every bone moves every point. `soft` are the fused groups
-    that bend like flesh; armour stays stiff."""
     me = ob.data
     names = list(k.bones)
     all_names = names + list(k.chains)
@@ -90,8 +75,6 @@ def strongest(w, many=4):
     return ids.astype(np.uint16), val.astype(np.float32)
 
 
-# --- Posing
-
 def turn(r):
     return Euler([math.radians(a) for a in r]).to_quaternion() if any(r) else Quaternion()
 
@@ -104,8 +87,6 @@ def frame(way, pole):
 
 
 class Rig:
-    """The bones of a kit, and where they are in a pose: {bone: (rotation, joint)}."""
-
     def __init__(self, k):
         self.acts = k.acts
         self.at = {b: Vector(j) for b, (j, _) in k.bones.items()}
@@ -123,7 +104,6 @@ class Rig:
         self.size = max(j.z for j in self.at.values())
 
     def place(self, pose, b, rot, off):
-        """Puts bone b where its parent takes it, then turned and moved."""
         p = self.up[b]
         if p == "root":
             r, o = pose["whole"]
@@ -134,7 +114,6 @@ class Rig:
         pose[b] = (r @ turn(rot), j + r @ Vector(off))
 
     def limb(self, pose, l, goal, spin):
-        """Two-bone IK: the end of limb l goes to `goal` with the rotation `spin`."""
         a, b, c = l
         ja, jb, jc = (self.at[x] for x in l)
         p = self.up[a]
@@ -160,8 +139,6 @@ class Rig:
         pose[c] = (spin, end)
 
     def solve(self, c):
-        """One pose from the controls: a bone name turns the bone, with @ behind it moves it;
-        "whole" is the figure without its plinth, and * behind a name makes the bone bigger."""
         get = lambda name: c.get(name, (0, 0, 0))
         w = turn(get("whole"))
         pose = {"root": (Quaternion(), Vector()), "whole": (w, Vector(get("whole@")))}
@@ -194,7 +171,6 @@ class Rig:
 
 
 def spring(rig, poses, loop, theme):
-    """Lets the chains swing after what they hang on."""
     if not rig.chains:
         return
     steps = 4
@@ -207,7 +183,6 @@ def spring(rig, poses, loop, theme):
         rest.append(rest[-1] + (rest[-1] - rest[-2] if len(rest) > 1 else Vector((0, 0, -.2))))
 
         def goals(f):
-            """The points of the chain as it is posed, without swinging."""
             pose = poses[f]
             out = [pose[b][1] for b in bones]
             r, o = pose[bones[-1]]
@@ -224,7 +199,6 @@ def spring(rig, poses, loop, theme):
                     t = i / (len(at) - 1)
                     fast = math.tau * (3.4 - 1.7 * t) / own
                     aim = goal[i].lerp(later[i], s / steps)
-                    # the swing of the bone before it is handed on
                     aim = aim + (at[i - 1] - goal[i - 1].lerp(later[i - 1], s / steps)) * .8
                     speed[i] += ((aim - at[i]) * fast * fast - speed[i] * 2 * .30 * fast) * dt
                     at[i] = at[i] + speed[i] * dt
@@ -249,7 +223,7 @@ def spring(rig, poses, loop, theme):
                 r = q @ pose[b][0]
                 pose[b] = (r, here)
                 here = here + (pts[i + 1] - pts[i]).normalized() * was.length
-            for b in rig.order:  # what sits on the chain comes along
+            for b in rig.order:
                 if rig.up[b] in pose and b not in bones and rig.up[b] in bones + pose.get("moved", []):
                     p = rig.up[b]
                     r, o = pose[p]
@@ -259,9 +233,6 @@ def spring(rig, poses, loop, theme):
             pose.pop("moved", None)
 
 
-# --- Moves: [(time, {control: value}, how)]; how: "in" speeds up towards the key, "out" slows
-# down, None both. Every control starts and ends at rest.
-
 def ease(x, how, theme):
     x = min(max(x, 0), 1)
     if how == "in":
@@ -270,7 +241,7 @@ def ease(x, how, theme):
         return 1 - (1 - x) ** 3
     if how == "even":
         return x
-    if theme == "aether":  # servos: quick, then exact
+    if theme == "aether":
         x = min(1, x * 1.35)
     return x * x * (3 - 2 * x)
 
@@ -362,7 +333,6 @@ ATTACK = {
         (S_ + .10, {"chest": (10, 0, -20), "hips@": (0, -.08, -.03), "hand0@": (.14, .24, .02), "hand1": (-16, 0, 0), "head": (-4, 0, 10), "arrow@": (0, -2.4, 0), "arrow*": (-.4, -.4, -.4)}, "out"),
         (S_ + .13, {"arrow@": (0, -2.6, 0), "arrow*": (-.999, -.999, -.999)}),
         (.74, {"arrow@": (0, 0, 0), "arrow*": (-.999, -.999, -.999), "hand0@": (.02, .06, 0)})],
-    # --- without weapons
     "lash": [
         (.18, {"body": (-22, 0, 8)}, "out"), (S_, {"body": (46, 0, -6)}, "in"), (.50, {"body": (40, 0, -4)}, "out")],
     "spit": [
@@ -392,7 +362,7 @@ ATTACK = {
         (.19, {"barrel@": (0, .20, .20), "barrel": (-26, 0, 0), "q0c@": (.05, .10, 1.05), "q1c@": (-.05, .10, 1.05), "mhead": (-14, 0, 0), "mjaw": (34, 0, 0)}, "out"),
         (S_, {"barrel@": (0, -.22, -.18), "barrel": (13, 0, 0), "q0c@": (-.10, -.30, 0), "q1c@": (.10, -.30, 0), "q0c": (0, 0, 0), "mhead": (-10, 0, 0), "mjaw": (10, 0, 0)}, "in"),
         (.56, {"barrel@": (0, -.20, -.14), "barrel": (11, 0, 0), "q0c@": (-.10, -.30, 0), "q1c@": (.10, -.30, 0)}, "out")],
-    "snap": [  # a lair whose door bites
+    "snap": [
         (.20, {"mhead": (-26, 0, 0), "mjaw": (24, 0, 0), "body": (-4, 0, 0), "arm0": (0, 0, 24), "arm1": (0, 0, -24)}, "out"),
         (S_, {"mhead": (12, 0, 0), "mhead@": (0, -.22, -.04), "mjaw": (-4, 0, 0), "body": (6, 0, 0), "arm0": (0, 0, -30), "arm1": (0, 0, 30)}, "in"),
         (.52, {"mhead": (8, 0, 0), "mhead@": (0, -.18, -.04), "arm0": (0, 0, -24), "arm1": (0, 0, 24)}, "out")],
@@ -422,7 +392,7 @@ SKILL = {
         (.20, {"hips@": (0, .02, -.08), "chest": (12, 0, 8), "hand0@": (-.02, -.02, -.12), "head": (10, 0, 0)}),
         (C_, {"hips@": (0, -.02, .03), "chest": (-13, 0, -4), "hand0@": (-.04, -.08, .34), "hand0": (-6, 0, 0), "hand1@": (.10, .02, .05), "head": (-20, 0, 0)}, "out"),
         (.86, {"hips@": (0, -.02, .03), "chest": (-14, 0, -4), "hand0@": (-.04, -.08, .36), "hand0": (-8, 0, 0), "hand1@": (.10, .02, .07), "head": (-22, 0, 0)})],
-    "barrage": [  # sweeps the field from left to right
+    "barrage": [
         (.24, {"hips@": (0, .03, -.12), "chest": (8, 0, -24), "hand0@": (0, -.04, .05), "head": (0, 0, 8), "foot1@": (0, .10, 0)}),
         (C_, {"chest": (6, 0, -28), "hand0@": (0, -.04, .05), "hand0": (0, 0, -8)}),
         (.51, {"chest": (-14, 0, -14), "hand0@": (0, .13, .09), "hand0": (-16, 0, -6), "hips@": (0, .10, -.10), "foot1@": (0, .10, 0)}, "out"),
@@ -431,7 +401,7 @@ SKILL = {
         (.75, {"chest": (6, 0, 12), "hand0@": (0, -.04, .05), "hand0": (0, 0, 8)}),
         (.81, {"chest": (-17, 0, 28), "hand0@": (0, .15, .10), "hand0": (-20, 0, 10), "hips@": (0, .11, -.10), "foot1@": (0, .10, 0)}, "out"),
         (1.02, {"chest": (2, 0, 2), "hand0@": (0, 0, .01), "hand0": (2, 0, 0)})],
-    "rain": [  # one arrow for the sky
+    "rain": [
         (.24, {"chest": (-22, 0, 4), "hips@": (0, .04, -.08), "hand0@": (.02, .08, -.06), "head": (-14, 0, 0), "arrow@": (0, 0, 0), "arrow*": (0, 0, 0)}),
         (C_ - .02, {"chest": (-26, 0, 6), "hand0@": (.03, .12, -.08), "arrow@": (0, 0, 0), "arrow*": (.5, .5, .5)}),
         (C_ + .12, {"chest": (-20, 0, -4), "hips@": (0, .02, .02), "hand0@": (.12, .16, .0), "arrow@": (0, -2.6, 0), "arrow*": (.2, .2, .2)}, "even"),
@@ -457,7 +427,7 @@ SKILL = {
         (.60, {"hand0@": (.10, .08, .04), "hand0": (-18, 0, 0), "hand1@": (-.10, -.05, -.02)}, "out"),
         (.74, {"whole@": (0, 0, .50), "hand0@": (.10, -.05, -.02), "hand1@": (-.10, .08, .04), "hand1": (-18, 0, 0), "foot0": (36, 0, 0), "foot1": (42, 0, 0)}),
         (.90, {"whole@": (0, 0, .44), "foot0@": (0, .10, .04), "foot1@": (0, .16, .10)})],
-    "unload": [  # brakes, swings the crane out and leans after its load
+    "unload": [
         (.14, {"hull@": (0, -.16, -.02), "hull": (6, 0, 0)}, "out"),
         (.27, {"crane": (0, 0, 40), "hook@": (0, 0, -.10), "hull@": (0, -.14, 0), "hull": (-3, 0, 0)}),
         (C_, {"crane": (0, 0, 118), "hook@": (0, 0, -.42), "hull@": (0, -.14, -.02), "hull": (0, 10, 0)}),
@@ -483,7 +453,6 @@ SKILL = {
         (C_, {"wallf@": (0, -.10, -.03), "wallb@": (0, .10, -.03), "wall0@": (.10, 0, -.03), "wall1@": (-.10, 0, -.03), "tower@": (0, 0, -.03), "tower": (0, 0, 120), "hull@": (0, 0, -.03)}, "in"),
         (.95, {"wallf@": (0, -.10, -.03), "wallb@": (0, .10, -.03), "wall0@": (.10, 0, -.03), "wall1@": (-.10, 0, -.03), "tower": (0, 0, 360), "tower@": (0, 0, 0)})],
 }
-# What a mount does under its rider.
 MOUNT = {
     "swing": [(.17, {"barrel@": (0, .06, -.03), "neck": (-8, 0, 8)}), (S_, {"barrel@": (0, -.10, .0), "neck": (14, 0, -8), "q0c@": (0, -.12, 0)}, "in"), (.5, {"barrel@": (0, -.10, -.02), "q0c@": (0, -.12, 0)})],
     "shoot": [(S_, {"neck": (6, 0, 0)}), (S_ + .06, {"barrel@": (0, .06, -.03), "neck": (-8, 0, 6)}, "out")],
@@ -498,7 +467,6 @@ MOUNT_FOR = {"smash": "swing", "thrust": "swing", "cross": "swing", "bash": "jou
 
 
 def mixed(*lists):
-    """Key poses of several lists together."""
     return sorted((k for l in lists for k in l), key=lambda k: k[0])
 
 
@@ -508,7 +476,6 @@ def keys_for(rig, what):
     keys = rig.acts.get(what + " keys") or table.get(name) or table["thrust" if what == "attack" else "raise"]
     body = rig.acts.get("body")
     if body == "rider":
-        # whoever sits cannot jump or spin; the mount does its part
         keys = [(k[0], {c: v for c, v in k[1].items() if not c.startswith(("whole", "hips", "foot"))}, *k[2:]) for k in keys]
         keys = mixed(keys, MOUNT.get(name) or MOUNT[MOUNT_FOR.get(name, "stand" if what == "skill" else "swing")])
     if "hand0" not in rig.at and "hand1" in rig.at:
@@ -517,7 +484,6 @@ def keys_for(rig, what):
 
 
 def idle(rig, t, theme):
-    """Breathing, looking around, shifting the weight: everything comes round once per loop."""
     a = math.tau * t / LONG["idle"]
     s, c = math.sin, math.cos
     deep = {"iron": .8, "eldritch": 1.5, "dragon": 1.1, "aether": .7}.get(theme, 1)
@@ -543,20 +509,19 @@ def idle(rig, t, theme):
         "arm0": (3 * s(a * 2), 0, 0) if "drill0" in rig.at else (0, 0, 0),
         "arm1": (-3 * s(a * 2), 0, 0) if "drill1" in rig.at else (0, 0, 0),
     }
-    if rig.acts.get("body") == "vehicle":  # the engine
+    if rig.acts.get("body") == "vehicle":
         out["hull@"] = (0, 0, .012 * (1 - c(a * 2)) + .005 * s(a * 16))
         out["hull"] = (.8 * s(a * 2) + .15 * s(a * 11), .9 * s(a) + .18 * s(a * 13), 0)
     return out
 
 
 def extra(rig, c, t, length, what, theme):
-    """What turns, flaps and writhes by itself, on top of the key poses."""
     x = t / length
     wave = math.tau * x * max(1, round(length / 1.6))
     bump = math.sin(math.pi * x)
     for name, axis, turns in rig.acts.get("spin", []):
         n = turns if what == "idle" else max(1, round(turns)) * (2 if what == "skill" else 1)
-        if what == "idle" and turns != int(turns):  # looks to and fro
+        if what == "idle" and turns != int(turns):
             angle = 60 * math.sin(math.tau * x)
         else:
             angle = 360 * n * (x if what == "idle" else x * x * (3 - 2 * x))
@@ -584,10 +549,10 @@ def extra(rig, c, t, length, what, theme):
         gate = 1 if what == "idle" else min(1, x * 8, (1 - x) * 8)
         old = c.get(name, (0, 0, 0))
         c[name] = (old[0] + amp * gate * math.sin(wave + j * 1.9), old[1] + amp * gate * .8 * math.sin(wave + j * 2.7 + 1), old[2] + amp * gate * .7 * math.cos(wave + j * 1.3))
-    for name, a in rig.acts.get("reach", {}).items():  # tentacles rise and come down together
+    for name, a in rig.acts.get("reach", {}).items():
         if what != "idle":
             up = play([(.18, {"r": (62, 0, 0)}, "out"), (S_, {"r": (-24, 0, 0)}, "in"), (.52, {"r": (-18, 0, 0)})] if what == "attack" else [(C_, {"r": (88, 0, 0)}, "out"), (.9, {"r": (80, 0, 0)})], t, length, theme).get("r", (0, 0, 0))[0]
-            if what == "attack":  # those in front do the work
+            if what == "attack":
                 up *= .35 + .65 * max(0, -math.sin(a))
             old = c.get(name, (0, 0, 0))
             c[name] = (old[0] + up * math.sin(a), old[1] - up * math.cos(a), old[2])
@@ -598,7 +563,7 @@ def extra(rig, c, t, length, what, theme):
         c[name] = ((4 + 4 * math.sin(wave + j * 2), 0, 0) if what == "idle" else play([(.18, {"r": (34, 0, 0)}, "out"), (S_ + .03, {"r": (-6, 0, 0)}, "in")] if what == "attack" else [(C_, {"r": (38, 0, 0)}, "out"), (.92, {"r": (34, 0, 0)})], t, length, theme).get("r", (0, 0, 0)))
     if "jaw" in rig.at and "jaw" not in c:
         c["jaw"] = ((2.5 + 2.5 * math.sin(wave * 2), 0, 0) if what == "idle" else play([(.18, {"r": (30, 0, 0)}, "out"), (S_ + .02, {"r": (3, 0, 0)}, "in")] if what == "attack" else [(C_, {"r": (36, 0, 0)}, "out"), (.92, {"r": (33, 0, 0)})], t, length, theme).get("r", (0, 0, 0)))
-    if what == "idle":  # a light wind
+    if what == "idle":
         for j, name in enumerate(rig.chains):
             if name not in rig.acts.get("writhe", {}):
                 old = c.get(name, (0, 0, 0))
@@ -609,7 +574,6 @@ def extra(rig, c, t, length, what, theme):
 
 
 def outline(g, rig):
-    """{bone: its outermost points, seen from its joint}, out of the finished mesh."""
     def read(name, kind, width):
         a = g.doc["accessors"][g.doc["meshes"][0]["primitives"][0]["attributes"][name]]
         return np.frombuffer(bytes(g.blob), kind, a["count"] * width, g.doc["bufferViews"][a["bufferView"]]["byteOffset"]).reshape(-1, width)
@@ -626,7 +590,6 @@ def outline(g, rig):
 
 
 def above_ground(rig, c):
-    """What a hand holds stops at the floor: the wrist gives way first, then the arm."""
     for _, _, hand in rig.arms:
         held = [hand]
         for b in rig.order:
@@ -648,7 +611,7 @@ def above_ground(rig, c):
             small, big = (half, big) if deep < 0 else (small, half)
         c[hand] = (x - big, y, z)
         body = rig.up[next(a for a in rig.arms if a[2] == hand)[0]]
-        for _ in range(6):  # a stretched arm follows only partly
+        for _ in range(6):
             deep = low()
             if deep > -.005:
                 break
@@ -657,7 +620,6 @@ def above_ground(rig, c):
 
 
 def sample(rig, what, theme):
-    """[{bone: (rotation, joint)}] for every frame of a move."""
     length = LONG[what]
     n = round(length * FPS) + 1
     keys = None if what == "idle" else keys_for(rig, what)
@@ -673,7 +635,7 @@ def sample(rig, what, theme):
         c = extra(rig, c, t, length, what, theme)
         if big != 1:
             c = {name: tuple(x * big for x in v) if name.endswith("@") else v for name, v in c.items()}
-        if shiver:  # something inside shakes it
+        if shiver:
             much = 1.6 * math.sin(math.pi * t / length) ** 2
             for name in ("chest", "body", "neck", "mhead"):
                 v = c.get(name, (0, 0, 0))
@@ -681,7 +643,7 @@ def sample(rig, what, theme):
         if what != "idle":
             above_ground(rig, c)
         poses.append(rig.solve(c))
-    for pose in poses:  # how the bones stand to their parents, before the chains swing
+    for pose in poses:
         pose["local"] = {b: local(rig, pose, b) for b in rig.order if rig.up[b] and b in pose}
     spring(rig, poses, what == "idle", theme)
     for pose in poses:
@@ -690,7 +652,6 @@ def sample(rig, what, theme):
 
 
 def local(rig, pose, b):
-    """(translation, rotation) of a bone in its parent."""
     p = rig.up[b]
     r, o = pose[p]
     q, j = pose[b]
@@ -698,10 +659,7 @@ def local(rig, pose, b):
     return inv @ (j - o), inv @ q
 
 
-# --- The file
-
 def corners(me):
-    """Points of the mesh as a graphics card wants them: one for every different corner."""
     n = len(me.loops)
     at = np.empty(n, np.int32)
     me.loops.foreach_get("vertex_index", at)
@@ -726,7 +684,6 @@ def corners(me):
 
 
 def axes(a):
-    """Blender's z-up to y-up."""
     a = np.asarray(a, np.float32)
     return np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1)
 
@@ -763,7 +720,6 @@ class Glb:
 
 
 def moves(g, rig, theme):
-    """Adds idle, attack and skill."""
     names = rig.order
     rig.outline = outline(g, rig)
     g.doc["animations"] = []
@@ -790,13 +746,12 @@ def moves(g, rig, theme):
 
 
 def remake_moves(path, k, theme):
-    """Gives a finished model new moves; its mesh and pictures stay."""
     with open(path, "rb") as f:
         raw = f.read()
     n = struct.unpack("<I", raw[12:16])[0]
     g = Glb()
     g.doc = json.loads(raw[20:20 + n])
-    if "skins" not in g.doc:  # lies still
+    if "skins" not in g.doc:
         return
     rig = Rig(k)
     joints = [g.doc["nodes"][i]["name"] for i in g.doc["skins"][0]["joints"]]
@@ -811,7 +766,6 @@ def remake_moves(path, k, theme):
 
 
 def export(ob, path, k=None, theme="normal", soft=()):
-    """Writes the model; with a kit also its skeleton and its three moves."""
     g = Glb()
     point, co, normal, maps, tri = corners(ob.data)
     prim = {"attributes": {"POSITION": g.add(axes(co), "VEC3", 34962, True), "NORMAL": g.add(axes(normal), "VEC3", 34962)}, "indices": g.add(tri, "SCALAR", 34963)}
@@ -838,7 +792,7 @@ def export(ob, path, k=None, theme="normal", soft=()):
             nodes[i + 2]["children"] = kids
     inverse = np.tile(np.eye(4, dtype=np.float32), (len(names), 1, 1))
     for i, b in enumerate(names):
-        inverse[i, 3, :3] = -axes(rig.at[b])  # columns behind each other
+        inverse[i, 3, :3] = -axes(rig.at[b])
     g.doc["skins"] = [{"joints": [i + 2 for i in range(len(names))], "skeleton": 2, "inverseBindMatrices": g.add(inverse.reshape(-1, 16), "MAT4")}]
     moves(g, rig, theme)
     g.write(path)

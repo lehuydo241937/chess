@@ -1,12 +1,3 @@
-"""Modelling kit: shapes, what they are made of, and which bone moves them.
-
-Conventions: Z up, one board square is 2x2, a piece stands on z=0 and faces -Y.
-`Team` and `Ring` are materials that the game colours for White and Black.
-
-Every shape is a "part". Parts that move as one in the transformation scenes are a "unit":
-its centre, a random number, what it is and the joint it turns around go along to the game.
-`sculpt` fuses the parts, `paint` gives them their surface, `rig` lets them move.
-"""
 import contextlib
 import functools
 import math
@@ -17,16 +8,12 @@ import numpy as np
 from mathutils import Euler, Matrix, Vector
 import sculpt
 
-# What a part can be, in the order of ModelParts.KINDS in the game.
 KINDS = ("base", "body", "legs", "torso", "shoulder", "arm", "head", "gear", "weapon", "mount", "wheel", "wing", "cloth", "spike", "sac", "core")
-# Shapes of these kinds that touch each other move as one.
 CLUSTERS = ("weapon", "gear", "head")
-# Where a part without a joint of its own is attached: how much of the way out from the axis.
 ROOTS = {"torso": 0, "shoulder": .45, "gear": .25, "legs": .55, "wheel": .55, "mount": .4, "body": 0}
 
 
 def part_of(kind, join=False, joint=None):
-    """Everything the decorated function builds is of this kind."""
     def wrap(fn):
         @functools.wraps(fn)
         def run(k, *args, **more):
@@ -42,8 +29,8 @@ def rot(x=0, y=0, z=0):
 
 class Kit:
     def __init__(self):
-        self.bm = bmesh.new()  # the shape that is being made
-        self.made = []  # finished ones: (part, material index, points, faces, [flow of each face])
+        self.bm = bmesh.new()
+        self.made = []
         self.mats = []
         self.stack = [Matrix.Identity(4)]
         self.parts = 0
@@ -51,14 +38,14 @@ class Kit:
         self.frames = []
         self.alias = None
         self.groups = 0
-        self.what = {}  # part: (kind, joint, group)
-        self.tips = []  # hands, for the weapons they hold
-        self.welds = False  # weld beads between big plates
-        self.voxel = .008  # finest detail of the sculpt
-        self.budget = 24000  # triangles in the game
-        self.pixels = 0  # width of the pictures, 0: by size
-        self.bones = {"root": (Vector((0, 0, 0)), None)}  # name: (joint, parent)
-        self.chains = {}  # name: its bones, one behind the other
+        self.what = {}
+        self.tips = []
+        self.welds = False
+        self.voxel = .008
+        self.budget = 24000
+        self.pixels = 0
+        self.bones = {"root": (Vector((0, 0, 0)), None)}
+        self.chains = {}
         self.held_by = ["root"]
         self.skins = [None]
         self.cutting = None
@@ -66,9 +53,8 @@ class Kit:
         self.carved = set()
         self.relief = 0
         self.reliefs = 0
-        self.acts = {}  # what `rig` needs to know to move it
+        self.acts = {}
 
-    # --- transforms: with k.at((x, y, z), rx, ry, rz, scale): ...
     def at(self, loc=(0, 0, 0), rx=0, ry=0, rz=0, s=1.0):
         sc = s if isinstance(s, (tuple, list)) else (s, s, s)
         m = Matrix.Translation(loc) @ rot(rx, ry, rz) @ Matrix.Diagonal((*sc, 1))
@@ -83,7 +69,6 @@ class Kit:
         return Ctx()
 
     def whole(self):
-        """Everything built inside counts as one part."""
         kit = self
 
         class Ctx:
@@ -98,8 +83,6 @@ class Kit:
 
     @contextlib.contextmanager
     def kind(self, name, joint=None, join=False):
-        """Says what the parts built inside are and what they turn around. With `join`
-        they move as one, whatever is said further in."""
         if join:
             self.groups += 1
         self.frames.append((name, self.stack[-1] @ Vector(joint) if joint is not None else None, self.groups if join else 0))
@@ -108,19 +91,15 @@ class Kit:
 
     @contextlib.contextmanager
     def called(self, name):
-        """Everything built inside is of this kind, however it is put together."""
         self.alias = name
         yield
         self.alias = None
 
     def bone(self, name, joint, parent="root"):
-        """Adds a bone that turns around `joint`, given in the current place."""
         self.bones[name] = (self.stack[-1] @ Vector(joint), parent)
         return name
 
     def chain(self, name, points, parent="root"):
-        """Bones along a line of points, for tails, necks, tentacles and cloth. What is built
-        on the chain bends smoothly with all of them."""
         self.chains[name] = []
         for i, p in enumerate(points):
             self.chains[name].append(self.bone("%s.%d" % (name, i), p, parent))
@@ -129,21 +108,18 @@ class Kit:
 
     @contextlib.contextmanager
     def cut(self, sort="hard"):
-        """What is built inside is taken away from the unit it belongs to."""
         self.cutting = sort
         yield
         self.cutting = None
 
     @contextlib.contextmanager
     def carve(self):
-        """Hard things with flowing forms: their shapes melt into each other like flesh."""
         self.carving = True
         yield
         self.carving = False
 
     @contextlib.contextmanager
     def fine(self):
-        """Small ornaments: sculpted for themselves, much finer than what they sit on."""
         if self.relief:
             yield
             return
@@ -154,8 +130,6 @@ class Kit:
 
     @contextlib.contextmanager
     def along(self, a, b, front=(0, -1, 0)):
-        """Builds in a frame that starts at a, has z towards b and -y towards `front`.
-        Gives the distance."""
         a, b, front = Vector(a), Vector(b), Vector(front)
         z = (b - a).normalized()
         y = -(front - z * front.dot(z))
@@ -167,7 +141,6 @@ class Kit:
 
     @contextlib.contextmanager
     def facing(self, loc, normal, up=(0, 0, 1)):
-        """Builds something flat that looks along `normal`: -y there, z upwards."""
         y = -Vector(normal).normalized()
         z = Vector(up)
         z = (z - y * z.dot(y)).normalized()
@@ -177,7 +150,6 @@ class Kit:
 
     @contextlib.contextmanager
     def on(self, name):
-        """What is built inside hangs on this bone or chain."""
         assert name in self.bones or name in self.chains, name
         self.held_by.append(name)
         yield
@@ -185,18 +157,15 @@ class Kit:
 
     @contextlib.contextmanager
     def skin(self, name):
-        """Soft parts built inside grow together, whatever they are; "" keeps each unit apart."""
         self.skins.append(name)
         yield
         self.skins.pop()
 
     def now(self):
-        """(kind, joint, group) of what is being built."""
         kind, joint, group = next((f for f in self.frames if f[2]), self.frames[-1] if self.frames else (None, None, 0))
         return self.alias or kind, joint, group
 
     def both(self, fn):
-        """Runs fn(sign) for the right and the left side."""
         for sx in (1, -1):
             fn(sx)
 
@@ -225,9 +194,7 @@ class Kit:
         self.what.setdefault(self.parts, self.now() + (mat, self.held_by[-1], self.skins[-1], self.cutting, self.relief))
         bm.clear()
 
-    # --- shapes
     def box(self, size, loc=(0, 0, 0), mat="Team", r=(0, 0, 0), bevel=.04, taper=1.0):
-        """Box centred on loc. taper scales the top face."""
         v = bmesh.ops.create_cube(self.bm, size=1)["verts"]
         for p in v:
             t = taper if p.co.z > 0 else 1
@@ -236,7 +203,6 @@ class Kit:
         self._finish(v, mat, loc, r, min(bevel, min(size) * .3))
 
     def cyl(self, r1, r2, h, loc=(0, 0, 0), mat="Team", r=(0, 0, 0), seg=8, bevel=0.0):
-        """Cylinder or cone standing on loc."""
         seg = fine(seg)
         v = bmesh.ops.create_cone(self.bm, cap_ends=True, segments=seg, radius1=max(r1, .001), radius2=max(r2, .001), depth=h)["verts"]
         bmesh.ops.translate(self.bm, vec=(0, 0, h / 2), verts=v)
@@ -250,7 +216,6 @@ class Kit:
         self._finish(v, mat, loc, r)
 
     def lathe(self, profile, mat="Team", loc=(0, 0, 0), r=(0, 0, 0), seg=10):
-        """Turns [(radius, z), ...] around Z."""
         seg = fine(seg)
         rings = []
         for rad, z in profile:
@@ -264,7 +229,6 @@ class Kit:
         self._finish([v for ring in rings for v in ring], mat, loc, r)
 
     def plate(self, outline, thick, mat="Team", loc=(0, 0, 0), r=(0, 0, 0), bevel=0.0):
-        """Extrudes an (x, z) outline along Y; the shape faces the front."""
         area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(outline, outline[1:] + outline[:1]))
         pts = outline if area > 0 else list(reversed(outline))
         f = [self.bm.verts.new((x, -thick / 2, z)) for x, z in pts]
@@ -277,7 +241,6 @@ class Kit:
         self._finish(f + b, mat, loc, r, bevel)
 
     def tube(self, pts, radii, mat="Team", seg=6):
-        """Tapering tube through points: tentacles, horns, cables, limbs."""
         pts = [Vector(p) for p in pts]
         if not isinstance(radii, (list, tuple)):
             radii = [radii] * len(pts)
@@ -289,7 +252,7 @@ class Kit:
             d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
             if up is None:
                 up = Vector((0, 0, 1)) if abs(d.z) < .95 else Vector((0, 1, 0))
-            elif abs(d.dot(up)) > .95:  # carried along the line, so that the skin is never twisted
+            elif abs(d.dot(up)) > .95:
                 up = d.orthogonal()
             side = d.cross(up).normalized()
             up = side.cross(d).normalized()
@@ -306,7 +269,6 @@ class Kit:
         self._finish([v for ring in rings for v in ring], mat, (0, 0, 0), (0, 0, 0), flow=flow)
 
     def ring(self, rad, thick, loc=(0, 0, 0), mat="Team", r=(0, 0, 0), seg=12, arc=360, h=None):
-        """Square-section ring or arc in the XY plane."""
         h = h or thick
         seg = fine(seg)
         n = seg
@@ -325,14 +287,12 @@ class Kit:
         self._finish([v for c in cols for v in c], mat, loc, r)
 
     def torus(self, rad, r2, loc=(0, 0, 0), mat="Team", r=(0, 0, 0), arc=360, start=0, seg=40, s=(1, 1, 1)):
-        """Round ring or arc in the XY plane, with round ends."""
         n = max(6, round(seg * arc / 360))
         pts = [(math.cos(math.radians(start + arc * i / n)) * rad * s[0], math.sin(math.radians(start + arc * i / n)) * rad * s[1], 0) for i in range(n + 1)]
         with self.at(loc, *r):
             self.line(pts, r2, mat, closed=arc >= 360)
 
     def line(self, pts, rad, mat="Team", closed=False, seg=10):
-        """A rod of even thickness that follows the points exactly."""
         pts = [Vector(p) for p in pts]
         if closed:
             pts = pts[:-1]
@@ -356,8 +316,6 @@ class Kit:
         self._finish([v for r in rings for v in r], mat, (0, 0, 0), (0, 0, 0), flow=flow)
 
     def shell(self, rad, lo=0, hi=90, a0=0, a1=360, thick=.035, mat="Team", loc=(0, 0, 0), r=(0, 0, 0), s=(1, 1, 1), wave=None):
-        """Part of a hollow ball: `lo` to `hi` degrees above its equator, `a0` to `a1` around
-        it (0 is +x, -90 the front). `wave(angle)` moves the lower rim up or down in degrees."""
         full = a1 - a0 >= 360
         n, m = 14, 48 if full else max(8, round((a1 - a0) / 8))
         sides = []
@@ -399,8 +357,6 @@ class Kit:
         self.plate(pts, thick, mat, loc, r)
 
     def drape(self, rows, mat="Team", thick=.05, inward=(0, 0, 0)):
-        """Cloth or plating through a grid of points. The back side lies `thick` further
-        along the surface normal; `inward` pushes the middle columns for folds."""
         g = [[Vector(p) for p in row] for row in rows]
         n, m = len(g), len(g[0])
         for row in g:
@@ -426,9 +382,7 @@ class Kit:
             self.bm.faces.new((a[i][j], a[p][q], b[p][q], b[i][j]))
         self._finish([v for row in a + b for v in row], mat, (0, 0, 0), (0, 0, 0))
 
-    # --- output
     def units(self):
-        """Which parts move together: ({part: unit}, {unit: (centre, joint, kind)})."""
         heavy, box = {}, {}
         for p, _, points, faces, _ in self.made:
             co = np.array(points)
@@ -467,8 +421,6 @@ class Kit:
         return unit_of, about
 
     def shapes(self, dice):
-        """What `sculpt` fuses, group by group: [(group, class, verts, faces, data)], and the
-        units: [(centre, joint, kind, luck)]."""
         unit_of, about = self.units()
         order = sorted(about)
         number = {u: i for i, u in enumerate(order)}
@@ -481,7 +433,7 @@ class Kit:
             sort = cut or sculpt.kind_of(self.mats[m], kind)
             if p in self.carved and sort == sculpt.HARD:
                 sort = sculpt.SOFT
-            stiff = " " + self.what[p][4] if sort == sculpt.HARD else ""  # must not stretch
+            stiff = " " + self.what[p][4] if sort == sculpt.HARD else ""
             if relief:
                 key = ("fine", str(relief) + stiff, sort)
             elif skin or (skin is None and sort in (sculpt.SOFT, sculpt.BONY) and about[unit_of[p]][2] not in ("weapon", "gear", "base")):
@@ -507,7 +459,6 @@ class Kit:
         return out, info
 
     def build(self, name, theme=None):
-        """The finished sculpt and the model for the game: (high, low, info)."""
         shapes, info = self.shapes(random.Random(name))
         self.soft = {s[0] for s in shapes if s[1] in (sculpt.SOFT, sculpt.BONY)}
         high, low = sculpt.sculpt(shapes, self.mats, theme or THEME, self.voxel, self.budget, self.welds)
@@ -517,30 +468,26 @@ class Kit:
 
 
 def store_units(ob, info):
-    """What the transformation scenes need, in UV maps 3 to 6 (CUSTOM0 and CUSTOM1 in Godot):
-    centre and luck, joint and kind, in the axes of the game: x right, y up, z to the viewer."""
     me = ob.data
     unit = np.rint(sculpt.read(me, "unit")).astype(int)
     rows = np.array([(c.x, c.z, -c.y, luck, j.x, j.z, -j.y, KINDS.index(kind)) for c, j, kind, luck in info], np.float32)
     loops = np.empty(len(me.loops), np.int32)
     me.loops.foreach_get("vertex_index", loops)
     values = rows[unit[loops]]
-    me.uv_layers.new(name="UVMap")  # for the pictures, see paint.unwrap
+    me.uv_layers.new(name="UVMap")
     for i, title in enumerate(("Centre", "Luck", "Joint", "Kind")):
         uv = values[:, i * 2:i * 2 + 2].copy()
-        uv[:, 1] = 1 - uv[:, 1]  # V is turned around on export
+        uv[:, 1] = 1 - uv[:, 1]
         me.uv_layers.new(name=title).data.foreach_set("uv", uv.ravel())
     me.uv_layers.active = pictures = me.uv_layers["UVMap"]
     pictures.active_render = True
 
 
 def fine(seg):
-    """Round things are drawn round; anything with up to 6 sides keeps its edges."""
     return seg if seg < 7 else 40
 
 
 def curve(pts, radii, steps=6):
-    """Catmull-Rom through the points, so bent tubes look grown and not folded."""
     out, rad = [], []
     for i in range(len(pts) - 1):
         p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
@@ -551,15 +498,13 @@ def curve(pts, radii, steps=6):
     return out + [pts[-1]], rad + [radii[-1]]
 
 
-THEME = "normal"  # set by the faction scripts; decides how plinths are trimmed
+THEME = "normal"
 
 
-# What the plinths are made of: (foot, ground)
 GROUND = {"normal": ("Team", "Team"), "iron": ("IronDeep", "IronDeep"), "eldritch": ("EldDeep", "EldDeep"), "dragon": ("Stone", "Rock"), "aether": ("AetherDeep", "AetherDeep")}
 
 
 def stud_places(rad, wide, long):
-    """Points along the rim of a plinth: (x, y, angle)."""
     if rad:
         return [(math.cos(a) * rad, math.sin(a) * rad, math.degrees(a)) for a in (math.tau * i / 12 for i in range(12))]
     x, y = wide - .24, long - .24
@@ -574,7 +519,6 @@ def stud_places(rad, wide, long):
 
 
 def trim(k, h, rad=0, wide=0, long=0):
-    """Ornaments along the rim in the style of the faction."""
     for i, (x, y, a) in enumerate(stud_places(rad, wide, long)):
         with k.at((x, y, 0), rz=a):
             if THEME == "iron":
@@ -605,8 +549,6 @@ def trim(k, h, rad=0, wide=0, long=0):
 
 @part_of("base")
 def plinth(k, rad=.74, h=.24):
-    """The base every piece stands on, with the coloured side ring. Returns the height of the
-    ground."""
     foot, ground = GROUND[THEME]
     with k.kind("base", join=True):
         k.lathe([(rad * .965, 0), (rad, h * .05), (rad, h * .13), (rad * .972, h * .18), (rad * .972, h * .40), (rad * .985, h * .46), (rad * .955, h * .50), (rad * .5, h * .5)], foot, seg=64)
@@ -619,7 +561,6 @@ def plinth(k, rad=.74, h=.24):
 
 
 def slab(k, hx, hy, z0, z1, mat, inset=0.0, cut=.34):
-    """Flat block with cut corners; the top is `inset` smaller on every side."""
     rings = []
     for z, d in ((z0, 0), (z1, inset)):
         x, y = hx - d, hy - d
@@ -635,7 +576,6 @@ def slab(k, hx, hy, z0, z1, mat, inset=0.0, cut=.34):
 
 @part_of("base")
 def big_plinth(k, wide, long, h=.24):
-    """plinth() for a piece that covers wide x long squares of 2 m."""
     x, y = wide - .24, long - .24
     foot, ground = GROUND[THEME]
     with k.kind("base", join=True):
@@ -650,11 +590,9 @@ def big_plinth(k, wide, long, h=.24):
 
 
 def grown(k, z, sx, sy, sz, y=0.0):
-    """Enlarges whatever is built inside while its feet stay at height z."""
     return k.at((0, y, z - z * sz), s=(sx, sy, sz))
 
 
 def corners(fn, x, y, signs=((1, 1), (-1, 1), (1, -1), (-1, -1))):
-    """Runs fn(x, y, sx, sy) for the corners of a big plinth."""
     for sx, sy in signs:
         fn(sx * x, sy * y, sx, sy)

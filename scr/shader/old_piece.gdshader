@@ -1,4 +1,3 @@
-// The piece that is being transformed, while something else takes its place.
 shader_type spatial;
 render_mode cull_disabled;
 
@@ -7,18 +6,16 @@ render_mode cull_disabled;
 
 uniform vec4 glow : source_color = vec4(1.0);
 uniform int way = 0;
-uniform float wake = 0.0; // 0 to 1 before it begins
+uniform float wake = 0.0;
 uniform float progress = 0.0;
 uniform float height = 2.0;
-uniform float line = 0.0; // what is below this height is covered or burnt
+uniform float line = 0.0;
 uniform float thin = 1.0;
-uniform vec3 targets[10]; // the plates of the robot that the panels turn into
+uniform vec3 targets[10];
 
 varying float heat;
-varying flat int core; // the inside of a shard
+varying flat int core;
 varying vec3 spot;
-// Parts of an egg or a hero are sculpted from one skin. What is between two of them would be
-// drawn out long as soon as they fly apart, so it is left out from then on.
 varying float apart;
 varying vec3 owner;
 varying flat vec3 one_owner;
@@ -36,10 +33,8 @@ void vertex() {
 	vec2 flat_out = centre.xz + vec2(0.0, 0.0001);
 	vec2 away = length(flat_out) > 0.04 ? normalize(flat_out) : vec2(cos(dir), sin(dir));
 	if (way == 0) {
-		// The body gives way under the armour; the head stays as it is until the helmet drops.
 		p.xz *= mix(1.0, thin, smoothstep(0.2, 0.5, p.y) * (1.0 - smoothstep(0.55 * height, 0.68 * height, p.y)));
 	} else if (way == 1 || way == 5) {
-		// Something inside wants out: lumps wander under the surface, then the shell bursts.
 		float swell = 0.035 * wake + (way == 1 ? 0.17 : 0.10) * smoothstep(-0.05, 0.38, progress);
 		float lump = noise(vec3(p.x * 2.6, p.y * 2.6 - progress * 7.0, p.z * 2.6) + 3.0);
 		p += normalize(vec3(p.x, 0.15, p.z) + 0.0001) * swell * (0.25 + 1.5 * lump * lump) * smoothstep(0.1, 0.5, p.y);
@@ -58,15 +53,11 @@ void vertex() {
 			apart = 1.0;
 		}
 	} else if (way == 6) {
-		// A lock clicks round, half a turn in all. Then the big panels move on their hinges: the
-		// crown opens in six petals, the stem in two doors, the foot splits in two. They fold
-		// again and disappear into the plates of the robot.
 		float open = smoothstep(0.2, 1.0, wake);
 		float storey = centre.y > 0.60 * height ? 2.0 : (centre.y > 0.24 * height ? 1.0 : 0.0);
 		float clicks = servo(ramp(-0.13, -0.05, progress)) + servo(ramp(-0.02, 0.06, progress)) + servo(ramp(0.09, 0.17, progress));
 		mat3 lock = turn(vec3(0.0, 1.0, 0.0), (storey == 1.0 ? -1.0 : 1.0) * clicks * 1.0472);
 		p = lock * (centre + vec3(away.x, 0.0, away.y) * 0.035 * open + (p - centre) * mix(1.0, 0.95, open));
-		// Where the panel is once the lock has stopped, and which one it belongs to.
 		float s = centre.x > 0.0 ? -1.0 : 1.0;
 		float petal = floor((atan(-centre.z, -centre.x) / 6.2832 + 1.0) * 6.0 + 0.5);
 		float at = petal * 1.0472;
@@ -103,7 +94,6 @@ void vertex() {
 		} else {
 			TURN(lock)
 		}
-		// Light in the seams while it is closed; bare metal once the panels move.
 		heat = open * (1.0 - 0.85 * ramp(start, start + 0.10, progress));
 	}
 	one_owner = owner;
@@ -136,14 +126,12 @@ void fragment() {
 		ROUGHNESS = mix(s.rough, 0.05, wet);
 		light = glow.rgb * (smoothstep(0.10, 0.0, abs(edge)) * 1.4 * step(0.01, wake) + wet * rim * 0.5 + wet * veins(spot * 0.8, 0.045) * 0.8);
 	} else if (way == 3 || way == 4) {
-		// Fire winds up around it.
 		float a = atan(spot.z, spot.x) / 6.2832 + 0.5;
 		float edge = spot.y + a * 0.55 + 0.16 * (noise(spot * 8.0) - 0.5) - line;
 		if (edge < 0.0 && line > 0.0) discard;
 		light = vec3(1.0, 0.75, 0.30) * smoothstep(0.07, 0.0, edge) * step(0.001, line) * 3.0 + glow.rgb * smoothstep(0.45, 0.0, edge) * step(0.001, line) * 1.1 + glow.rgb * rim * wake * 0.5;
 		color = mix(color, vec3(0.03), smoothstep(0.30, 0.0, edge) * step(0.001, line) * 0.85);
 	} else if (way == 5) {
-		// Scales show through, glowing at the seams.
 		vec2 q = vec2(atan(spot.z, spot.x) * 3.2, spot.y * 5.5);
 		q.x += mod(floor(q.y), 2.0) * 0.5;
 		vec2 f = fract(q) - vec2(0.5, 1.0);

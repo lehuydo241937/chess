@@ -1,5 +1,3 @@
-## Where a piece can walk and what it can hit. The pattern names used here are the
-## "move" and "attack" values in piece_config.json.
 class_name MoveFunctions
 extends RefCounted
 
@@ -9,7 +7,6 @@ const ALL8 := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
 const JUMPS := [Vector2i(1, 2), Vector2i(2, 1), Vector2i(-1, 2), Vector2i(-2, 1), Vector2i(1, -2), Vector2i(2, -1), Vector2i(-1, -2), Vector2i(-2, -1)]
 const FAR := 32
 const NOWHERE := Vector2i(9999, 9999)
-## What a piece would find on the squares it wants to stand on.
 enum {OFF, FREE, FOE, FRIEND}
 
 static func forward(side: int) -> int:
@@ -31,7 +28,6 @@ static func attack_pattern(u: UnitState) -> String:
 			return a
 	return move_pattern(u)
 
-## Archers strike without leaving their square.
 static func is_ranged(u: UnitState) -> bool:
 	return u.form == "hero" and u.config().attack.ends_with("_shot")
 
@@ -40,17 +36,13 @@ static func is_rooted(u: UnitState) -> bool:
 
 const ALL_AROUND := ["king", "step_1", "queen", "queen_2", "dragon"]
 
-## Can it go to and strike all 8 squares around it, if nothing is in the way? As a Knight: all its jumps?
 static func reaches(u: UnitState, jumps := false) -> bool:
 	var patterns := ["knight"] if jumps else ALL_AROUND
 	return move_pattern(u) in patterns and attack_pattern(u).trim_suffix("_shot") in patterns
 
-## A big piece hits everything it lands on. Archers and structures strike one square instead.
 static func strikes_with_body(u: UnitState) -> bool:
 	return u.offsets.size() > 1 and not is_ranged(u) and not is_rooted(u)
 
-## {"moves": cells it may walk to, "attacks": cells it may strike}
-## For pieces covering several squares the cells are where its anchor would go.
 static func options(s: GameState, u: UnitState) -> Dictionary:
 	var moves: Array = []
 	var attacks: Array = []
@@ -82,8 +74,6 @@ static func options(s: GameState, u: UnitState) -> Dictionary:
 					_jump(s, u, jump[1], [], attacks, u.pos + o)
 	return {"moves": moves, "attacks": attacks}
 
-## What stands where `u` would go if its anchor were on `c`. With `one` only that square
-## counts, which is how archers and structures aim.
 static func _look(s: GameState, u: UnitState, c: Vector2i, one: bool) -> int:
 	if one or u.offsets.size() == 1:
 		if not s.tiles.has(c):
@@ -106,7 +96,6 @@ static func _look(s: GameState, u: UnitState, c: Vector2i, one: bool) -> int:
 				found = FOE
 	return found
 
-## `from` is a single square of a big piece to aim from; normally the whole body counts.
 static func _pattern(s: GameState, u: UnitState, pattern: String, moves: Array, attacks: Array, from := NOWHERE) -> void:
 	var reach := 2 if u.form == "thrall" else FAR
 	match pattern:
@@ -142,7 +131,7 @@ static func _pattern(s: GameState, u: UnitState, pattern: String, moves: Array, 
 static func _land(s: GameState, u: UnitState, c: Vector2i, moves: Array, attacks: Array, one := false) -> void:
 	var there := _look(s, u, c, one)
 	if there == FREE:
-		if not c in moves and not c in attacks:  # a free square to attack is a pawn taken in passing
+		if not c in moves and not c in attacks:
 			moves.append(c)
 	elif there == FOE and not c in attacks:
 		attacks.append(c)
@@ -190,8 +179,6 @@ static func _pawn(s: GameState, u: UnitState, moves: Array, attacks: Array) -> v
 		elif taken_in_passing(s, u, c) != null:
 			attacks.append(c)
 
-## The enemy pawn that `u` takes on the free square `c`, or null. Everybody else, and a pawn that
-## comes from straight behind, only steps onto that square.
 static func taken_in_passing(s: GameState, u: UnitState, c: Vector2i) -> UnitState:
 	if not s.en_passant.has(c) or move_pattern(u) != "pawn" or c.x == u.pos.x:
 		return null
@@ -216,7 +203,6 @@ static func _castle(s: GameState, u: UnitState, moves: Array) -> void:
 		if clear:
 			moves.append(u.pos + Vector2i(step * 2, 0))
 
-## Flocks and the MegaMech shift their whole body one square.
 static func _mass(s: GameState, u: UnitState, moves: Array, attacks: Array) -> void:
 	for d in ALL8:
 		var ok := true
@@ -236,9 +222,6 @@ static func _mass(s: GameState, u: UnitState, moves: Array, attacks: Array) -> v
 		if ok:
 			(attacks if enemy else moves).append(u.pos + d)
 
-## Which action a click on each square stands for: {square: where the anchor goes}.
-## A big piece can be sent to any square it would cover; the shortest way there wins.
-## For attacks (`foes`) only the squares of enemies it would hit count.
 static func by_square(s: GameState, u: UnitState, cells: Array, foes := false) -> Dictionary:
 	var out := {}
 	if not strikes_with_body(u) and (foes or u.offsets.size() == 1):
@@ -256,7 +239,6 @@ static func by_square(s: GameState, u: UnitState, cells: Array, foes := false) -
 				out[c] = to
 	return out
 
-## Enemy units that striking `to` would hit.
 static func victims(s: GameState, u: UnitState, to: Vector2i) -> Array:
 	if not strikes_with_body(u) and u.form != "helling":
 		var t: UnitState = s.unit_at(to)

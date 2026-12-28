@@ -1,5 +1,3 @@
-## Draws a Standing: signs in their colours when they are reached and dark before, joined by
-## pips. Whatever lights up jumps for a moment.
 class_name StandingView
 extends Control
 
@@ -7,7 +5,7 @@ var items: Array = []
 var accent := Look.GOLD
 var glow := Look.GOLD
 var _level: Array[float] = []
-var _ends: Array[float] = []  ## where each item ends, from the left
+var _ends: Array[float] = []
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -23,7 +21,6 @@ func show_standing(d: Dictionary, faction: String) -> void:
 	items = d.items
 	queue_redraw()
 
-## The words of the item at this point, "" beside all of them.
 func tip_at(at: Vector2) -> String:
 	if at.y < 0.0 or at.y > size.y or at.x < 0.0:
 		return ""
@@ -45,7 +42,6 @@ func _draw() -> void:
 	var signs := items.filter(func(i): return i.kind == "sign").size()
 	var pips := items.size() - signs
 	var big := minf(size.y, size.x / (signs + pips * 0.24))
-	# Without pips the signs share the room; with pips these fill what is left.
 	var pip := (size.x - signs * big) / pips if pips > 0 else 0.0
 	pip = minf(pip, big * 0.46)
 	var gap := minf(big * 0.12, (size.x - signs * big) / maxf(1.0, signs - 1)) if pips == 0 else 0.0
@@ -72,7 +68,6 @@ func _draw() -> void:
 		if p > 0.0:
 			var r := big * (0.75 + 0.5 * (jump - 1.0))
 			draw_texture_rect(Dress.halo(), Rect2(mid - Vector2.ONE * r, Vector2.ONE * r * 2.0), false, Color(glow, 0.34 * p))
-		# Portraits stand freely, the sculpted signs fill their picture.
 		var wide := big * (1.22 if d.art.contains("portraits") else 1.04) * jump
 		draw_texture_rect(Dress.keep(d.art), Rect2(mid - Vector2.ONE * wide / 2.0, Vector2.ONE * wide), false, Color(0.42, 0.42, 0.50, 0.95).lerp(Color.WHITE, p))
 		if d.get("count", 0) > 0:

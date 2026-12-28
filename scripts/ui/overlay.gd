@@ -1,4 +1,3 @@
-## Draws health bars, status marks and floating numbers over the 3D pieces.
 class_name Overlay
 extends Control
 
@@ -24,8 +23,6 @@ func float_text(at: Vector3, text: String, color: Color, size := 34) -> void:
 			stack += 1
 	_floats.append({"at": at, "text": text, "color": color, "size": size, "age": -0.07 * stack, "row": stack})
 
-## Whether a piece gets its bar: not while it transforms, and not when it stands beside or
-## behind the camera, where screen positions mean nothing.
 func shows(p: ChessPiece) -> bool:
 	var cam := world.camera.camera
 	return p.visible and not p.posing and (cam.global_transform.affine_inverse() * p.head()).z < -1.0
@@ -95,7 +92,6 @@ func _draw_piece(p: ChessPiece, at: Vector2) -> void:
 	for n in notes:
 		var wide := _note_width(font, n[0])
 		if n[0] == "":
-			# A small diamond: gold for gear, red for your own trap.
 			var m := Vector2(x + 8, at.y - 20)
 			draw_colored_polygon([m + Vector2(0, -10), m + Vector2(9, 0), m + Vector2(0, 10), m + Vector2(-9, 0)], Color(0.04, 0.05, 0.09, 0.9))
 			draw_colored_polygon([m + Vector2(0, -7), m + Vector2(6, 0), m + Vector2(0, 7), m + Vector2(-6, 0)], n[1])

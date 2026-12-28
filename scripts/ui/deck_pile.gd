@@ -1,5 +1,3 @@
-## The cards a side has not drawn yet, face down. A distant pile also shows the hand beside it.
-## The near one can be clicked to see what is left in it.
 class_name DeckPile
 extends Control
 
@@ -37,7 +35,6 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		press()
 
-## Darker while its owner waits.
 func dim(on: bool) -> void:
 	var c := SidePlate.WAITING if on else Color.WHITE
 	modulate = Color(c.r, c.g, c.b, modulate.a)
@@ -58,11 +55,9 @@ func show_deck(of: String, left: int, in_hand: int) -> void:
 		tooltip_text = ("Cards left in your deck: %d. Click to see them.\nAn empty deck is filled again with your used cards." % left) if near else ("Cards in the deck: %d, in the hand: %d." % [left, in_hand])
 		queue_redraw()
 
-## How many cards the pile is drawn with.
 func layers() -> int:
 	return mini(6, ceili(count / 5.0))
 
-## The middle of the top card, on screen. Drawn cards come from here.
 func top_card() -> Vector2:
 	return global_position + _corner(maxi(0, layers() - 1)) + _card() / 2.0
 

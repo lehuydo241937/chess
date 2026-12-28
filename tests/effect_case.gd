@@ -1,5 +1,3 @@
-## Puts pieces into every state a match can bring them into. For the tests of
-## docs/TEST_PLAN_SKILLS.md.
 class_name EffectCase
 extends TestCase
 
@@ -9,7 +7,6 @@ const BARE := ["king", "hero king", "bare egg"]
 const TOKENS := ["helling", "flock", "husk"]
 const FIXED := ["big", "building", "flock", "king", "hero king", "egg", "bare egg", "dragon", "dragoneye", "megamech"]
 
-## A piece of `side` in this state with its anchor on `at`.
 func put(s: GameState, side: int, state: String, at: Vector2i) -> UnitState:
 	var p := s.players[side]
 	var was := p.faction
@@ -74,7 +71,6 @@ func put(s: GameState, side: int, state: String, at: Vector2i) -> UnitState:
 	s.events.clear()
 	return u
 
-## What can be lost, in one line: [shield, scales, HP of all parts, HP, squares], or "gone".
 func life(s: GameState, u: UnitState) -> String:
 	if not s.units.has(u.id):
 		return "gone"
@@ -83,7 +79,6 @@ func life(s: GameState, u: UnitState) -> String:
 func parts_hp(u: UnitState) -> int:
 	return u.parts.reduce(func(sum, p): return sum + p.hp, 0)
 
-## What the rules promise to be left after `n` damage by an ability or a spell.
 func life_after(u: UnitState, state: String, n: int) -> String:
 	if state in BARE:
 		n = 0
@@ -96,7 +91,6 @@ func life_after(u: UnitState, state: String, n: int) -> String:
 		return "gone"
 	return "shield %d, scales %d, parts %d, hp %d, squares %d" % [shield, scales, parts, hp, hp if u.form == "helling" else u.offsets.size()]
 
-## A hero of any faction, whatever the player is.
 func hero(s: GameState, side: int, faction: String, base: String, role: String, at: Vector2i) -> UnitState:
 	var was := s.players[side].faction
 	s.players[side].faction = faction
@@ -112,7 +106,6 @@ func hero(s: GameState, side: int, faction: String, base: String, role: String, 
 	s.events.clear()
 	return u
 
-## The text of an ability as the panel shows it.
 func text_of(s: GameState, u: UnitState, skill: String) -> String:
 	for k in s.skill_list(u):
 		if k.id == skill:
@@ -123,7 +116,6 @@ func number(text: String, pattern: String) -> int:
 	var m := RegEx.create_from_string(pattern).search(text)
 	return int(m.get_string(1)) if m != null else -1
 
-## Every panel text of a piece in one string.
 func panel(s: GameState, u: UnitState, viewer := 0) -> String:
 	var out := ""
 	for part in Dossier.of(s, u, viewer).sections:
@@ -131,7 +123,6 @@ func panel(s: GameState, u: UnitState, viewer := 0) -> String:
 			out += "%s: %s\n" % [e.title, e.text]
 	return out
 
-## What the pointer says before an action is done.
 func foretold(s: GameState, a: Dictionary) -> String:
 	var t := Chronicle.foresee(s, a)
 	return "\n".join(Chronicle.preview(s, a, t)) if t != null else ""

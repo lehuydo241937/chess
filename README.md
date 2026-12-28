@@ -67,7 +67,11 @@ go with it. The text of the page on itch.io is `docs/ITCH_PAGE.md`, its pictures
 mkdir build/itch
 godot --headless --path . --export-release "Windows offline" build/itch/ChessWar.exe
 godot --headless --path . -s tools/licenses.gd -- build/itch/LICENSES.txt
+python tools/release.py
 ```
+
+`release.py` packs `build/itch/ChessWar-vX.Y.Z.zip`. The number is `config/version` in `project.godot`; what
+changed in each version is in `docs/devlog/`, and `CLAUDE.md` has the rules for making an update.
 
 ## Checks
 

@@ -1,5 +1,3 @@
-## What joins a hero on stage: the dragon that brings the armour, the tentacles, stones and
-## living ground of an Eldritch rite. Everything follows from the progress of the scene.
 class_name StageProps
 extends Node3D
 
@@ -10,7 +8,7 @@ const CREEP := preload("res://scr/shader/creep.gdshader")
 const FIRE := Color("ff7a24")
 const BILE := Color("a6ff3c")
 const ARMS := 7
-const FAR := -13.0  ## where the dragon's flight begins, before the coil
+const FAR := -13.0
 
 var _serpent: Node3D
 var _serpent_look: ShaderMaterial
@@ -20,9 +18,8 @@ var _stones: Node3D
 var _ground := MeshInstance3D.new()
 var _way := ""
 var _reach := 1.0
-var _length := 0.0  ## of the dragon's whole flight
+var _length := 0.0
 
-## Gives a model a scene shader in place of its own look; it keeps its pictures.
 static func dress(mesh: MeshInstance3D, shader: Shader, glow: Color) -> ShaderMaterial:
 	var was := mesh.get_active_material(0) as ShaderMaterial
 	var m := ShaderMaterial.new()
@@ -72,7 +69,6 @@ func clear() -> void:
 	for n: Node3D in [_serpent, _stones, _ground] + _tentacles:
 		n.visible = false
 
-## Gets everything ready around `mid`. `reach` is half the width of the hero in squares.
 func set_up(way: String, mid: Vector3, facing: float, reach: float, height: float) -> void:
 	clear()
 	_way = way
@@ -107,7 +103,6 @@ func set_up(way: String, mid: Vector3, facing: float, reach: float, height: floa
 					_tentacles[i].scale = Vector3.ONE * lerpf(0.95, reach, 0.6)
 	show_at(-0.3, 0.0)
 
-## Where the dragon's head is on its way: 0 to 1 around the piece, more once it dives.
 func flight(p: float) -> float:
 	return lerpf(FAR, _length, clampf((p + 0.16) / 1.14, 0.0, 1.0))
 
@@ -123,7 +118,6 @@ func show_at(p: float, t: float) -> void:
 			_stones.position.y = -1.0 + 1.0 * smoothstep(-0.24, -0.02, p) * (1.0 - smoothstep(1.15, 1.4, p))
 			for i in ARMS:
 				var late := 0.03 * (i * 3 % ARMS)
-				# Up, over the piece, down with it; then out of the way of what comes up instead.
 				var rise := smoothstep(-0.14, 0.06, p - late)
 				rise -= 0.55 * smoothstep(0.20, 0.42, p)
 				rise += 0.35 * smoothstep(0.50, 0.66, p - late)

@@ -1,13 +1,7 @@
-## Reads what the Blender scripts stored about the parts of a model: where each part is,
-## what it is, and the joint it turns around. The transformation scene needs this.
 class_name ModelParts
 
-## In the order of KINDS in tools/blender/kit.py. The one after the last is the inside of a
-## shard, which belongs to the part around it.
 const KINDS := ["base", "body", "legs", "torso", "shoulder", "arm", "head", "gear", "weapon", "mount", "wheel", "wing", "cloth", "spike", "sac"]
 
-## [{at, luck, joint, kind, points}], one for every part or group that moves as one.
-## `points` says how much of the model it is.
 static func of(mesh: Mesh) -> Array:
 	if not mesh.has_meta("parts"):
 		mesh.set_meta("parts", _read(mesh))
@@ -26,7 +20,6 @@ static func _read(mesh: Mesh) -> Array:
 		var luck := -1.0
 		var x := 0.0
 		for j in here.size():
-			# Neighbours mostly belong to the same part.
 			if more[j * 4 + 1] != luck or here[j].x != x:
 				luck = more[j * 4 + 1]
 				x = here[j].x

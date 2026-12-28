@@ -1,12 +1,3 @@
-"""Renders the parts of the user interface, sculpted and painted like the models. Every faction
-has a set of its own; "normal" is for the menu and for cards that belong to nobody, "type" are
-the medals of the four classes of heroes.
-
-blender --background --threads 8 --factory-startup --python tools/blender/interface.py -- [--only iron_mana,dragon_back] [--part 0/4]
-
-Everything is seen straight from the front: x right, z up, -y towards the eye. 1 unit is 100
-pixels in the game and 200 in the picture, except for small things, which are built larger.
-The pictures go to scr/ui/skin/<set>/<part>.png; scripts/ui/dress.gd puts them on screen."""
 import math
 import os
 import random
@@ -15,29 +6,26 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import bpy  # noqa: E402
-from mathutils import Matrix, Vector  # noqa: E402
-import aether  # noqa: E402
-import dragon  # noqa: E402
-import eldritch  # noqa: E402
-import iron  # noqa: E402
-import items  # noqa: E402
-import kit  # noqa: E402
-import paint  # noqa: E402
+import bpy
+from mathutils import Matrix, Vector
+import aether
+import dragon
+import eldritch
+import iron
+import items
+import kit
+import paint
 
 SETS = ("normal", "iron", "eldritch", "dragon", "aether")
 CARD = (2.40, 3.44)
-WINDOW = (0, .82, 1.06, .76)  # the hole for the picture of a card: middle, half width, half height
+WINDOW = (0, .82, 1.06, .76)
 
 args = sys.argv[sys.argv.index("--") + 1:]
 opt = {a: args[i + 1] if i + 1 < len(args) else "" for i, a in enumerate(args) if a.startswith("--")}
 dest = os.environ.get("DEST") or os.path.join(HERE, "..", "..", "scr", "ui", "skin")
 
 
-# --- Helpers -----------------------------------------------------------------
-
 def beams(k, x, z, wide, deep, mat, y=0.0, bevel=.02):
-    """A frame of four beams whose middle lines run at +-x and +-z."""
     with k.kind("body", join=True):
         for s in (1, -1):
             k.box((2 * x + wide, deep, wide), (0, y, s * z), mat, bevel=bevel)
@@ -45,7 +33,6 @@ def beams(k, x, z, wide, deep, mat, y=0.0, bevel=.02):
 
 
 def rope(k, x, z, r, mat, y=0.0, cut=.0):
-    """A rounded bead around the frame."""
     c = cut or .001
     pts = [(-x + c, y, -z), (x - c, y, -z), (x, y, -z + c), (x, y, z - c), (x - c, y, z), (-x + c, y, z), (-x, y, z - c), (-x, y, -z + c)]
     dense = []
@@ -77,7 +64,6 @@ def hexbolt(k, x, z, r, y=0.0, head="Gold", ring="Steel", turn=0.0):
 
 
 def sinew(k, x, z, r, mat, seed=1, waves=4, amp=.022, y=0.0):
-    """A living cord around the frame. It repeats itself, so that its sides can be tiled."""
     pts = []
     n = 64
     for a, b in (((-x, -z), (x, -z)), ((x, -z), (x, z)), ((x, z), (-x, z)), ((-x, z), (-x, -z))):
@@ -91,7 +77,6 @@ def sinew(k, x, z, r, mat, seed=1, waves=4, amp=.022, y=0.0):
 
 
 def cloud(k, s=1.0, mat="DragonAccent", r=.030):
-    """A curl of cloud, the ornament of the dragons. Its tail runs along -x."""
     with k.at(s=s):
         for (cx, cz, q, a0, turn) in ((0, 0, .17, 200, 470), (-.22, -.02, .11, 20, -400)):
             pts = [(cx + math.cos(math.radians(a0 + turn * t)) * q * (1 - .78 * t), 0, cz + math.sin(math.radians(a0 + turn * t)) * q * (1 - .78 * t)) for t in (i / 26 for i in range(27))]
@@ -99,11 +84,7 @@ def cloud(k, s=1.0, mat="DragonAccent", r=.030):
         k.tube([(-.16, 0, -.10), (-.34, 0, -.15), (-.54, 0, -.12), (-.72, 0, -.13)], [r, r * .9, r * .6, .004], mat, 12)
 
 
-# --- What each faction puts where ----------------------------------------------
-
 def frame(k, s):
-    """The border of every panel, 2.56 x 2.56. Corners up to .64 are kept; the sides between them
-    are repeated as mirror images, see SkinBox."""
     if s == "iron":
         beams(k, 1.13, 1.13, .17, .16, "IronMain", bevel=.03)
         beams(k, 1.035, 1.035, .045, .13, "Steel", bevel=.012)
@@ -170,7 +151,6 @@ def frame(k, s):
 
 
 def button(k, s, lit=False):
-    """2.2 x .88. Corners up to .32 are kept."""
     x, z = 1.03, .37
     if s == "iron":
         k.plate(octagon(x, z, .11), .10, "IronMain", bevel=.022)
@@ -190,7 +170,7 @@ def button(k, s, lit=False):
         rope(k, x - .040, z - .040, .020, "DragonAccent", -.05, .07)
         for sx in (1, -1):
             with k.at((sx * (x - .110), -.062, 0), s=(sx, 1, 1)):
-                cloud(k, .17, r=.075)  # no longer than a corner, or its tail is repeated along the button
+                cloud(k, .17, r=.075)
     elif s == "aether":
         k.plate(octagon(x, z, .09), .10, "AetherAccent", bevel=.018)
         beams(k, x - .050, z - .050, .070, .05, "AetherMain", -.045, .014)
@@ -204,7 +184,6 @@ def button(k, s, lit=False):
 
 
 def pattern(k, s, w, h):
-    """Shallow relief that fills the back of a card."""
     if s == "iron":
         for i in range(-1, 2, 2):
             k.box((.05, .05, 2 * h), (i * w * .52, 0, 0), "IronDeep", bevel=.012)
@@ -251,7 +230,6 @@ BACKING = {"iron": "IronMain", "eldritch": "EldDeep", "dragon": "DragonDeep", "a
 
 
 def rim(k, s, w, h):
-    """The edge of a card: slimmer than that of a panel."""
     if s == "iron":
         beams(k, w - .055, h - .055, .11, .14, "Steel", -.02, .022)
         rope(k, w - .125, h - .125, .014, "IronAccent", -.06)
@@ -284,11 +262,10 @@ def rim(k, s, w, h):
 
 
 def emblem(k, s):
-    """The sign of the faction, about 1.6 wide."""
     if s == "iron":
         k.gear(.74, .12, (0, .06, 0), "IronAccent", teeth=16)
         k.plate(round_(.52), .06, "IronDeep", (0, -.02, 0), bevel=.01)
-        for sx in (1, -1):  # crossed hammers
+        for sx in (1, -1):
             with k.at((0, -.07, -.02), ry=sx * 42), k.kind("weapon", join=True):
                 k.cyl(.040, .040, 1.30, (0, 0, -.68), "Wood", seg=20)
                 k.box((.40, .17, .22), (0, 0, .56), "Steel", bevel=.035)
@@ -320,7 +297,7 @@ def emblem(k, s):
     elif s == "dragon":
         k.plate(round_(.76), .07, "DragonAccent", (0, .16, 0), bevel=.015)
         k.plate(round_(.70), .08, "Lacquer", (0, .13, 0), bevel=.012)
-        for i in range(16):  # the sun behind it
+        for i in range(16):
             a = math.tau * i / 16
             tip = .90 if i % 2 else .84
             k.tube([(math.cos(a) * .66, .08, math.sin(a) * .66), (math.cos(a + .10) * .76, .06, math.sin(a + .10) * .76), (math.cos(a + .02) * tip, .08, math.sin(a + .02) * tip)], [.075, .056, .004], "DragonAccent", 12)
@@ -329,7 +306,7 @@ def emblem(k, s):
         with k.kind("body", join=True):
             k.tube(neck, [.150, .165, .155, .125, .080, .020], "DragonMain", 26)
         line, _ = kit.curve([Vector(q) for q in neck], [.1] * 6, 4)
-        for i in range(1, len(line) - 2, 2):  # its crest
+        for i in range(1, len(line) - 2, 2):
             d = (line[i + 1] - line[i - 1]).normalized()
             out = Vector((-d.z, 0, d.x)) * -1
             q = line[i] + out * .11
@@ -342,7 +319,7 @@ def emblem(k, s):
         k.gear(.76, .14, (0, .06, 0), "AetherMain", teeth=14)
         k.plate(round_(.55), .08, "AetherDeep", (0, -.01, 0), bevel=.012)
         k.torus(.55, .035, (0, -.05, 0), "Gold", (90, 0, 0), seg=64)
-        with k.kind("head", join=True):  # the face of a machine
+        with k.kind("head", join=True):
             k.plate([(-.25, -.42), (.25, -.42), (.36, -.18), (.40, .16), (.30, .40), (.12, .46), (-.12, .46), (-.30, .40), (-.40, .16), (-.36, -.18)], .20, "AetherAccent", (0, -.10, 0), bevel=.035)
             k.plate([(-.075, -.05), (.075, -.05), (.10, .30), (.055, .58), (-.055, .58), (-.10, .30)], .14, "Ivory", (0, -.20, 0), bevel=.020)
             for sx in (1, -1):
@@ -353,7 +330,7 @@ def emblem(k, s):
                 k.box((.26, .03, .022), (0, -.262, -.20 - i * .065), "Dark", bevel=.004)
         for sx in (1, -1):
             k.plate([(sx * a, b) for a, b in ((.075, .00), (.31, .05), (.33, .15), (.09, .09))], .05, "AetherGlow", (0, -.215, 0), bevel=.008)
-    else:  # a crown over the squares of a board
+    else:
         k.plate(round_(.72), .09, "Gold", (0, .05, 0), bevel=.02)
         for i in range(-2, 3):
             for j in range(-2, 3):
@@ -373,7 +350,7 @@ def back(k, s):
     rim(k, s, w, h)
     with k.at((0, -.16, 0), s=.98):
         emblem(k, s)
-    for sz in (1, -1):  # a smaller sign above and below
+    for sz in (1, -1):
         with k.at((0, -.05, sz * 1.24)):
             if s == "iron":
                 hexbolt(k, 0, 0, .11, 0, "IronAccent", "Steel", 0)
@@ -389,7 +366,6 @@ def back(k, s):
 
 
 def front(k, s):
-    """A card with a hole for its picture, a band for its name and a calm field for its text."""
     w, h = CARD[0] / 2 - .02, CARD[1] / 2 - .02
     x0, z0, ww, wh = WINDOW
     base = BACKING[s] if s != "dragon" else "Leather"
@@ -400,7 +376,7 @@ def front(k, s):
     line = {"iron": "Steel", "eldritch": "EldFlesh", "dragon": "DragonAccent", "aether": "AetherMain", "normal": "Gold"}[s]
     with k.at((x0, -.02, z0)):
         rope(k, ww + .005, wh + .005, .024, line)
-    for z in (-.02, -.47):  # above and below the name
+    for z in (-.02, -.47):
         k.line([(-w + .14 + (2 * w - .28) * i / 20, -.01, z) for i in range(21)], .018, line, seg=12)
     for sx in (1, -1):
         for z in (-.02, -.47):
@@ -408,7 +384,6 @@ def front(k, s):
 
 
 def mana(k, s, full=True):
-    """One point of mana, about 1.5 wide: a bolt, an egg, a scale, a bulb. Empty: its socket."""
     if s == "iron":
         k.plate(round_(.72, 64), .10, "IronDeep", (0, .12, 0), bevel=.02)
         k.torus(.64, .075, (0, .05, 0), "Steel", (90, 0, 0), seg=64)
@@ -442,7 +417,7 @@ def mana(k, s, full=True):
                 k.plate(out, .16, "DragonAccent", bevel=.05)
                 k.ball(.62, (0, -.02, .06), "Red", s=(.80, .46, 1.02))
                 k.tube([(0, -.20, .56), (0, -.315, .10), (0, -.20, -.50)], [.030, .060, .010], "DragonAccent", 12)
-                for i, q in enumerate((.46, .27)):  # it has grown in rings
+                for i, q in enumerate((.46, .27)):
                     pts = [(math.sin(a) * q, -.02 - .285 * math.sqrt(max(0, 1 - (math.sin(a) * q / .50) ** 2 * .9 - (math.cos(a) * q * 1.2 / .66) ** 2 * .8)), .10 - math.cos(a) * q * 1.22) for a in (math.radians(-78 + 156 * j / 16) for j in range(17))]
                     k.line(pts, .020 - .004 * i, "DragonGlow", seg=10)
         else:
@@ -462,17 +437,16 @@ def mana(k, s, full=True):
         for i in range(4):
             a = math.tau * i / 4 + math.pi / 4
             k.tube([(math.cos(a) * .33, math.sin(a) * .33, -.26), (math.cos(a) * .53, math.sin(a) * .53, .06), (math.cos(a) * .57, math.sin(a) * .57, .34), (math.cos(a) * .40, math.sin(a) * .40, .64), (0, 0, .80)], .028, "AetherMain", 10)
-        if full:  # the spark
+        if full:
             k.plate([(.10, .50), (-.24, .10), (-.05, .10), (-.14, -.22), (.22, .22), (.03, .22)], .06, "Ring", (0, -.54, .02), (8, 0, 0), .010)
-    else:  # a cut stone
+    else:
         k.lathe([(.60, -.10), (.62, 0), (.60, .10)], "Gold", (0, .08, 0), (90, 0, 0), 48)
         with k.at((0, -.04, 0), rx=90):
             k.cyl(.50, .30, .26, (0, 0, 0), "Glass" if full else "Dark", seg=6)
 
 
 def point(k, s):
-    """The ring around one move on the timeline: outside .80, hole .56 in radius."""
-    if s == "iron":  # a nut
+    if s == "iron":
         with k.kind("body", join=True):
             k.cyl(.86, .82, .30, (0, .15, 0), "Steel", (90, 0, 0), 6, .06)
             with k.cut():
@@ -505,8 +479,7 @@ def point(k, s):
 
 
 def now(k, s):
-    """The point of the turn that is being played, 2 wide. Its number is written on it."""
-    if s == "iron":  # an armoured porthole with a furnace behind it
+    if s == "iron":
         with k.kind("body", join=True):
             k.cyl(1.00, .93, .26, (0, .16, 0), "Steel", (90, 0, 0), 6, .06)
             with k.cut():
@@ -517,20 +490,20 @@ def now(k, s):
         for i in range(6):
             a = math.tau * i / 6
             hexbolt(k, math.cos(a) * .845, math.sin(a) * .845, .060, -.10, "Gold", "IronDeep", 30)
-        for sx in (1, -1):  # laurels of brass around the skull
+        for sx in (1, -1):
             for q in range(4):
                 a = math.pi / 2 + sx * (.24 + .15 * q)
                 with k.at((math.cos(a) * .80, -.13, math.sin(a) * .80), ry=-math.degrees(a) + sx * 26):
                     k.plate([(0, -.085), (.036, -.02), (.026, .05), (0, .10), (-.026, .05), (-.036, -.02)], .05, "IronAccent", bevel=.012)
         iron.skull(k, (0, -.22, .80), .36, "Bone")
-    elif s == "dragon":  # a pearl in a cloud of gold
+    elif s == "dragon":
         k.ball(.62, (0, 0, 0), "Ivory")
         for i in range(7):
             a = math.tau * i / 7 - math.pi / 2
             with k.at((math.cos(a) * .66, .06, math.sin(a) * .66), ry=-math.degrees(a) + 90):
                 cloud(k, .66, r=.062)
         k.torus(.65, .045, (0, .05, 0), "DragonAccent", (90, 0, 0), seg=72)
-    elif s == "aether":  # a tube with a glowing number in it
+    elif s == "aether":
         k.plate(round_(.60, 64), .10, "Dark", (0, .10, 0), bevel=.01)
         k.torus(.62, .070, (0, 0, 0), "Gold", (90, 0, 0), seg=72)
         k.torus(.53, .022, (0, -.03, 0), "AetherGlow", (90, 0, 0), seg=72)
@@ -543,7 +516,6 @@ def now(k, s):
 
 
 def gear(k, s):
-    """The wheel behind the tube: it ticks round once a second."""
     with k.kind("wheel", join=True):
         k.gear(.96, .16, (0, 0, 0), "AetherMain", teeth=20)
         with k.cut():
@@ -551,7 +523,6 @@ def gear(k, s):
     k.torus(.72, .030, (0, -.07, 0), "AetherAccent", (90, 0, 0), seg=72)
 
 
-# The eye that opens: the ball, the iris, one lid and the flesh around it.
 def ball(k, s):
     k.ball(.70, (0, 0, 0), "Eye")
 
@@ -563,7 +534,6 @@ def iris(k, s):
 
 
 def lid(k, s):
-    """The upper lid, closed: from the top of the ball to its middle."""
     n = 18
     rows = []
     for i in range(9):
@@ -588,7 +558,6 @@ def socket(k, s):
 
 
 def point_of_action(k, s, full=True):
-    """An action point: a cut amber in gold."""
     out = [(0, -.74), (.56, 0), (0, .74), (-.56, 0)]
     k.plate([(x * 1.12, z * 1.12) for x, z in out], .14, "Gold", (0, .10, 0), bevel=.03)
     k.plate([(x * .88, z * .88) for x, z in out], .16, "Dark", (0, .06, 0), bevel=.02)
@@ -601,7 +570,6 @@ SHIELD = [(0, -.62), (.24, -.44), (.40, -.18), (.45, .14), (.44, .42), (0, .50),
 
 
 def medal(k, s):
-    """The disc behind a sign or the pause bars, .86 in radius."""
     if s == "iron":
         k.cyl(.86, .80, .22, (0, .10, 0), "Steel", (90, 0, 0), 6, .05)
         k.cyl(.68, .66, .10, (0, -.02, 0), "IronDeep", (90, 0, 0), 6, .02)
@@ -625,7 +593,6 @@ def medal(k, s):
 
 
 def sign(what):
-    """A symbol that is still understood when it is as small as a fingernail."""
     def build(k, s):
         medal(k, s)
         mat = "Gold" if s == "iron" else "Ivory"
@@ -654,8 +621,6 @@ def sign(what):
             k.plate([(x * .165, z * .165) for x, z in ((-1, -3), (1, -3), (1, -1), (3, -1), (3, 1), (1, 1), (1, 3), (-1, 3), (-1, 1), (-3, 1), (-3, -1), (-1, -1))], .16, mat, (0, y, 0), bevel=.04)
     return build
 
-
-# --- The four classes of heroes (scripts/ui/hero_type.gd) ----------------------
 
 def turned(pts, deg):
     c, n = math.cos(math.radians(deg)), math.sin(math.radians(deg))
@@ -705,9 +670,7 @@ def kind_of_hero(what):
     return build
 
 
-# --- HP, damage and size of a piece --------------------------------------------
-
-HEART = [(.046 * 16 * math.sin(a) ** 3, .046 * (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) + .10) for a in (math.tau * (i + .5) / 28 for i in range(28))]  # no point in the notch, where a bevel would grow a spike
+HEART = [(.046 * 16 * math.sin(a) ** 3, .046 * (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) + .10) for a in (math.tau * (i + .5) / 28 for i in range(28))]
 
 
 def hp(k, s):
@@ -715,7 +678,6 @@ def hp(k, s):
 
 
 def damage(k, s):
-    """Broad and short, so that it is still a sword at the height of a letter."""
     with k.at((0, 0, 0), ry=45), k.kind("weapon", join=True):
         k.plate([(-.20, -.30), (.20, -.30), (.20, .74), (0, 1.04), (-.20, .74)], .18, "Hurt", bevel=.055)
         k.box((.80, .22, .17), (0, 0, -.36), "Hurt", bevel=.05)
@@ -724,7 +686,6 @@ def damage(k, s):
 
 
 def squares(wide, deep):
-    """The ground a piece stands on: so many squares wide, so many behind each other."""
     def build(k, s):
         for i in range(wide):
             for j in range(deep):
@@ -757,7 +718,6 @@ def pause(k, s):
 
 
 def undo(k, s):
-    """An arrow that turns back, against the clock, on the disc of the pause bars."""
     medal(k, s)
     r, first, last = .37, -70, 165
     arc = [(math.cos(math.radians(a)) * r, -.12, math.sin(math.radians(a)) * r) for a in range(first, last + 1, 235 // 10)]
@@ -778,7 +738,6 @@ def undo(k, s):
 
 
 def lock(k, s, lift=0.0):
-    """What a faction that is not unlocked yet wears. With `lift` it stands open."""
     with k.kind("body", join=True):
         k.plate([(-.56, -.70), (.56, -.70), (.62, -.60), (.62, .08), (.54, .18), (-.54, .18), (-.62, .08), (-.62, -.60)], .34, "Gold", (0, 0, 0), bevel=.05)
     k.plate([(-.46, -.58), (.46, -.58), (.50, -.52), (.50, .02), (.44, .08), (-.44, .08), (-.50, .02), (-.50, -.52)], .06, "IronDeep", (0, -.17, 0), bevel=.015)
@@ -794,7 +753,6 @@ def lock(k, s, lift=0.0):
             k.ball(.040, (x, -.20, z), "Gold", s=(1, .6, 1))
 
 
-# part: (width, height, pixels per unit, builder, brightness)
 PARTS = {
     "frame": (2.56, 2.56, 200, frame), "button": (2.20, .88, 200, button),
     "back": (*CARD, 200, back), "card": (*CARD, 200, front), "emblem": (1.92, 1.92, 134, emblem),
@@ -824,7 +782,6 @@ def studio(w, h, px):
     cam.location, cam.rotation_euler = (0, -20, 0), (math.pi / 2, 0, 0)
     sc.collection.objects.link(cam)
     sc.camera = cam
-    # Light from the upper left, as everywhere in the interface, with a cold edge from below.
     big = max(1.0, max(w, h) / 2.4)
     for at, power, size, color in (((-2.6, -3.2, 3.6), 330, 1.6, (1, .95, .88)), ((3.4, -3.0, -1.6), 70, 3, (.66, .80, 1)), ((.4, -1.2, 4.2), 210, 2.2, (1, .92, .84)), ((0, -6, .4), 90, 5, (.92, .95, 1))):
         lamp = bpy.data.lights.new("lamp", "AREA")
@@ -861,16 +818,15 @@ for key in keys:
     bpy.ops.preferences.addon_enable(module="cycles")
     kit.THEME = theme
     k = kit.Kit()
-    k.budget = 2000  # nobody will use the reduced model
+    k.budget = 2000
     k.voxel = .008 if max(w, h) < 4 else .010
     build(k, theme)
     high, low, info = k.build(key, theme)
     bpy.data.objects.remove(low)
-    # The light in the corners is measured above a floor, which is far away here.
     high.data.transform(Matrix.Translation((0, 0, 20)))
     paint.occlusion(high)
     high.data.transform(Matrix.Translation((0, 0, -20)))
-    for m in paint.dress(high, k.mats, theme):  # small lights, or they would lose their colour
+    for m in paint.dress(high, k.mats, theme):
         body = m.node_tree.nodes["body"].inputs["Emission Strength"]
         was = body.links[0].from_socket
         dim = m.node_tree.nodes.new("ShaderNodeMath")

@@ -1,9 +1,3 @@
-"""First half of the cover pictures: poses the finely sculpted models and writes down where
-light, rim light and shadow fall, which way every surface looks and what it is made of.
-`ink.py` draws the picture from that.
-  blender --background --factory-startup --python tools/cover/render.py -- build <set/key>...
-  blender --background --factory-startup --python tools/cover/render.py -- shot <name>... [--draft | --scout]
-CACHE is the folder for the sculpts and the masks (default: build/cover, which git ignores)."""
 import importlib
 import math
 import os
@@ -13,14 +7,14 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "blender")]
-import bpy  # noqa: E402
-import numpy as np  # noqa: E402
-from mathutils import Matrix, Quaternion, Vector  # noqa: E402
-import kit  # noqa: E402
-import paint  # noqa: E402
-import rig  # noqa: E402
-import sculpt  # noqa: E402
-import shots  # noqa: E402
+import bpy
+import numpy as np
+from mathutils import Matrix, Quaternion, Vector
+import kit
+import paint
+import rig
+import sculpt
+import shots
 
 CACHE = os.environ.get("CACHE") or os.path.join(HERE, "..", "..", "build", "cover")
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -35,7 +29,6 @@ def lap(what):
 
 
 def kit_of(what):
-    """The building instructions of a model and the set it belongs to."""
     name, key = what.split("/")
     mod = importlib.import_module(name)
     kit.THEME = getattr(mod, "THEMES", {}).get(key) or {"special": None}.get(name, name) or "normal"
@@ -45,7 +38,6 @@ def kit_of(what):
 
 
 def build(what):
-    """Sculpts a model once and keeps it, without the plinth it stands on."""
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     k, theme = kit_of(what)
@@ -63,14 +55,11 @@ def build(what):
 
 
 def taller(z, a):
-    """The figures of a chess set are stout. On a cover everything below the neck is longer."""
     much, neck = a["hero"], a["neck"]
     return np.where(z < neck, z * much, z + neck * (much - 1))
 
 
 def bend(co, a):
-    """Lays something straight along a curve through a["path"]: [(x, y, z, which way is up)].
-    a["along"] is the axis it was built on, "y" for the serpent and "z" for the tentacle."""
     pts = np.array([p[:3] for p in a["path"]], float)
     ups = np.array([p[3] if len(p) > 3 else a.get("up", (0, 0, 1)) for p in a["path"]], float)
     t = np.linspace(0, len(pts) - 1, 60 * len(pts))
@@ -103,7 +92,6 @@ def bend(co, a):
 
 
 def posed(a):
-    """A model as an object of the scene, in the pose its shot asks for."""
     k, theme = kit_of(a["model"])
     name = a["model"].replace("/", "_")
     shapes, _ = k.shapes(random.Random(name))
@@ -124,7 +112,7 @@ def posed(a):
         for b, (j, up) in k.bones.items():
             k.bones[b] = (Vector((j.x, j.y, float(taller(j.z, a)))), up)
     if "path" in a:
-        if a.get("jaw") and "mjaw" in k.bones:  # it opens its mouth before it is bent
+        if a.get("jaw") and "mjaw" in k.bones:
             w = rig.weights(ob, k, soft)[:, list(k.bones).index("mjaw")][:, None]
             j = np.array(k.bones["mjaw"][0], np.float32)
             m = np.array(kit.rot(a["jaw"]).to_3x3(), np.float32)
@@ -136,10 +124,10 @@ def posed(a):
         what, when = a.get("move", ("idle", 0))
         poses = rig.sample(r, what, theme)
         pose = poses[min(len(poses) - 1, round(when * rig.FPS))]
-        if "pose" in a:  # a pose of its own
+        if "pose" in a:
             pose = r.solve(a["pose"])
         lap("moved")
-        kept = os.path.join(CACHE, name + "_weights.npz")  # they take longer than all the rest
+        kept = os.path.join(CACHE, name + "_weights.npz")
         if not os.path.exists(kept):
             ids, val = rig.strongest(rig.weights(ob, k, soft))
             np.savez(kept, ids=ids, val=val)
@@ -160,7 +148,7 @@ def posed(a):
     if not a.get("plinth"):
         kinds = np.array(ob["info"])[np.rint(sculpt.read(me, "unit")).astype(int)]
         gone = kinds == kit.KINDS.index("base")
-        low = a.get("above")  # what else is cut away below this height
+        low = a.get("above")
         if low is not None:
             gone |= co[:, 2] < low
         me.attributes.new("gone", "BOOLEAN", "POINT").data.foreach_set("value", gone)
@@ -190,7 +178,6 @@ def emission(name, make):
 
 
 def view_of(t):
-    """Red and green: where the surface looks, as the camera sees it. Blue: how far it is."""
     geo, to, cam = t.nodes.new("ShaderNodeNewGeometry"), t.nodes.new("ShaderNodeVectorTransform"), t.nodes.new("ShaderNodeCameraData")
     to.vector_type, to.convert_from, to.convert_to = "NORMAL", "WORLD", "CAMERA"
     t.links.new(geo.outputs["Normal"], to.inputs[0])
@@ -198,7 +185,7 @@ def view_of(t):
     t.links.new(to.outputs[0], a.inputs[0])
     for i in (0, 1):
         plus = t.nodes.new("ShaderNodeMath")
-        plus.inputs[1].default_value = 2.0  # light cannot be negative
+        plus.inputs[1].default_value = 2.0
         t.links.new(a.outputs[i], plus.inputs[0])
         t.links.new(plus.outputs[0], b.inputs[i])
     t.links.new(cam.outputs["View Z Depth"], b.inputs[2])
@@ -206,7 +193,6 @@ def view_of(t):
 
 
 def marks(m, number):
-    """What a material is, how much it glows and whose it is, sent out as light."""
     t = m.node_tree
     c, who = t.nodes.new("ShaderNodeCombineXYZ"), t.nodes.new("ShaderNodeObjectInfo")
     c.inputs[0].default_value = number
@@ -277,17 +263,14 @@ def shot(name, draft, scout=False):
         lap(what)
         return a
     if not scout:
-        # What is where: one sample in the middle of every pixel.
         sky.inputs[1].default_value = 0
         for i, m in enumerate(used):
             marks(m, i + 1)
         what = render("what", 1, True)
-        # Colours, for the pattern on scales, wood and cloth.
         paint.output(used, "color")
         color = render("color", 4, False)
         layer.material_override = emission("view", view_of)
         view = render("view", 1, True)
-    # Three lights at once: red from the front, green along the edges, blue from everywhere.
     white = bpy.data.materials.new("white")
     if not white.node_tree:
         white.use_nodes = True

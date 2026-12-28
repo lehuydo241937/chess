@@ -1,63 +1,57 @@
-"""What the pieces sound like: what every piece can do, and the abilities. python tools/audio/actions.py [name ...]
-scr/audio/action/<who>_<what><number>.wav, and skill_<ability>.wav for each ability."""
 import numpy as np
 
 import players
 from players import *
 
-UP = (0, .062, .112)  # three quick strokes, the blow itself comes at about .17
+UP = (0, .062, .112)
 MORE = (.35, .55, .85)
-
-# --- What everybody can do --------------------------------------------------
-# select: it is picked. go: it leaves its square. step: it arrives. swing: the strokes that lead to the blow.
-# shot: it fires. hurt: it is hit. death. appear: it comes onto the board.
 
 def chess(what, i):
     if what == "select":
         return play((0, hit(SOFT[i], .05), 1))
     if what == "go":
         return play((0, hit(pick(i, SOFT[2], SOFT[0]), .025, 1.35), 1), (.05, hit(SOFT[1], .02, 1.5), .4))
-    if what == "step":  # it is put down, and rocks once
+    if what == "step":
         return play((0, hit(BOX[i], .07, 1.15), .8), (0, hit(WOOD[i], .06, .62), .8), (.052, hit(SOFT[1], .03, .8), .22))
     if what == "swing":
         return play(*run([WOOD[i], WOOD[(i + 1) % 3]], UP, MORE, .035, 1.1))
     if what == "hurt":
         return play((0, hit(CLAVE[i], .05, .8), .8), (0, hit(SLAP[i], .07, 1.1), 1), (.004, hit(WOOD[3], .05, .75), .5))
-    if what == "death":  # knocked over, it rolls on the board
+    if what == "death":
         return play((0, hit(CLAVE[i], .05, .7), .7), (0, hit(SLAP[2], .08), 1), *drop([WOOD[i], SOFT[1], WOOD[2]], .15, .135, .74, 8, .75, .78, .04, .85))
     return play((0, hit("LogDrumLo_MedM_v3_rr1_Sum", .06, 1.2), .55), (.095, hit("LogDrumHi_MedM_v3_rr1_Sum", .06, 1.5), .6), (.19, hit(WOOD[i], .07, .7), .9), (.19, hit(BOX[i], .09), 1))
 
 
 def iron(what, i):
-    if what == "select":  # the bolt of a rifle
+    if what == "select":
         return play((0, hit(STICK[0], .03), .7), (.075, hit(BRAKE[1], .028, 1.25), .8), (.075, hit(STICK[1], .04), .7))
     if what == "go":
         return play(*run([SNARE[2], SNARE[0]], (0, .07), (.5, .9), .035, 1.15))
-    if what == "step":  # a boot
+    if what == "step":
         return play((0, hit(FIELD[i], .07), 1), (0, hit(BRAKE[i], .04, .8), .4), (.034, hit(BRAKE[3], .02, 1.3), .14))
-    if what == "swing":  # the ruff of a marching drum
+    if what == "swing":
         return play(*run(SNARE, (0, .045, .085, .122), (.35, .5, .7, .9), .03, players.rng.uniform(1.05, 1.2)))
     if what == "shot":
         return play((0, hit(WHIP[i], .10, .92), 1), (.001, hit(WHIP[(i + 1) % 3], .07, .6), .5), (.002, hit(FIELD[i], .13, .9), .8), *drop([ANVIL[2]], .34 + .02 * i, .075, .7, 3, .06, .7, .03, 1.7))
     if what == "hurt":
         return play((0, hit(ANVIL[i], .055, .9), .75), (0, hit(BRAKE[i], .09), .9), (0, hit(SLAP[1], .06), .6))
-    if what == "death":  # the armour falls off
+    if what == "death":
         return play((0, hit(BRAKE[0], .12, .85), .9), (0, hit(FIELD[2], .12), .9), *drop([BRAKE[1], ANVIL[2], BRAKE[2], BRAKE[3], "Anvil_Hit2_v2_rr1_Mid"], .16, .125, .8, 8, .6, .84, .06, pick(i, .95, 1.05)), (.62, hit(FIELD[0], .12, .85), .7))
     return play(*run(SNARE, (0, .042, .08, .115), (.3, .45, .6, .75), .03, 1.1), (.175, hit(FIELD[i], .14), 1), (.175, hit(BRAKE[i], .10, .8), .7), (.31, hit(ANVIL[1], .09, 1.15), .3))
 
 
 def eldritch(what, i):
-    if what == "select":  # it croaks
+    if what == "select":
         return play((0, hit(CROAK[i], .16, .72, .62), 1))
     if what == "go":
         return play((0, hit(RUB[i], .07, 1.1), .8), (.06, hit(CROAK[2], .05, 1.5), .5))
-    if what == "step":  # many small legs
+    if what == "step":
         return play((0, hit(BOX[i], .05, 1.3), .7), (0, hit("Guiro_Hit_rr2_Mid", .04), .7), (.018, hit(SHELL[0], .02), .4), (.047, hit(SHELL[1], .02, 1.2), .28), (.071, hit(SHELL[0], .015, .9), .18))
     if what == "swing":
         return play((0, hit(CROAK[i], .13, 1.0, 1.7, fall=.014), 1), (.09, hit(SHELL[i % 2], .02), .4))
-    if what == "shot":  # it spits
+    if what == "shot":
         return play((0, hit("claves_ff", .015, .6), .5), (.004, hit("flexatone_slap2", .15, 1.5, .8), .9), (.004, hit(SHELL[i % 2], .03, .7), .8), (.05, hit(CROAK[i], .09, 1.6, .9), .5))
-    if what == "hurt":  # teeth
+    if what == "hurt":
         return play((0, hit(TEETH[i], .15, 1.0, .9), 1), (0, hit(SLAP[i], .06, 1.2), .8), (.03, hit(CROAK[i], .08, 1.5, 1.1), .4))
     if what == "death":
         return play((0, hit(SLAP[2], .07), .8), (0, hit(TEETH[i], .60, 1.0, .55, fall=.12), 1), (.10, hit("Guiro_Fast_rr1_Mid" if i else "guiro_long2", .55, 1.15, .42, fall=.09), .9), (.72, hit(SHELL[0], .03, .6), .3), (.80, hit(BOX[2], .07, .8), .5))
@@ -69,13 +63,13 @@ def dragon(what, i):
         return play((0, hit("gong_2_mp" if i else "gong_2_f", .11, 1.5, 1.58, fall=.04), .8), (0, hit(SMALL[i], .05), .7))
     if what == "go":
         return play(*run([RIM[i], RIM[1 - i]], (0, .065), (.5, .9), .03, 1.1))
-    if what == "step":  # heavy, and the claws
+    if what == "step":
         return play((0, hit(FRAME[i], .11, .85), 1), (0, hit(TOM[2], .05, .7), .5), (.02, hit(RIM[0], .015, 1.5), .16), (.038, hit(RIM[1], .015, 1.7), .13))
     if what == "swing":
         return play(*run([TOM[i], TOM[(i + 1) % 3]], UP, MORE, .045, 1.25))
-    if what == "shot":  # a string, an arrow of fire
+    if what == "shot":
         return play((0, hit("TomH_rimFLS_rr2_Mid", .04, 1.2), .8), (.012, hit(CLASH[i], .13, 1.35, 1.1, fall=.05), .8), (0, hit(FRAME[0], .08, 1.2), .7))
-    if what == "hurt":  # the cymbals of the opera, caught at once
+    if what == "hurt":
         return play((0, hit(CLASH[i], .085, 1.05, fall=.025), 1), (0, hit(TOM[i], .08), .9))
     if what == "death":
         return play((0, hit("gong_f" if i else "gong_fff", .75, 1.12, .94, fall=.14), 1), (0, hit(CLASH[2], .12, .9, fall=.04), .6), *drop([TOM[0], TOM[1], TOM[2]], .24, .15, .76, 7, .7, .86, .05, .9), (.86, hit(FRAME[2], .16, .75), .8))
@@ -89,18 +83,16 @@ def aether(what, i):
         return play((0, hit(WINDING, .13, .9, 1.35, start=.6 + .4 * i, rise=.02), 1))
     if what == "step":
         return play((0, hit(COW[i], .045, .62), .9), (0, hit(BOX[i], .06), .8), (.055, hit(CRANK[i], .022, 1.2), .3))
-    if what == "swing":  # wound up quickly
+    if what == "swing":
         return play((0, hit(WINDING, .14, 1.0, 1.9, start=1.3 + .5 * i, rise=.09, fall=.012), 1), (.10, hit(COW[1], .02, 1.5), .4))
-    if what == "shot":  # a spring is let go
+    if what == "shot":
         return play((0, hit("slapstick_quiet_rr1", .04, 1.2), .8), (.003, hit(TINE[pick(i, "D#3_k9", "F#3_k10", "C#3_k7")], .20, 2.6, 1.2, fall=.05), 1), (.003, hit(AGOGO[1], .04, 1.2), .3))
     if what == "hurt":
         return play((0, hit(COW[i], .075, .85), 1), (0, hit(SLAP[i], .05, 1.2), .7), (.03, hit(AGOGO[i], .05, 1.1), .3), (.055, hit(CRANK[0], .03), .22))
-    if what == "death":  # it runs down, and the parts fall
+    if what == "death":
         return play((0, hit(COW[2], .09, .75), 1), (0, hit(SLAP[2], .06), .7), (.06, hit(WHEELS, .72, 1.9, .55, start=1.0 + i, fall=.03), .8), *drop([AGOGO[0], COW[1], AGOGO[1], COW[0], AGOGO[3]], .40, .12, .78, 7, .5, .82, .05), (.90, hit(COW[3], .06, .55), .5))
     return play((0, hit(WINDING, .28, .7, 1.5, start=2.0 + i, rise=.05, fall=.02), .7), (.31, hit(COW[i], .08, .7), 1), (.31, hit(BOX[0], .08), .7), (.40, hit(TINE["F#3_k10"], .10, 1.5), .5), (.48, hit(TINE["B3_k12"], .16, 1.5), .6))
 
-
-# --- Abilities --------------------------------------------------------------
 
 def tines(names, at, step, loud=.7, hold=.25, speed=1.5):
     return [(at + step * i, hit(TINE[n], hold, speed, fall=.09), loud) for i, n in enumerate(names)]
@@ -108,52 +100,52 @@ def tines(names, at, step, loud=.7, hold=.25, speed=1.5):
 
 def skill(name):
     r = players.rng
-    if name == "triage":  # the little bell of a doctor
+    if name == "triage":
         return play((0, hit(STICK[0], .03), .4), (.05, hit(TING[0], .10, 1.0, fall=.05), .5), (.17, hit(TING[1], .22, 1.12, fall=.08), .6), *tines(["B3_k12", "D#4_k13"], .05, .12, .6))
     if name == "railgun":
         return play((0, hit(WHIP[0], .12, .8), 1), (.003, hit(WHIP[1], .14, .5), .7), (0, hit("Cajon_hit1_fff_rr2", .12, .8), 1), (.002, hit(FIELD[2], .22, .75), .9), (.004, hit("Anvil_Hit1_v3_rr1_Mid", .34, .8, .7, fall=.10), .35), *drop([ANVIL[2], BRAKE[3]], .42, .09, .75, 4, .10, .75, .03, 1.5))
-    if name == "stim":  # a heart, faster and faster
+    if name == "stim":
         beats = [t for a in (0, .30, .55, .76) for t in (a, a + .10 - a * .04)]
         return play(*run([BOX[0], BOX[1]], beats, [.75, .5, .85, .55, .95, .6, 1, .7], .07, .9), (0, hit("slapstick_quiet_rr2", .02, 1.6), .4), *run(SHELL, (.30, .55, .76), (.2, .3, .4), .03))
-    if name == "fortify":  # plates fall into place
+    if name == "fortify":
         return play(*[(.12 * i, hit(BRAKE[i], .06, 1.15 - .15 * i), .6 + .1 * i) for i in range(3)], *[(.12 * i, hit(FIELD[i], .06, 1.1 - .1 * i), .5) for i in range(3)], (.40, hit(ANVIL[1], .22, .72, fall=.07), .8), (.40, hit(FIELD[2], .16, .8), 1))
-    if name == "research":  # a typewriter, and its bell
+    if name == "research":
         t = np.cumsum([0, .062, .055, .10, .05, .058, .052, .11, .055, .05])
         return play(*[(a, hit(pick(int(r.integers(4)), *STICK, "slapstick_quiet_rr1", CLAVE[2]), .02, r.uniform(1.1, 1.5)), r.uniform(.45, .8)) for a in t], (t[-1] + .11, hit(TING[1], .32, 1.0, fall=.10), .7))
-    if name == "synthesize":  # it boils over
+    if name == "synthesize":
         t = np.sort(.55 * r.random(13) ** .7)
         return play(*[(a, hit(pick(int(r.integers(5)), *SOFT, "LogDrumHi_MedM_v3_rr1_Sum", WOOD[0]), .03, r.uniform(1.0, 1.4) + a, r.uniform(1.6, 2.2) + a), .35 + .6 * a) for a in t], (.62, hit(TING[0], .12, 1.2, fall=.05), .5), *tines(["F#3_k10", "B3_k12"], .62, .07, .6))
     if name == "spawn_helling":
         return play((0, hit(RUB[0], .07, .8), .6), (.05, hit("guiro_long2", .20, .8, 1.6), .8), (.26, hit(TEETH[1], .08, 1.4), .7), (.30, hit("flexatone_slap2", .20, 1.3, 1.9, fall=.05), .8), *run(SHELL, (.40, .445, .485, .53), (.4, .3, .35, .2), .015, 1.2))
-    if name == "spawn_husk":  # heavy bones get up
+    if name == "spawn_husk":
         return play((0, hit("guiro_long2", .55, .50, .38, fall=.08), .9), (.12, hit(TEETH[2], .50, .62, .5, fall=.10), .9), *run(["LogDrumLo_MedM_v3_rr1_Sum", WOOD[2]], (.05, .21, .33), (.4, .4, .5), .05, .7), (.66, hit(BOX[0], .11, .75), 1), (.66, hit(TEETH[0], .06, .8), .5))
     if name == "spore_burst":
         rain = np.sort(.55 * r.random(16) ** 1.6) + .02
         return play((0, hit(SLAP[2], .08, .85), 1), (0, hit(TEETH[0], .12, 1.2), .7), *[(a, hit(pick(int(r.integers(4)), *SHELL, *RUB[:2]), .03, r.uniform(.8, 1.4)), .7 * (1 - a)) for a in rain])
-    if name == "devour":  # the bite comes at .2
+    if name == "devour":
         return play((0, hit(CROAK[0], .17, .7, 1.5), .7), (.20, hit(SLAP[2], .07), 1), (.20, hit(TEETH[0], .09, .9), 1), *[(t, hit(TEETH[1 + k % 2], .05, .85), .55 - .1 * k) for k, t in enumerate((.36, .49, .61))], *[(t + .02, hit(SHELL[k % 2], .03, .6), .5 - .1 * k) for k, t in enumerate((.36, .49, .61))], (.76, hit("LogDrumLo_MedM_v3_rr1_Sum", .10, 1.5, .7), .7))
-    if name == "join":  # they become one, singing
+    if name == "join":
         return play((0, hit("flexatone2", .55, .55, .8, start=.7, rise=.12, fall=.10), .6), (.05, hit("flexatone_long", .50, .8, .55, start=2.2, rise=.15, fall=.10), .5), *[(.05 * k, hit(pick(k, *RUB), .05, 1.2 - .04 * k), .35 + .03 * k) for k in range(10)], (.56, hit(TEETH[1], .12, .9), .8), (.56, hit(BOX[0], .08), .7))
-    if name == "blessing":  # wooden fish and a temple gong
+    if name == "blessing":
         return play(*run(["LogDrumHi_MedM_v3_rr1_Sum"], (0, .13, .23), (.5, .6, .75), .07, 1.6), (.34, hit("gong_2_mp", .75, 1.0, fall=.22), .9), (.34, hit(SMALL[0], .07), .5))
     if name == "flame_line":
         return play((0, hit("TomH_rimFLS_rr2_Mid", .04, 1.1), .8), (0, hit(TOM[0], .10, .8), .8), (.01, hit("cymbal_crash2_f1", .36, 1.3, .8, fall=.10), .9), (.01, hit("gong_scrape_mf", .30, 1.3, fall=.08), .5))
     if name == "claw_sweep":
         return play(*[(.075 * i, hit(CLASH[i % 3], .05, .95 + .14 * i, fall=.018), .7 + .1 * i) for i in range(4)], *[(.075 * i, hit(TOM[i % 3], .05, .9 + .12 * i), .7) for i in range(4)])
-    if name == "roar":  # everybody at once
+    if name == "roar":
         return play((0, hit("gong_fff", .85, .8, .72, fall=.18), 1), (0, hit(CLASH[1], .55, .75, fall=.16), .7), (0, hit(FRAME[2], .20, .7), 1), *run(TOM, np.linspace(.09, .62, 10), np.linspace(.6, .2, 10), .05, .85))
     if name == "fire_breath":
         return play((0, hit("gong_scrape_mf", .90, .95, .75, rise=.05, fall=.16), 1), (.08, hit(CLASH[2], .70, 1.1, .85, rise=.10, fall=.16), .8), (0, hit(TOM[2], .14, .7), .8), *run(TOM, np.linspace(.12, .80, 14), np.linspace(.45, .15, 14), .04, 1.0))
-    if name == "dragon_fist":  # the fist lands at .2
+    if name == "dragon_fist":
         return play(*run([TOM[0], TOM[1]], (0, .075, .140), (.4, .55, .8), .045, 1.2), (.20, hit("Cajon_hit1_fff_rr1", .13, .8), 1), (.20, hit(FRAME[2], .20, .8), 1), (.20, hit(CLASH[0], .10, .9, fall=.03), .8), (.20, hit("gong_f", .40, 1.1, 1.02, fall=.12), .7))
-    if name == "salvage":  # a hand goes through a box of parts
+    if name == "salvage":
         t = np.cumsum(r.uniform(.03, .085, 10))
         return play(*[(a - t[0], hit(pick(int(r.integers(8)), *COW, *AGOGO), .04, r.uniform(.9, 1.5)), r.uniform(.4, .8)) for a in t], (.68, hit(CRANK[0], .10), .8), (.80, hit(COW[0], .06, .8), .8))
-    if name == "missiles":  # one of them, a firework on a string
+    if name == "missiles":
         return play((0, hit("slapstick_quiet_rr1", .04, .9), 1), (0, hit(SNARE[0], .05, 1.3), .6), (.01, hit(WINDING, .26, 1.1, 2.3, start=3.0, rise=.01, fall=.05), .55))
     if name == "rocket_dash":
         return play((0, hit(SLAP[2], .08, .9), .9), (.01, hit(WINDING, .50, .8, 2.0, start=2.4, rise=.02, fall=.03), .8), *run(SNARE, np.linspace(.03, .50, 11), np.linspace(.2, .6, 11), .03, 1.2), (.56, hit(COW[2], .09, .75), .9), (.56, hit(BOX[0], .08), .8))
-    if name == "magnet":  # it pulls, and iron meets iron
+    if name == "magnet":
         t = [0, .15, .28, .39, .48, .55, .605]
         return play(*[(a, hit(TINE["C#3_k7"], .05, .9 + .08 * i, 1.1 + .1 * i), .45 + .06 * i) for i, a in enumerate(t)], (.66, hit(COW[2], .12, .65), 1), (.66, hit("Anvil_Hit2_v3_rr1_Mid", .08, .75), .6), (.66, hit(BOX[2], .09, .8), .8))
     if name == "assemble":
@@ -162,11 +154,10 @@ def skill(name):
         return play(*parts, *turns, (.72, hit(COW[2], .16, .6), .9), (.72, hit(BRAKE[2], .16, .7), .8), (.72, hit(FRAME[2], .20, .8), 1), *tines(["B2_k8", "F#3_k10", "B3_k12"], .72, .012, .6, .45, 1.0))
     if name == "reconnect":
         return play((0, hit(CRANK[1], .10, 1.1), .6), (.20, hit(COW[0], .06, .8), 1), (.20, hit(SLAP[0], .05), .5), *tines(["F#3_k10", "B3_k12"], .36, .09, .6, .16))
-    # what is no ability, but has no other home
-    if name == "warp":  # one goes up, one comes down
+    if name == "warp":
         high, low = "LogDrumHi_MedM_v3_rr1_Sum", "LogDrumLo_MedM_v3_rr1_Sum"
         return play((0, hit(low, .10, 1.0, 2.0), .8), (.13, hit(high, .10, 2.0, 1.0), .8), (.27, hit(WOOD[0], .05, .8), .7), (.27, hit(BOX[1], .06), .6))
-    if name == "stun":  # it sees stars
+    if name == "stun":
         return play((0, hit(COW[1], .05, 1.0), .8), (.02, hit("flexatone_fast", .42, .95, 1.1, start=1.0, fall=.10), .8))
     if name == "scrap":
         return play(*drop([AGOGO[1], COW[1], AGOGO[3], COW[0]], 0, .10, .74, 6, .8, .8, .035, 1.2))
@@ -174,7 +165,6 @@ def skill(name):
 
 
 WHO = {"chess": chess, "iron": iron, "eldritch": eldritch, "dragon": dragon, "aether": aether}
-#        versions, loudness in dB
 WHAT = {"select": (2, -25), "go": (2, -29), "step": (3, -22), "swing": (3, -24), "shot": (3, -18), "hurt": (3, -18.5), "death": (2, -17.5), "appear": (2, -19.5)}
 SKILLS = {"triage": -20, "railgun": -16, "stim": -19, "fortify": -17.5, "research": -21, "synthesize": -21, "spawn_helling": -19.5, "spawn_husk": -18.5, "spore_burst": -18,
           "devour": -18, "join": -19.5, "blessing": -19.5, "flame_line": -17.5, "claw_sweep": -17.5, "roar": -16, "fire_breath": -16.5, "dragon_fist": -16.5, "salvage": -20, "missiles": -20,

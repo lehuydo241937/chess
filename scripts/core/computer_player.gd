@@ -1,19 +1,12 @@
-## The computer opponent. It plans a whole turn on copies of the game that hide what
-## it should not know, then returns only the first action. The caller applies that and
-## asks again, so surprises such as a trap going off are taken into account.
 class_name ComputerPlayer
 extends RefCounted
 
 const LEVELS := ["Easy", "Normal", "Hard"]
-## Plans kept per step.
 static var width := [1, 3, 6]
-## How random the choice is.
 const NOISE := [2.5, 0.25, 0.0]
-## How many finished plans are checked for "can the enemy take my King next turn".
 const SAFETY_CHECKS := [0, 3, 8]
 const WORTH := {"Pawn": 1.0, "Knight": 3.0, "Bishop": 3.0, "Rook": 5.0, "Queen": 9.0, "King": 0.0, "Helling": 1.1}
 const KING_LOST := 500.0
-## Spread the work over all CPU cores. The balance simulator turns this off.
 static var parallel := true
 
 static func choose(real: GameState, level: int, salt: int) -> Dictionary:
@@ -60,7 +53,6 @@ static func choose(real: GameState, level: int, salt: int) -> Dictionary:
 			best = plan
 	return best.first if not best.first.is_empty() else {"t": "end"}
 
-## Different orders of the same actions reach the same place; keep one of each.
 static func _distinct(plans: Array, limit: int) -> Array:
 	var out: Array = []
 	var last := INF
@@ -79,7 +71,6 @@ static func enemy_can_kill(s: GameState) -> bool:
 	c.apply({"t": "end"})
 	return not find_kill(c, [150]).is_empty()
 
-## Looks for a chain of strikes that takes the enemy King this turn.
 static func find_kill(s: GameState, budget: Array) -> Array:
 	var strikes: Array = []
 	for u in s.units.values():
@@ -157,13 +148,11 @@ static func worth(s: GameState, u: UnitState) -> float:
 				v += 4.0 + part.hp
 	v += u.items.size() * 1.3 + u.slots.size() * 0.9 + u.next_bonus * 0.3 + u.shield * 0.3
 	if u.infection > 0:
-		# Being converted loses the piece and hands the enemy a Thrall.
 		v -= v * 1.1 * pow(float(u.infection) / s.infection_limit(u), 1.5) + 0.2
 	var steps := _advance(u)
 	if u.base == "Pawn":
 		v += steps * 0.12 + (1.5 if steps >= 5 else 0.0)
 	elif u.base != "King" and u.form != "egg" and not MoveFunctions.is_rooted(u):
-		# Get off the back rank, towards the middle and towards the enemy King.
 		v += mini(steps, 4) * 0.14
 		if steps == 0 and u.base != "Rook":
 			v -= 0.3
@@ -174,7 +163,6 @@ static func worth(s: GameState, u: UnitState) -> float:
 static func _advance(u: UnitState) -> int:
 	return u.pos.y if u.side == 0 else 7 - u.pos.y
 
-## What the enemy could take next turn with three actions, minus a little for what we threaten.
 static func _danger(s: GameState, side: int) -> float:
 	var hurt := {}
 	var cheapest := {}
@@ -229,8 +217,6 @@ static func _danger(s: GameState, side: int) -> float:
 		total -= gains[i] * 0.25
 	return total
 
-## Could a friend strike back if something took this piece? Good enough guess: a pawn
-## behind it, any piece beside it, or a slider or knight with a clear way to it.
 static func _is_covered(s: GameState, t: UnitState) -> bool:
 	for o in t.offsets:
 		if _is_square_covered(s, t, t.pos + o):

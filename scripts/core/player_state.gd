@@ -6,7 +6,6 @@ var style := ""
 var ap := 3
 var mana := 0
 var max_mana := 0
-## Mana earned during the enemy turn, paid out when this player's turn starts.
 var momentum := 0
 var hand: Array = []
 var deck: Array = []
@@ -15,11 +14,8 @@ var research := 0
 var tier := 0
 var dragon_eye := false
 var war_cry := false
-## Virus hosts waiting to return: [{base, role, lives, turns}]
 var respawns: Array = []
-## Land this player shaped: {"home": level, "left": level, ...}
 var sections: Dictionary = {}
-## Traps of this player that whoever has this copy of the match only knows to exist, see Wire.
 var hidden_traps := 0
 
 func copy() -> PlayerState:

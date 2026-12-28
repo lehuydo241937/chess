@@ -1,28 +1,20 @@
-## The line at the top of the screen. Its ten points are the last ten moves of both players,
-## larger the newer they are; the big one on the right is the turn that is being played, in a
-## medallion of the faction whose turn it is.
-## The medallion sends out a ray of light behind the points, which sit on it like pieces on a
-## skewer: the time that is left. It shortens,
-## and turns from yellow to orange at one half and to red below one tenth.
 class_name Timeline
 extends Control
 
-## The mouse is on a move that touched these squares, or on none.
 signal pointed(cells: Array)
 
 const COUNT := 10
 const SIZE := Vector2(680, 150)
-const MID := 62.0      ## height of the middle of all points and of the beam
-const BIG := 46.0      ## radius of the current turn
-const RIM := 57.0      ## where the beam leaves the medallion, counted from its middle
-const GAP := 9.0       ## between two points; before the current turn it is one and a half
-const START := 10.0    ## how far to the left a whole beam reaches
-const BEAM := 10.0     ## half its width at the medallion
+const MID := 62.0
+const BIG := 46.0
+const RIM := 57.0
+const GAP := 9.0
+const START := 10.0
+const BEAM := 10.0
 const WARNING := 0.5
 const DANGER := 0.1
 const LIGHT := {"calm": Color("ffcf3a"), "warning": Color("ff7a14"), "danger": Color("ff1f14")}
 const FAR_OFF := Vector2(-99, -99)
-## How long a move of the enemy is read out, in seconds.
 const READING := 4.0
 const KIND_COLOR := {"move": Color("26324c"), "attack": Color("5e1f1d"), "skill": Color("41265f"), "card": Color("5a4418")}
 
@@ -30,29 +22,27 @@ var faction: String = GameData.FACTIONS[0]
 var side := 0
 var turn := 1
 var entries: Array = []
-var time := -1.0       ## share of the time that is left; negative without a clock
+var time := -1.0
 var seconds := 0.0
-var thinking := false  ## the computer is at work
+var thinking := false
 var finished := false
-## The side of the player on screen. What the other side does is read out without being asked.
 var reader := -1
-## What the two sides are called.
 var names: Array = Look.SIDE_NAME
 
 var _beam := ColorRect.new()
 var _ray := ShaderMaterial.new()
-var _shade: Color = LIGHT.calm  ## on its way from one colour to the next
-var _light := Control.new()  ## everything that shines
+var _shade: Color = LIGHT.calm
+var _light := Control.new()
 var _top := Control.new()
 var _note_box := PanelContainer.new()
 var _note := Look.label("", 19, Look.IVORY)
-var _under := -1       ## index of the point under the mouse
-var _slide := 0.0      ## 1 when a new point has just appeared, then 0
-var _clock := 0.0      ## for everything that moves
+var _under := -1
+var _slide := 0.0
+var _clock := 0.0
 var _blink := 3.0
-var _turned := 0.0     ## angle of the wheel
-var _reading := 0.0    ## seconds that the newest move is still read out
-var _told := ""        ## what has been read out
+var _turned := 0.0
+var _reading := 0.0
+var _told := ""
 
 func _init() -> void:
 	custom_minimum_size = SIZE
@@ -86,10 +76,6 @@ func _init() -> void:
 	add_child(_note_box)
 	mouse_exited.connect(point_at.bind(FAR_OFF))
 
-# --- Where things are ----------------------------------------------------
-
-## Points are counted from the oldest, 0, to the current turn, 10. Values between are used
-## while they move up.
 func radius_of(i: float) -> float:
 	return 13.0 + 2.0 * i if i <= 9.0 else lerpf(31.0, BIG, i - 9.0)
 
@@ -104,8 +90,6 @@ func _x_of(i: int) -> float:
 		x += radius_of(k) + radius_of(k + 1) + GAP
 	return x if i < COUNT else x + radius_of(COUNT - 1) + GAP * 1.5 + RIM
 
-# --- The beam ------------------------------------------------------------
-
 static func stage(share: float) -> String:
 	return "calm" if share > WARNING else ("warning" if share >= DANGER else "danger")
 
@@ -118,19 +102,15 @@ func whole_length() -> float:
 func beam_length() -> float:
 	return whole_length() * (1.0 - _spent())
 
-## Half the width of the beam, from 0 at the medallion to 1 at its tip.
 func beam_width(out: float) -> float:
 	return BEAM * (1.0 - out)
 
-## Where and how large point `i` is drawn just now: it moves up when a new one comes in.
 func _spot(i: int) -> Vector2:
 	if _entry(i).is_empty():
 		return Vector2(_x_of(i), radius_of(i) * 0.42)
 	var spot := minf(10.0, i + _slide)
 	return Vector2(place_of(spot).x, radius_of(minf(spot, 9.0)) + (3.0 if i == _under else 0.0))
 
-## What the points hide of the light behind them, as (middle, radius). The older ones are
-## transparent, and it must not shine through their pictures.
 func beads() -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for i in COUNT:
@@ -151,9 +131,6 @@ func _entry(i: int) -> Dictionary:
 func _has_point(at: Vector2) -> bool:
 	return _index_at(at) != -1
 
-# --- What it shows -------------------------------------------------------
-
-## `moves` as the player on screen may read them.
 func show_moves(moves: Array, animated: bool) -> void:
 	if animated and moves.size() > 0 and (entries.is_empty() or moves[-1] != entries[-1]):
 		_slide = 1.0
@@ -172,7 +149,6 @@ func pass_time(delta: float) -> void:
 		if _reading <= 0.0:
 			_tell()
 
-## A move and what came of it, in the words of the reader.
 func _story(e: Dictionary) -> String:
 	return "\n".join(Chronicle.read([e.text] + e.get("more", []), names[1 - e.side]))
 
@@ -196,7 +172,6 @@ func show_time(share: float, left: float) -> void:
 func number() -> String:
 	return str(turn)
 
-## The text at the mouse, empty if it points at nothing.
 func note() -> String:
 	return _note.text if _note_box.visible else ""
 
@@ -237,12 +212,9 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		point_at(event.position)
 
-# --- Moving --------------------------------------------------------------
-
 func _hurried() -> bool:
 	return time >= 0.0 and time < DANGER and not finished and not thinking
 
-## How much of the line has been used up, 0 to 1.
 func _spent() -> float:
 	return 0.0 if time < 0.0 or thinking else 1.0 - time
 
@@ -265,7 +237,6 @@ func _process(delta: float) -> void:
 	for layer: Control in [self, _light, _top]:
 		layer.queue_redraw()
 
-## A clock that does not run gives a quiet light, one that runs out a pulsing one.
 func _strength() -> float:
 	if thinking:
 		return 0.30 + 0.06 * sin(_clock * 2.4)
@@ -273,15 +244,13 @@ func _strength() -> float:
 		return 1.15 + 0.35 * sin(_clock * 11.0)
 	return 0.8 if time < 0.0 else 1.0
 
-# --- Drawing -------------------------------------------------------------
-
 func _stamp(on: CanvasItem, picture: Texture2D, at: Vector2, wide: float, tint := Color.WHITE, angle := 0.0) -> void:
 	on.draw_set_transform(at, angle)
 	on.draw_texture_rect(picture, Rect2(-wide / 2, -wide / 2, wide, wide), false, tint)
 	on.draw_set_transform(Vector2.ZERO)
 
 func _draw() -> void:
-	draw_line(Vector2(START, MID), Vector2(_x_of(COUNT) - RIM, MID), Color(1, 1, 1, 0.10), 2.0, true)  # where the whole beam lay
+	draw_line(Vector2(START, MID), Vector2(_x_of(COUNT) - RIM, MID), Color(1, 1, 1, 0.10), 2.0, true)
 	for i in COUNT:
 		_draw_point(i)
 	_draw_now()
@@ -325,7 +294,6 @@ func _draw_now() -> void:
 		_:
 			_stamp(self, Dress.picture(faction, "now"), at, wide, Color.WHITE.lerp(Color(1.25, 0.85, 0.6), hot))
 
-## It is half asleep when the turn begins and stares when the time is up.
 func _draw_eye(at: Vector2, wide: float, hot: float) -> void:
 	_stamp(self, Dress.picture(faction, "ball"), at, wide * 1.04, Color.WHITE.lerp(Color(1.3, 0.62, 0.55), hot * hot))
 	var look := (get_local_mouse_position() - at) / 26.0
@@ -335,7 +303,6 @@ func _draw_eye(at: Vector2, wide: float, hot: float) -> void:
 	_draw_lid(at, wide, -1.0, 1.0 - (1.0 - open) * 0.75)
 	_stamp(self, Dress.picture(faction, "now"), at, wide)
 
-## A lid from the rim of the eye to a curve that opens like a mouth. `up` is -1 for the lower one.
 func _draw_lid(at: Vector2, wide: float, up: float, open: float) -> void:
 	const N := 18
 	var r := wide * 0.352
@@ -369,15 +336,15 @@ func _draw_light() -> void:
 	var hot := _spent()
 	var beat := 0.5 + 0.5 * sin(_clock * (14.0 if _hurried() else 3.0))
 	var glow := Dress.glow(faction)
-	if not finished:  # the light of the beam on the edge it leaves
+	if not finished:
 		_glow(at - Vector2(RIM - 6.0, 0), 74.0, Color(_shade, 0.42 * _strength()))
 	match faction:
-		"Iron Sovereignty":  # the furnace behind the plate
+		"Iron Sovereignty":
 			_glow(at, 112.0, Color(glow, 0.10 + 0.60 * hot * hot * (0.6 + 0.4 * beat)))
 		"Eldritch Pact":
 			_glow(at, 150.0, Color(glow, 0.12 + 0.25 * hot * beat))
 		"Dragon Soul":
-			for i in 8:  # flames licking around the pearl
+			for i in 8:
 				var a := TAU * i / 8.0 + _clock * 0.7
 				var lick := 0.5 + 0.5 * sin(_clock * 6.0 + i * 2.3)
 				_glow(at + Vector2(cos(a), sin(a)) * 40.0 + Vector2(0, -8.0 * lick), 36.0 + 20.0 * lick, Color(1.0, 0.42, 0.10, 0.22 + 0.55 * hot))

@@ -1,15 +1,12 @@
-"""Shared pieces of hero anatomy, on the skeleton that `rig` moves. The crest keeps the chess
-piece readable."""
 from kit import *
 
 BASES = ["pawn", "rook", "knight", "bishop", "queen", "king"]
 ROLES = ["supporter", "archer", "fighter", "tanker"]
-SIDES = ((0, 1), (1, -1))  # (index, sign): the side of +x first
+SIDES = ((0, 1), (1, -1))
 
 
 @part_of("head", True)
 def crest(k, base, mat="Team", s=1.0, trim="Gold"):
-    """Chess emblem worn on top of the head; origin is the top of the head."""
     with k.at(s=s):
         if base == "pawn":
             k.lathe([(.075, -.05), (.10, -.01), (.085, .02), (.045, .045), (.04, .075)], trim, seg=16)
@@ -58,7 +55,6 @@ def crest(k, base, mat="Team", s=1.0, trim="Gold"):
 
 
 def horse_crest(k, mat, trim):
-    """A small horse's head looking ahead, with a combed mane."""
     k.lathe([(.10, -.05), (.115, -.01), (.09, .02)], trim, seg=16)
     k.tube([(0, .03, -.02), (0, .06, .10), (0, .035, .22), (0, -.04, .30)], [.085, .076, .064, .058], mat, 14)
     k.ball(.066, (0, -.055, .30), mat, s=(.85, 1.1, 1))
@@ -72,7 +68,6 @@ def horse_crest(k, mat, trim):
 
 
 def ik(a, b, bone, hint):
-    """Middle joint of a limb whose two bones are `bone` long, bending towards `hint`."""
     a, b, hint = Vector(a), Vector(b), Vector(hint)
     way = b - a
     d = way.length
@@ -84,8 +79,6 @@ def ik(a, b, bone, hint):
 
 
 class Body:
-    """Joints of a posed humanoid that faces -Y. w is girth, h is height."""
-
     def __init__(self, k, z, w, h, lean=5, step=.08, spread=.20, crouch=0.0, twist=0, root="root", raised=None):
         self.k, self.z, self.w, self.h, self.lean, self.twist = k, z, w, h, lean, twist
         a = math.radians(lean)
@@ -109,7 +102,7 @@ class Body:
         k = self.k
         c = self.chest
         with k.on("chest"), k.at((c.x, c.y, c.z), rx=self.lean, rz=self.twist):
-            if k.now()[0] == "weapon":  # what is not in the hands is on the back
+            if k.now()[0] == "weapon":
                 with k.kind("gear"):
                     yield
             else:
@@ -127,7 +120,6 @@ class Body:
             yield
 
     def hand(self, i, x, y, z):
-        """A hand position measured from the shoulder, x outwards, scaled with the body."""
         s = self.sh[i]
         return Vector((s.x + (1, -1)[i] * x * self.w, s.y + y * self.w, s.z + z * self.w))
 
@@ -149,7 +141,6 @@ def pose(k, z, base, role, **more):
 
 
 def leg_joints(k, b):
-    """Bones of both legs with the ankles above the feet. Returns [(hip, knee, ankle)]."""
     out = []
     for i, sx in SIDES:
         ankle = b.feet[i] + Vector((0, .035 * b.w, .115 * b.w))
@@ -162,7 +153,6 @@ def leg_joints(k, b):
 
 
 def arm_joints(k, b, i, hand, hint=None):
-    """Bones of one arm. Returns (shoulder, elbow, hand)."""
     hand = Vector(hand)
     e = ik(b.sh[i], hand, .295 * b.w, hint or ((1, -1)[i] * .7, .5, -.8))
     k.bone("arm%d" % i, b.sh[i], "chest")
@@ -173,7 +163,6 @@ def arm_joints(k, b, i, hand, hint=None):
 
 
 def quad_joints(k, i, hip, foot, bone, pole=1, size=1.0, hang="barrel"):
-    """Bones of one leg of a beast that walks on its toes. Returns (hip, knee, heel, foot)."""
     hip, foot = Vector(hip), Vector(foot)
     heel = foot + Vector((0, .10, .24)) * size
     j = ik(hip, heel, bone, (0, pole, .1))
@@ -183,17 +172,15 @@ def quad_joints(k, i, hip, foot, bone, pole=1, size=1.0, hang="barrel"):
 
 
 def held(k):
-    """The bone that carries what is being built."""
     b = k.held_by[-1]
     return b if b in k.bones else k.chains[b][-1]
 
 
 def fist(k, hand, elbow, mat, rod=None, s=1.0, claws=None, open_=False):
-    """A hand closed around a rod (its direction), or open. Fingers and thumb are modelled."""
     d = (Vector(hand) - Vector(elbow)).normalized()
     rod = Vector(rod) if rod else Vector((0, 0, 1))
     rod = rod.normalized() if abs(rod.normalized().dot(d)) < .97 else d.orthogonal().normalized()
-    side = d.cross(rod).normalized()  # the way the fingers close
+    side = d.cross(rod).normalized()
     rod = side.cross(d).normalized()
     m = Matrix((side, d, rod)).transposed().to_4x4()
     k.stack.append(k.stack[-1] @ Matrix.Translation(hand) @ m @ Matrix.Scale(s, 4))
@@ -208,11 +195,11 @@ def fist(k, hand, elbow, mat, rod=None, s=1.0, claws=None, open_=False):
         k.tube([(0, -.03, .045), (-.03, .0, .075), (-.05, .035, .085)], [.018, .016, .010], mat, 10)
     else:
         k.box((.058, .072, .118), (.030, -.020, 0), mat, bevel=.018)
-        k.box((.028, .075, .10), (.058, -.03, 0), mat, bevel=.010)  # back of the hand
+        k.box((.028, .075, .10), (.058, -.03, 0), mat, bevel=.010)
         for i in range(4):
             z = (i - 1.5) * .0295
             k.tube([(.036, .010, z), (.024, .047, z), (-.018, .052, z), (-.046, .024, z), (-.036, -.012, z), (-.012, -.020, z)], [.0165, .0168, .016, .0155, .0145, .012], mat, 10)
-            k.ball(.0205, (.030, .036, z), mat)  # knuckles
+            k.ball(.0205, (.030, .036, z), mat)
             if claws:
                 k.tube([(-.012, -.020, z), (.0, -.04, z), (-.012, -.07, z)], [.011, .008, .002], claws, 8)
         k.tube([(.022, -.035, .050), (-.024, -.028, .066), (-.050, .006, .048)], [.020, .0185, .014], mat, 10)
@@ -220,7 +207,6 @@ def fist(k, hand, elbow, mat, rod=None, s=1.0, claws=None, open_=False):
 
 
 def cape(k, b, mat, wide=.26, flare=.50, low=.08, back=.40, z=None, folds=5, trim_mat=None, name="cape", clasp=None):
-    """Heavy cloth from the shoulders down the back, in deep folds that open towards the hem."""
     w = b.w
     top = b.neck + Vector((0, .13 * w, -.045))
     end = b.z + low if z is None else z
@@ -244,7 +230,7 @@ def cape(k, b, mat, wide=.26, flare=.50, low=.08, back=.40, z=None, folds=5, tri
         k.drape(rows, mat, .026)
         if trim_mat:
             k.drape([[(x, y - .006, zz + d) for x, y, zz in rows[-1]] for d in (.075, .035, -.012)], trim_mat, .038)
-    with k.on("chest"), k.kind("torso", join=True):  # collar roll and clasps
+    with k.on("chest"), k.kind("torso", join=True):
         k.tube([(top.x + wide * w * 1.02 * math.sin(a), top.y + .055 - .22 * w * (1 - math.cos(a)), top.z + .012) for a in (math.radians(q) for q in range(-80, 81, 20))], [.02, .03, .034, .036, .036, .036, .034, .03, .02], mat, 10)
         if clasp:
             for sx in (1, -1):
@@ -252,7 +238,6 @@ def cape(k, b, mat, wide=.26, flare=.50, low=.08, back=.40, z=None, folds=5, tri
 
 
 def tabard(k, b, mat, trim_mat=None, wide=.115, ln=.40, back=False, name="tab"):
-    """A strip of cloth hanging from the belt, in front or behind."""
     w = b.w
     s = 1 if back else -1
     y = b.hip.y + s * .175 * w
@@ -272,7 +257,6 @@ def tabard(k, b, mat, trim_mat=None, wide=.115, ln=.40, back=False, name="tab"):
 
 @part_of("legs")
 def skirt(k, z0, z1, r0, r1, n, mat, other=None, gap=.90, open_front=0, thick=.035, tilt=0, y=0.0, trim_mat=None, bone="hips"):
-    """Ring of curved plates around the hips; r0 is the radius at the bottom (z0)."""
     with k.on(bone):
         for i in range(n):
             a = math.tau * (i + .5) / n - math.pi / 2
@@ -291,7 +275,6 @@ def skirt(k, z0, z1, r0, r1, n, mat, other=None, gap=.90, open_front=0, thick=.0
 
 @part_of("wheel")
 def wheel(k, loc, r, wide, tyre, hub, glow=None, axis=90, name=None, lugs=16):
-    """Wheel with a treaded tyre, rim, bolts and hub cap. Its axle runs along X and is a bone."""
     x, y, z = loc
     name = name or "wheel%d" % sum(b.startswith("wheel") for b in k.bones)
     k.bone(name, loc)
@@ -314,7 +297,6 @@ def wheel(k, loc, r, wide, tyre, hub, glow=None, axis=90, name=None, lugs=16):
 
 
 def tracks(k, hull, z, x, ln, r=.30, wide=.44, mats=("IronMain", "IronDeep", "IronAccent")):
-    """Two caterpillar tracks around a row of wheels; mats: (wheel, lugs, trim)."""
     M, S, A = mats
     for i, sx in SIDES:
         with k.on(hull), k.kind("wheel", (sx * x, 0, z + r), True):
@@ -325,7 +307,7 @@ def tracks(k, hull, z, x, ln, r=.30, wide=.44, mats=("IronMain", "IronDeep", "Ir
                 c, s = math.cos(a), math.sin(a)
                 path.append((sx * x, (abs(c) ** .35) * math.copysign(1, c) * (ln - .10), z + r + .02 + (abs(s) ** .62) * math.copysign(1, s) * r))
             out = path + path[:1]
-            for a, c in zip(out, out[1:]):  # links
+            for a, c in zip(out, out[1:]):
                 a, c = Vector(a), Vector(c)
                 d = c - a
                 if d.length < .02:
@@ -360,7 +342,6 @@ def tracks(k, hull, z, x, ln, r=.30, wide=.44, mats=("IronMain", "IronDeep", "Ir
 
 
 def rocks(k, spots, mat="Rock"):
-    """Rubble on the plinth: [(x, y, z, size)]."""
     dice = random.Random(len(spots) * 7 + 3)
     with k.kind("base", join=True):
         for x, y, z, s in spots:
@@ -369,5 +350,4 @@ def rocks(k, spots, mat="Rock"):
 
 
 def make_all(faction):
-    """{"pawn_supporter": fn, ...} from faction.body(k, base, role)."""
     return {"%s_%s" % (b, r): (lambda k, b=b, r=r: faction(k, b, r)) for b in BASES for r in ROLES}

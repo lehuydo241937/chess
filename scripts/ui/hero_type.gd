@@ -1,5 +1,3 @@
-## What kind of hero a piece becomes, for players who do not know the names yet. The medal tells
-## its class at a glance: support, range, melee or tank. Two words and a line tell the rest.
 class_name HeroType
 extends RefCounted
 
@@ -25,7 +23,6 @@ const TYPES := {
 	"wall": {"name": "Living wall", "text": "A building. Hits enemies next to it and spawns Husks."},
 }
 const MEDAL := {"Supporter": "support", "Archer": "range", "Fighter": "melee", "Tanker": "tank"}
-## In the order of GameData.ROLES: Supporter, Archer, Fighter, Tanker.
 const OF := {
 	"Iron Sovereignty": ["healer", "gunner", "striker", "guard"],
 	"Eldritch Pact": ["tower", "spore", "devourer", "wall"],
@@ -33,10 +30,8 @@ const OF := {
 	"Aether-Mech": ["collector", "rocket", "charger", "magnet"],
 }
 
-## The Eldritch King does not take root like his pieces do.
 const WALKS := {"tower": "spawner", "wall": "husker"}
 
-## One type, or two for the Bishops of the Iron Sovereignty.
 static func of(faction: String, base: String, role: String) -> Array:
 	var type: String = OF[faction][GameData.ROLES.find(role)]
 	var out := [WALKS.get(type, type) if base == "King" else type]

@@ -1,4 +1,3 @@
-## Read-only game data: heroes, abilities, cards and decks, loaded once from JSON.
 class_name GameData
 extends RefCounted
 
@@ -17,8 +16,6 @@ static func _load(path: String) -> Dictionary:
 	assert(data is Dictionary, "Broken data file: " + path)
 	return data
 
-## Squares a hero stands on, from its anchor: "occupy" in piece_config.json, written as
-## [sideways, forward] for White and turned around for Black.
 static var _shapes: Dictionary = _load_shapes()
 const DRAGON := [[0, 0], [1, 0], [0, -1], [1, -1]]
 
@@ -41,7 +38,6 @@ static func shape(faction: String, base: String, role: String, side: int) -> Arr
 static func dragon_shape(side: int) -> Array:
 	return _shapes.dragon[side]
 
-## Width by depth, so "1x2" is long and "2x1" is wide; empty for a single square.
 static func size_text(offsets: Array) -> String:
 	if offsets.size() < 2:
 		return ""
@@ -50,11 +46,9 @@ static func size_text(offsets: Array) -> String:
 		box = box.merge(Rect2i(o, Vector2i.ONE))
 	return "%dx%d" % [box.size.x, box.size.y]
 
-## The size as players read it. How the squares lie is shown on the board and the small maps.
 static func squares_text(offsets: Array) -> String:
 	return "%d squares" % offsets.size() if offsets.size() > 1 else ""
 
-## Squares wide x squares deep, for a body that is a full rectangle of up to 2x2.
 static func size_name(offsets: Array) -> String:
 	var box := Rect2i(offsets[0], Vector2i.ONE)
 	for c: Vector2i in offsets:
@@ -64,7 +58,6 @@ static func size_name(offsets: Array) -> String:
 static func hero(faction: String, base: String, role: String) -> Dictionary:
 	return pieces[faction][base][role]
 
-## What a card says. Rites and land say what they do for this faction.
 static func card_text(card: String, faction: String) -> String:
 	return cards[card].get("texts", {}).get(faction, cards[card].text)
 

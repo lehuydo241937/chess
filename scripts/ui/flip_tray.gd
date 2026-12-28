@@ -1,5 +1,3 @@
-## Four tiles that can be turned over. What is on their backs belongs together in twos, so
-## four logos become two decks.
 class_name FlipTray
 extends Control
 
@@ -8,19 +6,18 @@ const GAP := 12.0
 const WIDE := 4 * TILE + 3 * GAP
 const PAIR := 2 * TILE + GAP
 const HALF_TURN := 0.13
-const LATER := 0.05  ## each tile starts this much after the one before it
+const LATER := 0.05
 
 var fronts: Array[Button] = []
 var backs: Array[Button] = []
 var turned := false
-var _halves: Array[Control] = []  ## the backs while they are being turned, cut in two
+var _halves: Array[Control] = []
 var _tween: Tween
 
 func _init() -> void:
 	custom_minimum_size = Vector2(WIDE, TILE)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-## Lays out new tiles, on the side that is up.
 func lay(front: Array[Button], back: Array[Button]) -> void:
 	_stop()
 	for b in fronts + backs:
@@ -72,7 +69,6 @@ func _put(b: Button, x: float, wide: float) -> void:
 	b.pivot_offset = b.size / 2
 	add_child(b)
 
-## The half of a deck that is on the back of one tile. It covers half of the gap as well.
 func _half(i: int) -> Control:
 	var right := i % 2 == 1
 	var c := Control.new()

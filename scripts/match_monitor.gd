@@ -1,9 +1,6 @@
-## Runs a match on screen. The rules live in GameState; this scene turns clicks into
-## actions, hands them to the rules, then plays back the events they produced.
 class_name MatchMonitor
 extends Node3D
 
-## An action has been played back completely.
 signal settled
 
 const SKILL_COLOR := {
@@ -17,36 +14,30 @@ const PIECE := preload("res://scenes/piece.tscn")
 const UNTARGETED := ["none", "dead_host"]
 
 var state: GameState
-var pieces: Dictionary = {}  ## id -> ChessPiece
-## Whose hand and point of view is on screen.
+var pieces: Dictionary = {}
 var viewer := 0
 var selected := 0
-## The picked ability or card: {"skill": id} or {"card": id}.
 var tool := {}
 var busy := false
 
-## The line to the server if the other player sits somewhere else; null if not.
 var online: Connection
-## How a match on the server has ended, if not on the board: "gave up", "left" or "gone".
 var cause := ""
-var _asked := false    ## the server has not answered to the last action yet
-var _missing := false  ## the enemy has lost the connection
-## Seconds a player has for each turn; 0 for as long as they like.
+var _asked := false
+var _missing := false
 var turn_time: int:
 	get: return online.time if online != null else Session.turn_time
 
 var entrance := Entrance.new()
-## The last moves of both players, see Chronicle. The newest is at the end.
 var history: Array = []
 
-var _choices: Dictionary = {}  ## square -> action
+var _choices: Dictionary = {}
 var _thread: Thread
 var _hover_cell := Vector2i(999, 999)
 var _mouse := Vector2(-1, -1)
 var _lunged := 0
 var _volley := {}
-var _seconds := 0.0  ## left on the clock of this turn
-var opened: Array = []  ## factions that this match has unlocked
+var _seconds := 0.0
+var opened: Array = []
 var _counted := false
 var _mood := Mood.new()
 var _salt := randi() % 100000
@@ -81,7 +72,6 @@ func _exit_tree() -> void:
 	if _thread != null and _thread.is_started():
 		_thread.wait_to_finish()
 
-## Shows a match from scratch.
 func load_state(s: GameState) -> void:
 	entrance.forget()
 	state = s
@@ -109,24 +99,18 @@ func load_state(s: GameState) -> void:
 func is_computer(side: int) -> bool:
 	return online == null and Session.computer[side]
 
-## Nobody at this screen plays this side: the computer does, or somebody on the server.
 func is_away(side: int) -> bool:
 	return side != online.side if online != null else Session.computer[side]
 
-## One person against the computer.
 func against_computer() -> bool:
 	return is_computer(0) != is_computer(1)
 
-## The enemies that could kill the King of whoever plays now; only told to people.
 func threats() -> Array:
 	var over := state.winner != -1 or state.is_draw
 	return [] if over or busy or is_away(state.turn) else state.king_danger(state.turn)
 
-## The person at the screen may act now.
 func may_act() -> bool:
 	return not busy and state.winner == -1 and not state.is_draw and not is_away(state.turn) and not ui.curtain_is_up() and not (online != null and online.lost)
-
-# --- Choosing ------------------------------------------------------------
 
 func click_cell(c: Vector2i) -> void:
 	if may_act() and _choices.has(c):
@@ -189,12 +173,10 @@ func pick_card(card: String) -> void:
 	Sound.play("card")
 	_show_choices()
 
-## A card that is played as it is: it has no target, or only one land to shape.
 func _needs_no_choice(card: String, options: Array) -> bool:
 	var target: String = GameData.cards[card].target
 	return target in UNTARGETED or target == "section" and options.size() == 1
 
-## The picked card is played with a click on itself.
 func plays_at_once() -> bool:
 	return tool.has("card") and _needs_no_choice(tool.card, CardRules.options(state, tool.card))
 
@@ -202,7 +184,6 @@ func pick_section(section: String) -> void:
 	if may_act() and tool.has("card"):
 		do({"t": "card", "card": tool.card, "to": Vector2i.ZERO, "section": section})
 
-## A card was dragged out of the hand and let go at this point of the screen.
 func drop_card(at: Vector2) -> void:
 	if not may_act() or not tool.has("card"):
 		return
@@ -216,7 +197,6 @@ func drop_card(at: Vector2) -> void:
 	else:
 		_explain(state.unit_at(c))
 
-## Says why the picked card cannot go on this piece.
 func _explain(u: UnitState) -> bool:
 	if u == null or not may_act() or not tool.has("card"):
 		return false
@@ -226,7 +206,6 @@ func _explain(u: UnitState) -> bool:
 	ui.toast(why)
 	return true
 
-## Why a card cannot be played right now, in a few words.
 func card_problem(card: String) -> String:
 	return CardRules.why_not(state, card)
 
@@ -246,7 +225,6 @@ func _show_choices() -> void:
 		elif not GameData.cards[tool.card].target in UNTARGETED + ["section"]:
 			for a in CardRules.options(state, tool.card):
 				_choices[a.to] = a
-		# A big piece can be picked by any of its squares.
 		for c in _choices.keys():
 			var t := state.unit_at(c)
 			if t != null:
@@ -263,7 +241,6 @@ func _show_choices() -> void:
 		for list in [walks, strikes]:
 			for c in list:
 				_choices[c] = {"t": "move", "id": u.id, "to": list[c]}
-		# An enemy that covers several squares can be clicked on any of them.
 		for c in strikes:
 			for part in state.cells_of(state.unit_at(c)) if state.unit_at(c) != null else []:
 				if not _choices.has(part):
@@ -277,9 +254,8 @@ func _show_choices() -> void:
 	ui.refresh()
 	show_area({})
 	if board.squares.has(_hover_cell):
-		point_at_square(_hover_cell)  # what a click there does has changed
+		point_at_square(_hover_cell)
 
-## The free squares and enemies around the pieces that a card with a range is used from.
 func _range_of(card: String) -> Array:
 	var out := {}
 	for u in CardRules.sources(state, card, state.turn):
@@ -298,16 +274,14 @@ func end_turn() -> void:
 	Sound.play("warn")
 	ui.ask("End your turn?", GameUI.danger_text(state, state.turn), "End turn", do.bind({"t": "end"}))
 
-## The share of the time for this turn that is left, or -1 without a clock.
 func time_left() -> float:
 	return clampf(_seconds / turn_time, 0.0, 1.0) if turn_time > 0 else -1.0
 
-## Runs the clock. It only runs while somebody at the screen can act, or somebody on the server.
 func tick(delta: float) -> void:
 	if turn_time <= 0:
 		return
 	if online != null and is_away(state.turn) and not busy and state.winner == -1 and not state.is_draw:
-		_seconds -= delta  # only shown: the server ends their turn
+		_seconds -= delta
 		ui.timeline.show_time(time_left(), maxf(0.0, _seconds))
 		return
 	if not may_act() or ui.stops_the_clock():
@@ -322,10 +296,6 @@ func tick(delta: float) -> void:
 		Sound.play("tick")
 	ui.timeline.show_time(time_left(), maxf(0.0, _seconds))
 
-# --- Playing -------------------------------------------------------------
-
-## Applies an action and plays back what happened. Returns once everything has settled.
-## A match on the server is not touched here: the action is sent, and `listen` gets the answer.
 func do(a: Dictionary) -> bool:
 	if busy:
 		return false
@@ -346,7 +316,6 @@ func do(a: Dictionary) -> bool:
 	await _play_back(a, about, list)
 	return true
 
-## What has to be known about an action from before it happens.
 func _about(a: Dictionary) -> Dictionary:
 	var out := {"entry": {}, "names": Chronicle.names(state, state.turn), "actor": a.get("id", 0)}
 	if a.t != "end" and (not a.has("id") or state.units.has(a.id)):
@@ -355,7 +324,6 @@ func _about(a: Dictionary) -> Dictionary:
 		out.actor = state.unit_at(a.to).id
 	return out
 
-## Shows an action that `state` already contains.
 func _play_back(a: Dictionary, about: Dictionary, list: Array) -> void:
 	busy = true
 	var entry: Dictionary = about.entry
@@ -369,20 +337,18 @@ func _play_back(a: Dictionary, about: Dictionary, list: Array) -> void:
 	_volley = {}
 	if a.t == "end":
 		_tell_land(list)
-	if not entry.is_empty():  # told when it has been seen
+	if not entry.is_empty():
 		entry.more = Chronicle.results(list, about.names, state)
 	_sync()
 	busy = false
 	if a.t == "end":
 		_mark_turn()
-	# Whoever has got a second move is about to make it.
 	if a.t != "end" and state.units.has(actor) and may_act() and state.can_move(state.units[actor]):
 		selected = actor
 	_show_choices()
 	settled.emit()
 	_next_step()
 
-## Takes the next piece of news from the server, unless something is still being shown.
 func listen() -> void:
 	if online == null or busy and not _asked:
 		return
@@ -395,7 +361,7 @@ func listen() -> void:
 			_asked = false
 			state = Wire.open(m.state)
 			await _play_back(m.action, about, m.events)
-		"start", "refused":  # the match as it really is
+		"start", "refused":
 			var past := history
 			load_state(Wire.open(m.state))
 			history = past
@@ -416,7 +382,6 @@ func listen() -> void:
 			_missing = m.t == "away"
 			ui.refresh()
 
-## What is wrong with the connection, "" if nothing is.
 func trouble() -> String:
 	if online == null or state.winner != -1 or state.is_draw:
 		return ""
@@ -424,14 +389,10 @@ func trouble() -> String:
 		return "Connection lost. Trying to get back into the match."
 	return "The enemy has lost the connection. If they do not come back soon, you win." if _missing else ""
 
-# --- Undo ----------------------------------------------------------------
-
-## A turn of the person against the computer begins: this is where Undo leads back to.
 func _mark_turn() -> void:
 	if against_computer() and not is_away(state.turn) and state.winner == -1 and not state.is_draw:
 		_rewind.turn_begins(state, history)
 
-## Not while the computer plays, and not after a victory.
 func can_undo() -> bool:
 	var over := state.winner != -1 or state.is_draw
 	var mine := not is_away(state.turn) if not over else state.winner == -1 or is_away(state.winner)
@@ -440,7 +401,6 @@ func can_undo() -> bool:
 func undo_text() -> String:
 	return _rewind.text(is_away(state.turn) or state.winner != -1 or state.is_draw)
 
-## Back to the beginning of the closest turn, see Rewind.
 func undo() -> void:
 	if not can_undo():
 		return
@@ -465,18 +425,16 @@ func undo() -> void:
 	Sound.side(state.players[state.turn].faction, "turn")
 	ui.announce("Back to turn %d" % state.turn_number, viewer)
 
-## The landmarks of all land that has been shaped.
 func _add_landmarks() -> void:
 	for side in 2:
 		for section in state.players[side].sections:
 			board.add_landmarks(state.players[side].faction, GameState.section_cells(side, section))
 
-## Infection that comes from standing on Eldritch land is nobody's move, so it is told here.
 func _tell_land(events: Array) -> void:
 	var ill := {}
 	for e in events:
 		if e.e == "convert":
-			return  # that has been told, and matters more
+			return
 		if e.e == "infect" and state.units.has(e.id) and state.units[e.id].side == viewer:
 			ill[e.id] = true
 	if state.turn != viewer and not ill.is_empty():
@@ -486,7 +444,7 @@ func _next_step() -> void:
 	if state.winner != -1 or state.is_draw:
 		if not _counted:
 			_counted = true
-			if cause == "":  # else it was not played to its end
+			if cause == "":
 				opened = Session.finish_match([0, 1].filter(func(side): return not is_away(side)).map(func(side): return state.players[side].faction))
 		ui.show_result()
 	elif is_computer(state.turn):
@@ -511,7 +469,6 @@ func _computer_step() -> void:
 		busy = false
 	do(act)
 
-## Bound to this node, so leaving the match simply drops whatever was waiting.
 func _wait(seconds: float) -> void:
 	if Session.instant:
 		return
@@ -519,7 +476,6 @@ func _wait(seconds: float) -> void:
 	t.tween_interval(seconds / Session.speed)
 	await t.finished
 
-## The side at the screen hears its own faction: louder drums in a fight, and its King's heart if he is threatened.
 func _set_music() -> void:
 	var name: String = Dress.SETS[state.players[viewer].faction].key
 	if state.winner != -1 or state.is_draw:
@@ -527,7 +483,6 @@ func _set_music() -> void:
 	else:
 		Sound.want({name + "_calm": 1.0, name + "_battle": _mood.battle(), "danger": 1.0 if state.king_threatened(viewer) else 0.0})
 
-## Makes the scene equal to the rules, whatever the animations did.
 func _sync() -> void:
 	for id in pieces.keys():
 		if not state.units.has(id):
@@ -562,7 +517,6 @@ func _bring_back_attacker() -> void:
 		await pieces[_lunged].return_to(pieces[_lunged].info.pos)
 	_lunged = 0
 
-## Takes the unit's final look and place from the rules.
 func _rebuild(id: int) -> ChessPiece:
 	var p: ChessPiece = pieces.get(id)
 	if p != null and state.units.has(id):
@@ -681,7 +635,7 @@ func _show_event(e: Dictionary) -> void:
 			if state.winner == -1:
 				await _show_entrance(e.id, Look.GOLD)
 			else:
-				_rebuild(e.id)  # the match is over: nothing may come before the result
+				_rebuild(e.id)
 		"evolve":
 			await _show_change(e.id, Color("53f0ff"))
 		"egg":
@@ -718,7 +672,6 @@ func _show_event(e: Dictionary) -> void:
 			await _wait(0.1)
 		"spawn":
 			if state.units.has(e.id):
-				# At the start of a turn the scene is already up to date and has it.
 				if p == null:
 					p = _new_piece(state.units[e.id])
 				Sound.act(p.info, "appear")
@@ -771,7 +724,6 @@ func _show_turn(side: int) -> void:
 	ui.announce({"You": "Your turn", "Enemy": "Enemy turn"}.get(ui.who(side), "%s to move" % Look.SIDE_NAME[side]), side)
 	await _wait(0.45)
 
-## A piece becomes something new: a scene the first time, a short version after that.
 func _show_entrance(id: int, color: Color) -> void:
 	var u: UnitState = state.units.get(id)
 	var p := pieces[id] as ChessPiece
@@ -904,17 +856,13 @@ func _show_card(p: ChessPiece, e: Dictionary) -> void:
 		effects.beam(p.chest() + Vector3(0, 9, 0), p.foot(), Color("ff8a2b"), 0.5)
 		await _wait(0.12)
 
-# --- Mouse and keys ------------------------------------------------------
-
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouse:
 		_mouse = event.position
 
-## Where the mouse is on the screen.
 func pointer() -> Vector2:
 	return _mouse
 
-## The square it points at.
 func pointed_cell() -> Vector2i:
 	return _hover_cell
 
@@ -953,8 +901,6 @@ func point_at_square(c: Vector2i) -> void:
 		_hover.position = Board.world(c)
 	ui.hover(state.unit_at(c) if on else null, _choices.get(c, {}), then)
 
-## Marks on the board what a line of the piece panel is about. An empty line clears them,
-## except that an enemy that has been clicked keeps showing where it can go.
 func show_area(entry: Dictionary) -> void:
 	var found := {"reach": [], "step": [], "friend": [], "foe": [], "new": [], "scrap": []}
 	var u: UnitState = state.units.get(ui.panel.data.get("id", 0))
@@ -963,13 +909,10 @@ func show_area(entry: Dictionary) -> void:
 		u = chosen
 		entry = {"title": "Moves"}
 	if u != null and entry.get("title", "") == "Moves":
-		# These are not an example: they are the squares it can really reach now.
-		# Those of an enemy are red: nobody can click there.
 		var o := MoveFunctions.options(state, u)
 		found["step" if u.side == viewer else "reach"] = MoveFunctions.by_square(state, u, o.moves).keys()
 		found.foe = MoveFunctions.by_square(state, u, o.attacks, true).keys()
 	elif u != null and not entry.is_empty() and (tool.get("skill", "") == "" or entry.skill.get("id", "") != tool.skill):
-		# While the ability waits for a target, only the real targets are lit.
 		var kinds := {"friend": "friend", "king": "friend", "block": "friend", "foe": "foe", "aim": "foe", "both": "step", "move": "step", "new": "new", "scrap": "scrap"}
 		for c in entry.map.get("cells", {}):
 			var kind: String = kinds[entry.map.cells[c]]
@@ -986,8 +929,6 @@ func show_area(entry: Dictionary) -> void:
 	for kind in found:
 		board.mark(kind, found[kind].filter(func(c): return board.squares.has(c)))
 
-## Outlines where a big piece would stand after a move to the square pointed at, and where an
-## ability or a card would put the pieces it moves. `then` is the match after it.
 func _show_landing(c: Vector2i, then: GameState) -> void:
 	var u: UnitState = state.units.get(selected)
 	var a: Dictionary = _choices.get(c, {})
@@ -1001,8 +942,6 @@ func _show_landing(c: Vector2i, then: GameState) -> void:
 	if cells != board.marked("hover"):
 		board.mark("hover", cells)
 
-## The square meant by a point on the screen. Tall pieces hide squares behind them, so
-## a square that can be chosen wins over one that cannot.
 func cell_under(at: Vector2) -> Vector2i:
 	var from := camera.camera.project_ray_origin(at)
 	var way := camera.camera.project_ray_normal(at)

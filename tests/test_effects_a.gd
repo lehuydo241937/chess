@@ -1,7 +1,5 @@
-## Part A of docs/TEST_PLAN_SKILLS.md: is the description correct?
 extends EffectCase
 
-## ability -> who has it: [faction, role]
 const OWNERS := {
 	"triage": [IRON, "Supporter"], "railgun": [IRON, "Archer"], "stim": [IRON, "Fighter"], "fortify": [IRON, "Tanker"], "research": [IRON, "Supporter"], "synthesize": [IRON, "Fighter"],
 	"spawn_helling": [ELD, "Supporter"], "spawn_husk": [ELD, "Tanker"], "spore_burst": [ELD, "Archer"], "devour": [ELD, "Fighter"],
@@ -10,7 +8,6 @@ const OWNERS := {
 }
 const BETTER := ["", "Queen", "Bishop", "research", "evolved", "eye"]
 
-## A hero with this ability on d3, made better in one way.
 func user(s: GameState, id: String, better := "", at := Vector2i(3, 2)) -> UnitState:
 	var scholar: bool = id in ["research", "synthesize"]
 	var u := hero(s, 0, OWNERS[id][0], "Bishop" if scholar else better if better in ["Queen", "Bishop"] else "Pawn", OWNERS[id][1], at)
@@ -29,7 +26,6 @@ func wall(s: GameState, side: int, at: Vector2i, hp := 9) -> UnitState:
 	t.max_hp = 9
 	return t
 
-## Uses the ability and measures what its number is about.
 func measure(s: GameState, u: UnitState, id: String) -> int:
 	var at := u.pos + v(0, 1)
 	match id:
@@ -46,7 +42,7 @@ func measure(s: GameState, u: UnitState, id: String) -> int:
 			use(s, u, id)
 			return 9 - t.hp
 		"stim", "blessing":
-			var t := wall(s, 1, at + v(0, 1) if id == "blessing" else at + v(1, 0))  # a Bishop strikes diagonally
+			var t := wall(s, 1, at + v(0, 1) if id == "blessing" else at + v(1, 0))
 			var by := u
 			if id == "blessing":
 				by = wall(s, 0, at)
@@ -109,7 +105,6 @@ func test_a1_the_number_in_the_text_is_the_number_that_happens() -> void:
 			eq(measure(s, u, id), told, "%s, %s: %s" % [id, better if better != "" else "plain", text])
 
 func test_a1_ability_power_reaches_every_ability() -> void:
-	# Glossary: ability power is "the number in the text of an ability".
 	for id in OWNERS:
 		for better in ["research", "evolved", "eye", "Queen"]:
 			if better == "Queen" and id in ["research", "synthesize"]:
@@ -153,7 +148,6 @@ func test_a3_price_and_waiting_time_are_real() -> void:
 			var u := user(s, id, better)
 			var shown: Dictionary = s.skill_list(u).filter(func(k): return k.id == id)[0]
 			measure(s, u, id)
-			# measure() may also strike once
 			eq(9 - s.players[0].ap - (1 if id in ["stim", "blessing"] else 0), shown.ap, id + " costs")
 			var waited := 0
 			while u.cooldowns.has(id) and waited < 5:

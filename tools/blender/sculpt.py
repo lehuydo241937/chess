@@ -1,10 +1,3 @@
-"""From overlapping shapes to a sculpt.
-
-Everything that belongs together is fused into one skin: the corners between the shapes are
-filled like a weld or a tendon, all edges are rounded, and where two materials meet a thin
-seam is cut. On top come rivets, weld beads and scales. The result is the high-poly model
-that `paint` bakes from; a reduced copy of it, without the small things, is what the game draws.
-"""
 import math
 import bpy
 import numpy as np
@@ -13,17 +6,12 @@ HARD, SOFT, CLOTH, GLOW, BONY = "hard", "soft", "cloth", "glow", "bony"
 SOFT_MATS = ("EldMain", "EldDeep", "EldFlesh", "EldAccent", "DragonMain", "DragonDeep", "JadeSkin", "Belly", "Slime", "Leather", "Horse")
 BONY_MATS = ("Bone", "Eye", "Ivory")
 GLOW_MATS = ("IronGlow", "EldGlow", "DragonGlow", "AetherGlow", "Fire", "Glass", "Ring")
-# How often the corners are filled and the whole is softened, in voxels.
 SKIN = {HARD: (3, 1), SOFT: (6, 2), CLOTH: (0, 2), GLOW: (0, 1), BONY: (2, 1)}
-# Points a fused group may have, and how much coarser than hard things it may be.
 POINTS = {HARD: 36000, SOFT: 110000, CLOTH: 30000, GLOW: 30000, BONY: 90000}
-# Materials that are covered with scales: size of one scale
 SCALES = {"DragonMain": .062, "DragonDeep": .05, "JadeSkin": .062}
 
 
 class Tree:
-    """Writes geometry nodes like formulas."""
-
     def __init__(self, name):
         old = bpy.data.node_groups.get(name)
         if old:
@@ -35,7 +23,6 @@ class Tree:
         self.end = self.t.nodes.new("NodeGroupOutput").inputs[0]
 
     def put(self, kind, ins=(), **props):
-        """Adds a node; `ins` are sockets or values, by position or by identifier."""
         n = self.t.nodes.new(kind)
         for k, v in props.items():
             setattr(n, k, v)
@@ -65,8 +52,6 @@ class Tree:
         return self.node("GeometryNodeBlurAttribute", {"Value": value, "Iterations": times, "Weight": weight}, data_type="FLOAT_VECTOR")
 
     def differs(self, name):
-        """Edges between two faces that do not agree: the mean of the squares is not the
-        square of the mean."""
         m = self.attr(name)
         a, b = (self.node("GeometryNodeFieldOnDomain", {"Value": v}, domain="FACE", data_type="FLOAT") for v in (self.math("MULTIPLY", m, m), m))
         a, b = (self.node("GeometryNodeFieldOnDomain", {"Value": v}, domain="EDGE", data_type="FLOAT") for v in (a, b))
@@ -85,7 +70,6 @@ class Tree:
         return self.node("FunctionNodeCompare", {"A": a, "B": b}, data_type="FLOAT", operation="GREATER_THAN")
 
     def far(self, skin, edges):
-        """Distance to the chosen edges of the skin, 1 if there are none."""
         lines = self.node("GeometryNodeSeparateGeometry", (skin, edges), domain="EDGE")
         near = self.put("GeometryNodeProximity", {"Target": lines}, target_element="EDGES")
         return self.node("GeometryNodeSwitch", {"Switch": near.outputs[2], "False": 1.0, "True": near.outputs[1]}, input_type="FLOAT")
@@ -99,9 +83,6 @@ COPIED = (("mat", "FLOAT"), ("part", "FLOAT"), ("unit", "FLOAT"), ("bone", "FLOA
 
 
 def fuse_tree(voxel, fillet, soften, cuts=False):
-    """One skin from overlapping closed shapes. It knows what the nearest shape was made of,
-    and the distances `seam` to the next material and `weld` to the next shape. A second,
-    `coarse` mesh of the same skin comes along."""
     key = "fuse %.4f %d %d %d" % (voxel, fillet, soften, cuts)
     if key in bpy.data.node_groups:
         return bpy.data.node_groups[key]
@@ -117,7 +98,6 @@ def fuse_tree(voxel, fillet, soften, cuts=False):
     if soften:
         grid = t.node("GeometryNodeSDFGridMeanCurvature", (grid, soften))
     skin = t.node("GeometryNodeGridToMesh", (grid, 0.0, 0.0))
-    # Looked up from slightly smoothed places: the steps of the voxels would fray the borders.
     here = t.node("GeometryNodeInputPosition")
     skin = t.store(skin, "calm", t.blur(here, 4), "FLOAT_VECTOR")
     nearest = t.node("GeometryNodeSampleNearest", {"Geometry": t.start, "Sample Position": t.attr("calm", "FLOAT_VECTOR")}, domain="FACE")
@@ -128,8 +108,6 @@ def fuse_tree(voxel, fillet, soften, cuts=False):
     skin = t.store(skin, "from2", nearest, "INT", domain="FACE")
     for name in ("mat", "part"):
         skin = t.store(skin, "f" + name, t.node("GeometryNodeSampleIndex", {"Geometry": t.start, "Value": t.attr(name), "Index": t.attr("from2", "INT")}, data_type="FLOAT", domain="FACE"), domain="FACE")
-    # The border between two materials runs from quad to quad: smooth the line, put the
-    # skin on it, and let the quads next to it follow.
     edge = t.differs("fmat")
     lines = t.node("GeometryNodeSeparateGeometry", (skin, edge), domain="EDGE")
     smooth = t.node("GeometryNodeSetPosition", {"Geometry": lines, "Position": t.blur(here, 16)})
@@ -142,10 +120,9 @@ def fuse_tree(voxel, fillet, soften, cuts=False):
     loose = t.node("GeometryNodeSwitch", {"Switch": t.both(t.less(t.attr("seam"), voxel * 3), t.less(t.attr("border"), .5)), "False": 0.0, "True": .6}, input_type="FLOAT")
     skin = t.node("GeometryNodeSetPosition", {"Geometry": skin, "Position": t.blur(here, 3, loose)})
     border = t.differs("fpart")
-    if cuts:  # nobody welds the edge of a hole
+    if cuts:
         border = t.both(border, t.less(t.attr("cut"), .01))
     skin = t.store(skin, "weld", t.far(skin, border))
-    # The same with big faces where it is flat: a quick start for the reduction.
     rough = t.store(t.node("GeometryNodeGridToMesh", (grid, 0.0, .12)), "coarse", 1.0)
     both = t.put("GeometryNodeJoinGeometry")
     t.t.links.new(rough, both.inputs[0])
@@ -154,7 +131,6 @@ def fuse_tree(voxel, fillet, soften, cuts=False):
 
 
 def pick_tree(coarse):
-    """One of the two meshes that fuse_tree makes."""
     key = "pick %d" % coarse
     if key in bpy.data.node_groups:
         return bpy.data.node_groups[key]
@@ -164,8 +140,6 @@ def pick_tree(coarse):
 
 
 def groove_tree(deep, wide, bead=0.0):
-    """Cuts the seams between materials into the skin, and lays a rippled weld where big
-    plates of one material meet."""
     key = "groove %.4f %.4f %.4f" % (deep, wide, bead)
     if key in bpy.data.node_groups:
         return bpy.data.node_groups[key]
@@ -186,7 +160,6 @@ def groove_tree(deep, wide, bead=0.0):
 
 
 def studs_tree(key, select, gap, shape, mat, turn=None, vary=(1, 1), sink=0.0, seed=0):
-    """Copies of a small shape on the selected places of the skin, about `gap` apart."""
     t = Tree(key)
     pts = t.put("GeometryNodeDistributePointsOnFaces", {"Mesh": t.start, "Selection": select(t), "Distance Min": gap, "Density Max": 3.0 / (gap * gap), "Seed": seed}, distribute_method="POISSON")
     size = t.node("FunctionNodeRandomValue", {"Min": vary[0], "Max": vary[1]}, data_type="FLOAT")
@@ -205,7 +178,6 @@ def studs_tree(key, select, gap, shape, mat, turn=None, vary=(1, 1), sink=0.0, s
 
 
 def dome(r, flat=.6):
-    """A rivet head."""
     def shape(t):
         ball = t.node("GeometryNodeMeshIcoSphere", {"Radius": r, "Subdivisions": 3})
         return t.node("GeometryNodeTransform", {"Geometry": ball, "Scale": (1, 1, flat)})
@@ -213,7 +185,6 @@ def dome(r, flat=.6):
 
 
 def scale_shape(size):
-    """One overlapping scale: a pointed shield, thicker at the free end, lying along +Y."""
     me = bpy.data.meshes.get("scale %.3f" % size)
     if not me:
         n, m = 7, 7
@@ -227,7 +198,7 @@ def scale_shape(size):
                 co.append((u * half * size, (v * 1.5 - .7) * size, z * size))
         fc = [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(n - 1) for j in range(m - 1)]
         rim = [i * m for i in range(n - 1, 0, -1)] + [j for j in range(m)] + [i * m + m - 1 for i in range(1, n)]
-        low = len(co)  # the rim goes down into the skin
+        low = len(co)
         co += [(co[a][0], co[a][1], co[a][2] - .20 * size) for a in rim]
         fc += [(rim[i + 1], rim[i], low + i, low + i + 1) for i in range(len(rim) - 1)]
         me = bpy.data.meshes.new("scale %.3f" % size)
@@ -238,7 +209,6 @@ def scale_shape(size):
 
 
 def source(name, verts, faces, data):
-    """A mesh with the face attributes in `data`: {name: values}."""
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts, [], faces)
     for key, kind in COPIED:
@@ -251,7 +221,6 @@ def source(name, verts, faces, data):
 
 
 def run(ob, *trees):
-    """A new object: `ob` after the node trees."""
     for t in trees:
         ob.modifiers.new("n", "NODES").node_group = t
     deps = bpy.context.evaluated_depsgraph_get()
@@ -266,7 +235,6 @@ def run(ob, *trees):
 
 
 def join(obs, name):
-    """One object from several; their attributes stay."""
     obs = [o for o in obs if o]
     with bpy.context.temp_override(active_object=obs[0], selected_objects=obs, selected_editable_objects=obs, object=obs[0]):
         bpy.ops.object.join()
@@ -276,14 +244,11 @@ def join(obs, name):
 
 
 def tag(ob, group):
-    """Remembers which fused group the points belong to."""
     a = ob.data.attributes.new("group", "FLOAT", "POINT")
     a.data.foreach_set("value", np.full(len(ob.data.vertices), group, np.float32))
 
 
 def detail(verts, faces, voxel, points=36000, least=.58):
-    """The voxel size that gives a group about `points` points: a face is modelled finer
-    than a wall."""
     co = np.array(verts)
     a, b, c = (np.array([co[f[i * len(f) // 3]] for f in faces]) for i in range(3))
     many = np.array([max(1, len(f) - 2) for f in faces])
@@ -300,8 +265,6 @@ def kind_of(mat, kind):
 
 
 def sculpt(shapes, mats, theme="normal", voxel=.008, budget=16000, welds=False):
-    """shapes: [(group, class, verts, faces, data)]. Returns (high, low) objects. Both have
-    `group`, `unit`, `mat`, `bone` on their points; the high one all of COPIED and more."""
     skins, extra, plain, coarse, keen = [], [], [], [], []
     index = {m: i for i, m in enumerate(mats)}
     for group, sort, verts, faces, data in shapes:
@@ -340,7 +303,6 @@ def sculpt(shapes, mats, theme="normal", voxel=.008, budget=16000, welds=False):
     high.data.vertices.foreach_get("co", co)
     rest.data.foreach_set("vector", co)
     whole = low
-    # Faces and hands get more than their share of the triangles.
     halves = [(join(obs, "coarse"), much) for obs, much in ((coarse, 1.0), (keen, 2.6)) if obs]
     count = [sum(len(p.vertices) - 2 for p in ob.data.polygons) for ob, _ in halves]
     ratio = budget / sum(c * much for c, (_, much) in zip(count, halves))
@@ -356,7 +318,6 @@ def sculpt(shapes, mats, theme="normal", voxel=.008, budget=16000, welds=False):
 
 
 def again_tree(whole):
-    """Reads the numbers again after the reduction, which has mixed them at the borders."""
     t = Tree("again")
     src = t.put("GeometryNodeObjectInfo", {"Object": whole}).outputs["Geometry"]
     group = t.node("FunctionNodeFloatToInt", (t.attr("group"),))

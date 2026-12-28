@@ -1,4 +1,3 @@
-## More than one move for a piece in a turn: Haste, Overdrive Stim and Stim Pack.
 extends ViewCase
 
 func rook(s: GameState) -> UnitState:
@@ -28,7 +27,6 @@ func test_the_move_haste_gives_is_free() -> void:
 	yes(s.actions().size() > 0 and s.actions().all(func(a): return a.t == "move" and a.id == r.id), "nobody else can do anything")
 	yes(go(s, "d3", "d4"), "it moves again")
 	eq([s.players[0].ap, r.free_moves, s.actions()], [0, 0, []], "and that is all")
-	# With actions left they stay for others.
 	s = duel()
 	r = rook(s)
 	go(s, "d2", "d3")
@@ -49,7 +47,6 @@ func test_overdrive_gives_a_free_move_as_well() -> void:
 		if not moved:
 			go(s, "d4", "d5")
 		eq([s.players[0].ap, h.free_moves, s.can_act(h)], [1, 0, false], "card and one move are paid, moved first: %s" % moved)
-	# With the last action the hero still gets it, and only that one.
 	var s := duel()
 	var h := s.add_hero(0, "Queen", "Fighter", sq("d2"))
 	s.players[0].ap = 1
@@ -117,7 +114,6 @@ func test_the_computer_uses_a_free_move() -> void:
 	eq([s.players[0].ap, r.free_moves], [0, 1], "only the free move is left")
 	s.place(r, sq("d8"))
 	eq(ComputerPlayer.choose(s, 0, 1), {"t": "move", "id": r.id, "to": sq("h8"), "hit": true}, "it takes the King")
-	# In two blows: the first with the last action, the second for free.
 	s = duel()
 	r = rook(s)
 	s.place(s.king_of(1), sq("h8"))
@@ -203,7 +199,6 @@ func test_a_flock_with_a_new_member_waits_like_the_new_one() -> void:
 	use(s, a, "join")
 	no(play(s, "haste", a.pos), "Haste")
 	eq(entry(s, a, "Just arrived").text, "Can act from the next turn on.", "the panel says so")
-	# Members that have all been there before may be hurried.
 	s = duel(ELD)
 	s.players[0].ap = 9
 	a = helling(s, 0, sq("d3"))
@@ -227,14 +222,12 @@ func test_a_step_onto_the_square_a_pawn_has_skipped_is_no_attack() -> void:
 		var e := Chronicle.entry(s, a)
 		eq([e.kind, e.text], ["move", "Knight from %s to e3" % ("f5" if side == 1 else "g2")], "side %d" % side)
 		no("damage" in "\n".join(Chronicle.preview(s, a, Chronicle.foresee(s, a))), "nobody is hurt")
-	# Nor is that of a new pawn that comes up behind it.
 	var s := duel()
 	s.players[0].ap = 9
 	s.add_piece(0, "Pawn", sq("e2"))
 	go(s, "e2", "e4")
 	var second := s.add_piece(0, "Pawn", sq("e2"))
 	eq(Chronicle.entry(s, {"t": "move", "id": second.id, "to": sq("e3")}).kind, "move", "the next pawn")
-	# Nor is that of an enemy pawn, if the one that skipped the square has gone on.
 	s = duel()
 	s.players[0].ap = 9
 	s.add_piece(0, "Pawn", sq("e2"))
@@ -243,7 +236,6 @@ func test_a_step_onto_the_square_a_pawn_has_skipped_is_no_attack() -> void:
 	var foe := s.add_piece(1, "Pawn", sq("e4"))
 	pass_turns(s, 1)
 	eq(Chronicle.entry(s, {"t": "move", "id": foe.id, "to": sq("e3")}).kind, "move", "straight on")
-	# A pawn beside it does attack there.
 	s = duel()
 	s.add_piece(0, "Pawn", sq("e2"))
 	var p := s.add_piece(1, "Pawn", sq("d4"))
@@ -345,7 +337,7 @@ func test_nobody_moves_more_often_than_allowed_in_random_matches() -> void:
 			if s.turn == paid[2] and s.winner == -1:
 				if a.t == "card":
 					eq(p.ap, paid[0] - 1, "match %d step %d: %s costs one action" % [m, i, a.card])
-				if a.t == "move" and not a.has("hit"):  # a Knight may win one back
+				if a.t == "move" and not a.has("hit"):
 					eq(p.ap, paid[0] - int(paid[1] == 0), "match %d step %d: a free move costs none" % [m, i])
 				for x in s.units.values():
 					yes(x.free_moves <= x.extra + int(not x.acted), "match %d step %d: free moves it cannot make" % [m, i])

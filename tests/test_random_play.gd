@@ -1,5 +1,4 @@
 extends TestCase
-## Plays random legal actions through whole matches and checks that the rules hold.
 
 func problem(s: GameState) -> String:
 	var cells := {}
@@ -38,7 +37,6 @@ func run_pair(fa: String, fb: String) -> void:
 			var list := s.actions()
 			if list.is_empty() or rng.randf() < 0.05:
 				list = [{"t": "end"}]
-			# Random players take kings at once, so mostly look away to reach the late game.
 			var calm := list.filter(func(a): return not a.get("hit", false))
 			var a: Dictionary = calm[rng.randi() % calm.size()] if not calm.is_empty() and rng.randf() < 0.8 else list[rng.randi() % list.size()]
 			var text := str(a)

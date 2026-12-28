@@ -1,10 +1,6 @@
-## The words of the game that mean something exact, each in a sentence or two. They are shown
-## beside a card or a line of the piece panel that uses them. The help lists the common ones and
-## the compendium those of a faction.
 class_name Glossary
 extends RefCounted
 
-## {name, of: the faction it belongs to, if any, find: how the word looks in a text, text}
 const WORDS := [
 	{"name": "Attack", "find": "", "text": "A piece strikes with its own move or shot. Cards and abilities also deal damage, but they are not attacks."},
 	{"name": "When attacked", "find": "When attacked", "text": "Only an attack by a piece sets it off, not a card or an ability. It works once. If the attacker dies from it, the attack does not happen."},
@@ -37,11 +33,9 @@ static func find(name: String) -> Dictionary:
 			return w
 	return {}
 
-## The words of one faction, or with "" those that all of them share.
 static func words_of(faction: String) -> Array:
 	return WORDS.filter(func(w): return w.get("of", "") == faction)
 
-## The words that a text uses.
 static func of_text(text: String) -> Array:
 	return WORDS.filter(func(w): return w.find != "" and _finder(w).search(text) != null)
 
@@ -50,7 +44,6 @@ static func _finder(w: Dictionary) -> RegEx:
 		_finders[w.name] = RegEx.create_from_string("\\b(%s)\\b" % w.find)
 	return _finders[w.name]
 
-## For a tooltip: every word with its sentence, in short lines because tooltips do not wrap.
 static func tip(text: String) -> String:
 	return "\n".join(of_text(text).map(func(w): return _wrapped("%s: %s" % [w.name, w.text])))
 

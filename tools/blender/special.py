@@ -1,4 +1,3 @@
-"""Everything on the board that is not a chess piece or a standard hero."""
 import kit
 import aether
 import dragon
@@ -12,14 +11,13 @@ EM, EA, EG, ES, EF, B = "EldMain", "EldAccent", "EldGlow", "EldDeep", "EldFlesh"
 
 
 def token(k, r, h):
-    """Low disc under spawns, so they never pass for a chess piece."""
     with k.kind("base", join=True):
         k.lathe([(r * .92, 0), (r * .98, h * .12), (r, h * .30), (r * .97, h * .42), (r * .5, h * .42)], ES, seg=64)
         k.torus(r * .965, h * .13, (0, 0, h * .52), "Ring", seg=64)
         k.lathe([(r * .5, h * .4), (r * .95, h * .58), (r * .97, h * .74), (r * .90, h * .92), (r * .82, h), (r * .5, h)], "Team", seg=64)
     dice = random.Random(round(r * 100))
     with k.kind("base", join=True):
-        for i in range(9):  # living ground runs over the edge
+        for i in range(9):
             a = math.tau * i / 9 + dice.uniform(-.2, .2)
             c, s = math.cos(a), math.sin(a)
             far = dice.uniform(.80, 1.02)
@@ -29,7 +27,6 @@ def token(k, r, h):
 
 
 def helling(k):
-    """A brood hound: four legs, a horned skull and a barbed tail."""
     z = token(k, .50, .11)
     k.voxel, k.budget = .0062, 18000
     k.acts.update(body="beast", attack="pounce", skill="howl", scale=.42)
@@ -41,11 +38,11 @@ def helling(k):
                 k.ball(.105, (sx * .09, -.16, z + .50), EM, s=(.8, 1.05, 1.25))
                 k.ball(.100, (sx * .08, .25, z + .44), EM, s=(.8, 1.15, 1.15))
                 k.tube([(sx * .13, .22, z + .42), (sx * .115, .04, z + .40), (sx * .15, -.14, z + .42)], [.012, .019, .010], EF, 10)
-        for i in range(4):  # ribs through the hide
+        for i in range(4):
             y, g = -.22 + i * .092, .160 - .010 * i
             for sx in (1, -1):
                 eldritch.rib(k, [(sx * .025, y - .02, z + .47 - g * .95), (sx * g * .74, y - .01, z + .48 - g * .72), (sx * (g + .018), y + .01, z + .50), (sx * g * .6, y + .04, z + .49 + g * .86)], .021, tip=.4)
-        for i in range(6):  # thorns down the back, in the colour of the side
+        for i in range(6):
             t = i / 5
             eldritch.spike(k, (0, -.17 + .48 * t, z + .69 - .16 * t), (0, .7, 1), .19 * (1 - .45 * t), .030, "Team" if i % 2 == 0 else B, (0, .03, 0))
         eldritch.sac(k, (.085, .10, z + .565), .052, EF, "barrel")
@@ -69,7 +66,6 @@ def helling(k):
 
 
 def husk(k):
-    """What is left of a rook's garrison: a hunched brute under a shell of bone."""
     z = token(k, .66, .13)
     k.voxel, k.budget = .0072, 22000
     k.acts.update(attack="claws", skill="slam", scale=1.0)
@@ -84,7 +80,7 @@ def husk(k):
             k.ball(.155 * w, b.sh[0 if sx > 0 else 1] + Vector((sx * -.02, .03, .03)), EM, s=(1, .95, 1.1))
             k.tube([b.chest + Vector((sx * .16 * w, -.10 * w, .05)), b.neck + Vector((sx * .07, -.04, .0))], [.050 * w, .036 * w], EF, 12)
     eldritch.cage(k, b, 4)
-    with k.on("chest"):  # shingles of bone over the hump
+    with k.on("chest"):
         n = b.chest.lerp(b.neck, .8)
         for i in range(5):
             s = i / 4
@@ -119,7 +115,6 @@ def husk(k):
 
 
 def nest(k, z, rad, n=30):
-    """Branches woven into a ring."""
     dice = random.Random(n)
     with k.kind("base", join=True):
         for i in range(n):
@@ -130,13 +125,11 @@ def nest(k, z, rad, n=30):
 
 
 def scales(k, prof, z, mats, rows=9, step=.158, size=1.0, trim_=True):
-    """Covers a body turned from `prof`, [(radius, height), ...], with overlapping scales."""
     line = [Vector((r, 0, h)) for r, h in prof]
     smooth, _ = curve(line, [1] * len(line), 8)
     top = smooth[-1].z - .01
 
     def skin(h):
-        """Radius of the body at the height h."""
         for p, q in zip(smooth, smooth[1:]):
             if p.z <= h <= q.z:
                 return p.x + (q.x - p.x) * (h - p.z) / max(q.z - p.z, 1e-6)
@@ -166,7 +159,6 @@ EGG = [(.16, .02), (.36, .13), (.500, .34), (.550, .58), (.540, .80), (.475, 1.0
 
 
 def egg(k):
-    """An egg covered with scales; what is inside shines through and does not keep still."""
     z = plinth(k, .78)
     k.voxel, k.budget = .0072, 26000
     dragon.scenery(k, z, .74, 6)
@@ -189,11 +181,10 @@ def egg(k):
 
 
 def dragon_wings(k):
-    """Worn by heroes once the Dragon-Eyed has hatched. Origin at the shoulder blades."""
     k.voxel, k.budget = .0068, 14000
     k.acts.update(body="rooted", wings=1.6)
     k.acts["attack keys"] = k.acts["skill keys"] = [(.2, {})]
-    with k.kind("wing", (0, .10, 0), True):  # a clasp between the shoulders
+    with k.kind("wing", (0, .10, 0), True):
         k.lathe([(.075, 0), (.082, .02), (.060, .045), (.040, .040)], DA, (0, .115, .0), (-90, 0, 0), 30)
         k.ball(.044, (0, .150, 0), DG)
     for i, sx in SIDES:
@@ -202,16 +193,15 @@ def dragon_wings(k):
 
 
 def elder_dragon(k):
-    """Stands on 2x2 squares: the biggest thing on the board."""
     z = big_plinth(k, 2, 2)
     k.voxel, k.budget = .0138, 64000
     dragon.scenery(k, z, 0, 21, 1.70, 1.70)
     k.acts.update(body="beast", wings=.9, scale=1.0)
-    k.acts["attack keys"] = [  # breathes fire
+    k.acts["attack keys"] = [
         (.20, {"barrel@": (0, .22, .04), "barrel": (-7, 0, 0), "neck": (-34, 0, 0), "mhead": (10, 0, 0), "mjaw": (6, 0, 0), "tail": (14, 0, 0)}, "out"),
         (.34, {"barrel@": (0, -.20, -.08), "barrel": (5, 0, 0), "neck": (40, 0, -4), "mhead": (-14, 0, 0), "mjaw": (30, 0, 0), "tail": (-10, 0, 0)}, "in"),
         (.66, {"barrel@": (0, -.20, -.09), "barrel": (5, 0, 0), "neck": (34, 0, 10), "mhead": (-12, 0, 6), "mjaw": (28, 0, 0)})]
-    k.acts["skill keys"] = [  # rears up and roars
+    k.acts["skill keys"] = [
         (.24, {"barrel@": (0, .10, -.16), "barrel": (5, 0, 0), "neck": (26, 0, 0), "mjaw": (0, 0, 0)}),
         (.45, {"barrel@": (0, .30, .34), "barrel": (-25, 0, 0), "neck": (-24, 0, 0), "mhead": (-10, 0, 0), "mjaw": (34, 0, 0), "tail": (16, 0, 0), "q0c@": (.06, -.10, 1.05), "q1c@": (-.06, .10, .90), "q0c": (50, 0, 0), "q1c": (40, 0, 0)}, "out"),
         (.86, {"barrel@": (0, .30, .33), "barrel": (-26, 0, 0), "neck": (-28, 0, 8), "mhead": (-12, 0, 0), "mjaw": (32, 0, 0), "q0c@": (.06, .05, .95), "q1c@": (-.06, -.10, 1.05), "q0c": (40, 0, 0), "q1c": (50, 0, 0)}),
@@ -238,7 +228,7 @@ def elder_dragon(k):
     with k.at((0, -.86, z + 2.76), rx=13, s=1.62):
         k.bone("mjaw", (0, -.02, -.03), "mhead")
         dragon.dragon_head(k, 1, DM, "mhead", "mjaw", 20, B, "Team", True)
-        with k.on("mhead"), k.at((0, -.40, -.050), rx=76):  # the fire it keeps in its mouth
+        with k.on("mhead"), k.at((0, -.40, -.050), rx=76):
             dragon.flame(k, (0, 0, 0), .40, 4)
     also(k, "attack", lambda t, x: {"fire0.0*": (3.4 * hump(t, .27, .40, .62, .82),) * 3, "fire0": (6 * math.sin(t * 60) * hump(t, .3, .4, .6, .8), 0, 0)})
     also(k, "skill", lambda t, x: {"fire0.0*": (1.5 * hump(t, .36, .50, .84, 1.05),) * 3})
@@ -270,10 +260,10 @@ def elder_dragon(k):
         dragon.pinion(k, i, (sx * .34, .02, z + 1.80), (sx * .92, .42, z + 2.42), (sx * 1.30, .22, z + 3.24),
                       [(sx * 2.22, .72, z + 3.38), (sx * 2.28, 1.06, z + 2.52), (sx * 2.02, 1.18, z + 1.80), (sx * 1.40, 1.14, z + 1.46)], (sx * .40, .84, z + 1.62), "Team", DM, .036, "barrel", 1.75)
     dice = random.Random(8)
-    with k.kind("base", join=True):  # the shell it climbed out of
+    with k.kind("base", join=True):
         for i in range(11):
             a = math.tau * i / 11 + .15
-            if .2 < math.sin(a) and math.cos(a) > -.1:  # room for the tail
+            if .2 < math.sin(a) and math.cos(a) > -.1:
                 continue
             wide, h = .20 + .05 * (i % 2), .26 + .16 * (i * 3 % 4) / 3
             tilt = dice.uniform(.02, .16)
@@ -281,7 +271,6 @@ def elder_dragon(k):
 
 
 def dragon_eyed(k):
-    """The champion the dragon looks out of."""
     z = plinth(k, .80)
     k.budget = 32000
     dragon.scenery(k, z, .60, 14)
@@ -295,7 +284,6 @@ def dragon_eyed(k):
         with k.on("hand%d" % i):
             dragon.talons(k, p, w, 1.22, rx, (-1, 1)[i] * 6)
             dragon.flame(k, p + Vector((0, .02, .15)), .62, 4)
-    # the eye behind him: a burning ring, two lids and a slit that watches
     c = Vector((0, b.neck.y + .42, b.neck.z + .50))
     k.bone("halo", c, "hips")
     k.bone("gaze", c, "hips")
@@ -321,7 +309,7 @@ def dragon_eyed(k):
         with k.kind("gear", (0, 0, 0), True):
             for up in (1, -1):
                 k.tube([lid(math.pi * i / 14, up) * 1.03 + Vector((0, -.02, 0)) for i in range(15)], [.012 + .024 * math.sin(math.pi * i / 14) for i in range(15)], DM, 14)
-                for i in range(3, 12, 2):  # lashes of horn
+                for i in range(3, 12, 2):
                     p = lid(math.pi * i / 14, up)
                     dragon.spike_(k, p * 1.05, (p.x * .8, -.15, p.z * 1.6), .10, .018, B)
     also(k, "idle", lambda t, x: {"gaze*": (.03 * math.sin(math.tau * x * 2),) * 3, "gaze@": (.03 * math.sin(math.tau * x), 0, 0)})
@@ -330,23 +318,18 @@ def dragon_eyed(k):
     dragon.finish(k, b, "king", "fighter")
 
 
-# --- MegaMech. The core stands over the middle of 2x2 squares. Each part stands on its
-# own square, faces outwards (-Y) and reaches back to the core at (0, 1.41). All five move
-# their hips the same way, so the giant stays in one piece.
 GIANT = {
     "attack": [(.18, {"hips@": (0, 0, -.07)}, "out"), (.34, {"hips@": (0, 0, .05)}, "in"), (.52, {"hips@": (0, 0, -.03)}), (.74, {"hips@": (0, 0, 0)})],
     "skill": [(.24, {"hips@": (0, 0, -.12)}, "out"), (.45, {"hips@": (0, 0, .10)}, "out"), (.90, {"hips@": (0, 0, .09)}), (1.08, {"hips@": (0, 0, -.05)}, "in")]}
 
 
 def giant(k, attack=(), skill=()):
-    """What the part does itself, on top of what all of them do."""
     k.acts["body"] = "rooted"
     k.acts["attack keys"] = sorted(GIANT["attack"] + list(attack), key=lambda q: q[0])
     k.acts["skill keys"] = sorted(GIANT["skill"] + list(skill), key=lambda q: q[0])
 
 
 def coupling(k, r, wide=.10):
-    """Where two robots lock into each other: a flange with bolts, looking along z."""
     k.lathe([(r * .55, -wide), (r * .96, -wide), (r, -wide * .7), (r, wide * .3), (r * .92, wide * .6), (r * .78, wide * .6), (r * .74, wide * .2), (r * .5, wide * .2)], ST, seg=48)
     k.torus(r * .99, .020, (0, 0, -wide * .2), AM)
     k.torus(r * .64, .020, (0, 0, wide * .24), AG)
@@ -365,7 +348,7 @@ def mech_core(k):
     k.bone("reactor", (0, 0, 1.52), "hips")
     k.bone("heart", (0, -.62, 2.66), "chest")
     aether.spin(k, "reactor", "z", 1)
-    with k.on("reactor"), k.kind("gear", (0, 0, 1.52), True):  # hangs under the giant
+    with k.on("reactor"), k.kind("gear", (0, 0, 1.52), True):
         k.lathe([(.04, 1.10), (.16, 1.15), (.23, 1.30), (.25, 1.52), (.20, 1.74)], AG, seg=40)
         for i in range(6):
             with k.at(rz=60 * i):
@@ -379,7 +362,7 @@ def mech_core(k):
             for zz, r in ((1.83, .925), (2.15, .945)):
                 k.torus(r, .030, (0, 0, zz), AM, seg=72)
         for q in range(4):
-            with k.kind("legs", join=True), k.at((0, 0, 2.02), rz=45 + 90 * q):  # one for each partner
+            with k.kind("legs", join=True), k.at((0, 0, 2.02), rz=45 + 90 * q):
                 k.box((.34, .62, .46), (.86, 0, 0), "Team", bevel=.060, taper=(.95, .90))
                 with k.at((1.00, 0, .0), 0, 84, 0):
                     coupling(k, .29)
@@ -391,7 +374,7 @@ def mech_core(k):
                     aether.lens(k, (x, -.99, .0), .050, ring=AM)
     with k.on("chest"):
         with k.kind("body", join=True):
-            for i in range(4):  # waist
+            for i in range(4):
                 k.lathe([(.40, 0), (.50 - .02 * i, .01), (.50 - .02 * i, .070), (.40, .080)], AM if i % 2 else ST, (0, 0, 2.22 + i * .080), seg=52)
             for a in (35, 145, 215, 325):
                 c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
@@ -403,7 +386,7 @@ def mech_core(k):
             aether.grille(k, (0, -.44, .23), .40, .12, (0, 0, 0), 4, ST)
             k.gear(.31, .12, (0, -.42, -.14), AM, teeth=16)
             k.lathe([(.23, 0), (.24, .05), (.20, .09), (.165, .06)], ST, (0, -.47, -.14), (90, 0, 0), 48)
-        with k.kind("gear", join=True), k.at(c):  # engine at the back
+        with k.kind("gear", join=True), k.at(c):
             k.box((.90, .34, .58), (0, .62, .02), ST, bevel=.06)
             aether.grille(k, (0, .80, .02), .56, .34, (0, 0, 180), 6, AM)
             for sx in (1, -1):
@@ -414,7 +397,7 @@ def mech_core(k):
                     k.cyl(.066, .066, .4, (sx * .525, .73, .80), DK, (-6, sx * 8, 0), 26)
                 k.cyl(.064, .064, .03, (sx * .530, .734, .86), AG, (-6, sx * 8, 0), 24)
                 aether.jet(k, (sx * .26, .86, -.24), 1.35, (152, 0, 0))
-        for i, sx in SIDES:  # bonnet and windscreen of one lorry on each side
+        for i, sx in SIDES:
             k.bone("plate%d" % i, c + Vector((sx * .80, -.34, 0)), "chest")
             with k.on("plate%d" % i), k.kind("torso", join=True), k.at(c):
                 pts = [(sx * x, zz) for x, zz in ((.30, -.28), (.42, -.40), (.70, -.38), (.84, -.16), (.88, .20), (.76, .36), (.24, .36), (.22, .22), (.38, .10), (.42, -.10))]
@@ -448,7 +431,6 @@ def mech_core(k):
 
 
 def mech_leg(k, trim):
-    """Shared leg: foot, piston, knee and the shoulder that locks into the core."""
     z = plinth(k, .66)
     k.voxel, k.budget, k.welds = .0088, 34000, True
     aether.deck(k, z, .66)
@@ -477,7 +459,7 @@ def mech_leg(k, trim):
         aether.golem_limb(k, hip, knee, .205, .185)
     with k.on("hips"), k.kind("shoulder", join=True):
         d = (hips - hip).normalized()
-        for sx in (1, -1):  # fork that carries the leg
+        for sx in (1, -1):
             with k.at((sx * .275, 0, 0)):
                 with k.along(hip, hips) as ln:
                     k.box((.090, .30, ln * .96), (0, 0, ln * .46), "Team", bevel=.030)
@@ -488,7 +470,7 @@ def mech_leg(k, trim):
             k.box((.56, .36, .26), (0, 0, ln - .10), AS, bevel=.050)
         with k.along(hips - d * .02, hips + d * .2):
             coupling(k, .26, .09)
-    with k.on("chest"), k.kind("body", join=True):  # turntable for what the part brings along
+    with k.on("chest"), k.kind("body", join=True):
         k.lathe([(.16, 1.80), (.25, 1.86), (.27, 1.94), (.27, 2.02), (.22, 2.06)], AS, (0, .22, 0), seg=44)
         k.torus(.268, .020, (0, .22, 1.98), AM)
         for sx in (1, -1):
@@ -496,7 +478,6 @@ def mech_leg(k, trim):
 
 
 def mech_tanker(k):
-    """A wall that walks: the shield is let down until it stands on the ground."""
     mech_leg(k, AA)
     k.acts["grip"] = 1
     giant(k, [(.18, {"hand0@": (0, .16, .06), "hand0": (-8, 0, 0)}, "out"), (.34, {"hand0@": (0, -.32, .04), "hand0": (6, 0, 0)}, "in"), (.54, {"hand0@": (0, -.30, .03)})],
@@ -515,7 +496,6 @@ def mech_tanker(k):
 
 
 def mech_fighter(k):
-    """One arm is a circular saw as big as a knight, the other a gripper."""
     mech_leg(k, "Red")
     giant(k, [(.18, {"chest": (-6, 0, 30), "hand0@": (.04, .22, .30), "hand0": (-24, 0, 0), "hand1@": (0, -.05, 0)}, "out"), (.34, {"chest": (6, 0, -26), "hand0@": (-.10, -.26, -.34), "hand0": (22, 0, 0), "hand1@": (0, .12, .06)}, "in"), (.56, {"chest": (6, 0, -34), "hand0@": (-.14, -.24, -.40), "hand0": (26, 0, 0)}, "out")],
           [(.24, {"chest": (0, 0, 50), "hand0@": (.10, .10, .10)}, "out"), (.45, {"chest": (4, 0, -30), "hand0@": (0, -.24, -.10), "hand1@": (0, .10, .10)}, "in"), (.68, {"chest": (4, 0, 34), "hand0@": (.06, -.24, -.20)}), (.90, {"chest": (4, 0, -34), "hand0@": (-.06, -.24, -.28)})])
@@ -527,7 +507,7 @@ def mech_fighter(k):
     aether.tool_arm(k, None, 1, (-.30, .20, 2.12), (-.62, .06, 1.92), (-.44, -.46, 1.66), .082)
     with k.on("hand0"), k.kind("weapon", join=True):
         aether.servo(k, (.52, -.40, 2.00), .115, .120, AS, AM)
-        for x in (-.085, .085):  # fork
+        for x in (-.085, .085):
             k.box((.036, .52, .12), (.52 + x, -.64, 1.95), "Red", (12, 0, 0), .014)
     aether.saw(k, "saw0", (.52, -.86, 1.90), .44, "hand0", 2)
     with k.on("hand1"):
@@ -535,7 +515,6 @@ def mech_fighter(k):
 
 
 def mech_archer(k):
-    """Twelve missiles on a turntable."""
     mech_leg(k, AA)
     giant(k, [(.20, {"rack": (-5, 0, 0)}), (.34, {"rack": (0, 0, 0)}), (.42, {"rack": (-10, 0, 0), "chest": (-3, 0, 0)}, "out"), (.70, {"rack": (0, 0, 0)})],
           [(.30, {"rack": (-26, 0, 0)}), (.95, {"rack": (-26, 0, 0)})])
@@ -557,7 +536,6 @@ def mech_archer(k):
 
 
 def mech_supporter(k):
-    """A crane, a basket of spare parts, and a gripper that is good with both."""
     mech_leg(k, "Gold")
     giant(k, [(.34, {"chest": (4, 0, -6)}, "in")], [(.45, {"chest": (0, 0, 10)}), (.9, {"chest": (0, 0, -10)})])
     aether.crane(k, None, (.0, .20, 2.10), (.20, .16, 2.86), (.06, -.66, 2.78), .074)
@@ -581,7 +559,6 @@ def mech_supporter(k):
 
 
 def scrap(k):
-    """What a wreck leaves behind; three of these pay for a new form."""
     k.voxel, k.budget = .0065, 9000
     with k.kind("base", join=True):
         k.gear(.32, .080, (-.16, -.10, .13), AM, (70, 14, 0), 14)
@@ -607,7 +584,6 @@ def scrap(k):
 
 
 def infection(k):
-    """Growth that has climbed a Thrall."""
     k.voxel, k.budget = .0072, 18000
     k.acts["body"] = "rooted"
     k.acts["attack keys"] = k.acts["skill keys"] = [(.2, {})]
@@ -616,7 +592,7 @@ def infection(k):
         for i in range(17):
             a, r = math.tau * i / 17, .66 + .06 * (i % 2)
             k.ball(.070 + .032 * (i * 7 % 5) / 4, (math.cos(a) * r, math.sin(a) * r, .050), (EF, EM, EA)[i % 3], s=(1.25, 1.1, .85))
-        for i in range(6):  # swollen roots
+        for i in range(6):
             a = math.tau * i / 6
             k.ball(.135, (math.cos(a - .02) * .73, math.sin(a - .02) * .73, .06), (EM, EA, EF)[i % 3], s=(1.1, 1.1, .9))
     for i in range(6):

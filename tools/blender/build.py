@@ -1,8 +1,3 @@
-"""Sculpts, paints, bakes and rigs the models of one set.
-blender --background --threads 8 --factory-startup --python tools/blender/build.py -- <set> [--only a,b] [--part 0/4] [--quick] [--moves]
---moves only gives finished models new animations.
-Sets: normal (also writes its shards), iron, eldritch, dragon, aether, special, props, tiles
-Writes <name>.glb (mesh, skeleton, idle, attack, skill) and <name>_albedo, _normal, _orm.webp"""
 import importlib
 import os
 import random
@@ -11,11 +6,11 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import bpy  # noqa: E402
-import kit  # noqa: E402
-import paint  # noqa: E402
-import rig  # noqa: E402
-import shards  # noqa: E402
+import bpy
+import kit
+import paint
+import rig
+import shards
 
 args = sys.argv[sys.argv.index("--") + 1:]
 name = args[0]

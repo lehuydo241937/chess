@@ -1,5 +1,3 @@
-"""Aether-Mech Assemblies: robots that were something else a moment ago. Car doors, wheels,
-windscreens and exhausts have become their armour; chest and shoulders still open on hinges."""
 from mathutils import Quaternion
 import kit
 from hero import *
@@ -8,16 +6,12 @@ kit.THEME = "aether"
 M, A, G, D, S, T, V = "AetherMain", "AetherAccent", "AetherGlow", "Dark", "AetherDeep", "Steel", "Visor"
 
 
-# --- What moves by itself
-
 def hump(t, a, b, c, d):
-    """Rises from a to b, stays, and is down again at d."""
     x = min(max((t - a) / (b - a), 0), max((d - t) / (d - c), 0), 1)
     return x * x * (3 - 2 * x)
 
 
 def also(k, what, fn):
-    """Adds fn(t, x) -> {control: value} to a move."""
     old = k.acts.get(what + " also")
 
     def both(t, x):
@@ -29,7 +23,6 @@ def also(k, what, fn):
 
 
 def launch(k, what, names, start, gap, way, flight=.20):
-    """Missiles leave one after the other; new ones slide in at the end."""
     way, length = Vector(way), {"attack": 1.0, "skill": 1.3}[what]
 
     def fly(t, x):
@@ -49,10 +42,7 @@ def spin(k, name, axis, turns):
     k.acts.setdefault("spin", []).append((name, axis, turns))
 
 
-# --- Machine parts
-
 def cutout(w0, w1, z0, z1, c=.02):
-    """Outline with cut corners; half width w0 at the bottom and w1 at the top."""
     return [(-w0 + c, z0), (w0 - c, z0), (w0, z0 + c), (w1, z1 - c), (w1 - c, z1), (-w1 + c, z1), (-w1, z1 - c), (-w0, z0 + c)]
 
 
@@ -66,7 +56,6 @@ def bolt(k, loc, r=.013, turn=(90, 0, 0)):
 
 
 def panel(k, outline, thick, mat="Team", loc=(0, 0, 0), r=(0, 0, 0), line=.76, bolts=0, bevel=.010):
-    """Armour sheet that looks along -y, with an engraved line and bolts in the corners."""
     with k.at(loc, *r):
         k.plate(outline, thick, mat, bevel=bevel)
         if line:
@@ -79,12 +68,10 @@ def panel(k, outline, thick, mat="Team", loc=(0, 0, 0), r=(0, 0, 0), line=.76, b
 
 
 def flank(k, sx, pts, thick, mat, loc, tilt=0, bevel=.010, line=0, bolts=0):
-    """A panel on the side sx, looking outwards. pts are (backwards, up)."""
     panel(k, [(x * sx, z) for x, z in pts], thick, mat, loc, (tilt, 0, sx * 90), line, bolts, bevel)
 
 
 def piston(k, a, b, r, mat=S):
-    """Hydraulic cylinder from a, its bright rod up to b."""
     with k.along(a, b) as ln:
         k.ball(r * 1.15, (0, 0, 0), S)
         k.lathe([(r * .8, 0), (r, .01), (r, ln * .52), (r * 1.18, ln * .53), (r * 1.18, ln * .58), (r * .7, ln * .60)], mat, seg=18)
@@ -93,7 +80,6 @@ def piston(k, a, b, r, mat=S):
 
 
 def servo(k, p, r, wide, mat=S, cap=M, axis=(0, 90, 0)):
-    """Round joint: a drum with a ringed cap and a hexagon bolt on both ends."""
     with k.at(p, *axis):
         k.lathe([(r * .84, -wide), (r, -wide * .86), (r, wide * .86), (r * .84, wide)], mat, seg=30)
         for s in (1, -1):
@@ -103,19 +89,17 @@ def servo(k, p, r, wide, mat=S, cap=M, axis=(0, 90, 0)):
 
 
 def grille(k, loc, w, h, r=(0, 0, 0), n=4, mat=S, glow=G):
-    """Slats over a dark opening, light behind them."""
     with k.at(loc, *r):
         with k.cut():
             k.box((w, .08, h), (0, 0, 0), D, bevel=.006)
         if glow:
             k.box((w * .92, .012, h * .92), (0, .034, 0), glow, bevel=0)
-        with k.fine():  # a group of their own, or the opening would swallow them
+        with k.fine():
             for i in range(n):
                 k.box((w * 1.04, .030, h / n * .46), (0, .006, (i - (n - 1) / 2) * h / n), mat, (30, 0, 0), .004)
 
 
 def lens(k, loc, r, turn=(90, 0, 0), ring=S, glow=G):
-    """Round eye or lamp in a stepped housing; looks along its own z."""
     with k.at(loc, *turn):
         k.lathe([(r * 1.15, -r * .8), (r * 1.42, -r * .5), (r * 1.42, r * .30), (r * 1.16, r * .50), (r * .98, r * .30), (r * .5, r * .30)], ring, seg=28)
         k.lathe([(r * .98, r * .1), (r * .98, r * .34), (r * .62, r * .52), (r * .02, r * .60)], glow, seg=24)
@@ -127,7 +111,6 @@ def cable(k, pts, r=.012, mat=D):
 
 @part_of("wheel")
 def tyre(k, loc, r, wide, parent, turns=0):
-    """Wheel with lugs and a five-spoked rim. It rolls while its robot moves."""
     name = "roll%d" % sum(b.startswith("roll") for b in k.bones)
     k.bone(name, loc, parent)
     spin(k, name, "x", turns)
@@ -150,7 +133,6 @@ def tyre(k, loc, r, wide, parent, turns=0):
 
 @part_of("gear", True)
 def jet(k, loc, s=1.0, r=(180, 0, 0), mat=A, fire=True):
-    """Thruster; the nozzle points along its own z."""
     with k.at(loc, *r, s):
         k.lathe([(.05, -.22), (.105, -.17), (.125, -.06), (.125, .04), (.090, .10)], mat, seg=28)
         k.lathe([(.070, .08), (.082, .12), (.108, .23), (.112, .26), (.094, .26), (.070, .15), (.04, .14)], S, seg=28)
@@ -174,7 +156,6 @@ def missile(k, loc, s=1.0, r=(90, 0, 0), mat="Red"):
 
 
 def rack(k, loc, nx, nz, name, parent, s=1.0, rx=0, mat="Team"):
-    """Box of missiles looking ahead; every missile is a bone. Returns their names."""
     w, h, names = nx * .135 + .07, nz * .135 + .07, []
     with k.at(loc, rx, 0, 0, s):
         with k.kind("gear", join=True), k.on(parent):
@@ -199,7 +180,6 @@ def rack(k, loc, nx, nz, name, parent, s=1.0, rx=0, mat="Team"):
 
 @part_of("weapon", True)
 def claw(k, p, s, d=(0, -1, 0), n=3, mat=M, front=(0, 0, 1)):
-    """Gripper with n jointed fingers that closes along d."""
     with k.along(p, Vector(p) + Vector(d), front), k.at(s=s):
         k.lathe([(.052, -.07), (.085, -.05), (.100, .0), (.092, .045), (.050, .055)], S, seg=26)
         k.torus(.096, .010, (0, 0, .004), mat)
@@ -215,12 +195,11 @@ def claw(k, p, s, d=(0, -1, 0), n=3, mat=M, front=(0, 0, 1)):
 
 @part_of("weapon", True)
 def saw(k, name, loc, r, parent, turns=2):
-    """Circular saw standing upright with its axle along x, under a guard."""
     k.bone(name, loc, parent)
     spin(k, name, "x", turns)
     with k.on(name), k.at(loc, 0, 90, 0):
         pts, n = [], 18
-        for i in range(n):  # hooked teeth
+        for i in range(n):
             for q, f in ((0, .86), (.62, 1.0), (.80, .98), (.95, .86)):
                 a = math.tau * (i + q) / n
                 pts.append((math.cos(a) * r * f, math.sin(a) * r * f))
@@ -237,7 +216,7 @@ def saw(k, name, loc, r, parent, turns=2):
             for i in range(6):
                 a = math.tau * (i + .5) / 6
                 k.cyl(r * .075, r * .075, .1, (math.cos(a) * r * .66, math.sin(a) * r * .66, -.05), D, seg=14)
-    with k.on(parent), k.at(loc):  # guard over the upper half
+    with k.on(parent), k.at(loc):
         for x in (-.050, .050):
             k.torus(r * 1.05, .016, (x, 0, 0), M, (0, 90, 0), arc=170, start=95)
         k.drape([[(x, math.sin(a) * r * 1.08, math.cos(a) * r * 1.08) for a in (math.radians(-20 + 160 * q / 12) for q in range(13))] for x in (-.052, .052)], "Team", .020)
@@ -245,7 +224,6 @@ def saw(k, name, loc, r, parent, turns=2):
 
 @part_of("weapon", True)
 def magnet(k, loc, s, r=(0, 0, 0)):
-    """Horseshoe magnet, its open end along its own z."""
     with k.at(loc, *r, s):
         pts = [(-.20, 0, .24)] + [(math.cos(a) * .20, 0, math.sin(a) * .20 - .04) for a in (math.radians(180 + 15 * i) for i in range(13))] + [(.20, 0, .24)]
         k.line(pts, .078, "Red", seg=20)
@@ -253,7 +231,7 @@ def magnet(k, loc, s, r=(0, 0, 0)):
             k.cyl(.084, .084, .13, (sx * .20, 0, .20), T, seg=26, bevel=.010)
             k.torus(.086, .012, (sx * .20, 0, .20), M)
             k.cyl(.058, .050, .025, (sx * .20, 0, .325), G, seg=20)
-        for a in (215, 270, 325):  # windings
+        for a in (215, 270, 325):
             c = math.radians(a)
             for q in (-7, 0, 7):
                 e = math.radians(a + q)
@@ -263,7 +241,6 @@ def magnet(k, loc, s, r=(0, 0, 0)):
 
 @part_of("gear", True)
 def coil(k, p, h, r, n=4, turn=(0, 0, 0)):
-    """Tesla coil standing on p."""
     with k.at(p, *turn):
         k.lathe([(r * .95, -.01), (r, .01), (r * .9, h * .08), (r * .5, h * .12), (r * .42, h * .85)], S, seg=26)
         for i in range(n):
@@ -276,7 +253,6 @@ def coil(k, p, h, r, n=4, turn=(0, 0, 0)):
 
 
 def lightning(k, name, a, b, parent, wide=.09, r=.013, seed=1):
-    """A bolt between two points that comes and goes."""
     dice = random.Random(seed)
     a, b = Vector(a), Vector(b)
     k.bone(name, (a + b) / 2, parent)
@@ -284,7 +260,7 @@ def lightning(k, name, a, b, parent, wide=.09, r=.013, seed=1):
     with k.on(name), k.kind("gear", join=True):
         pts = [a.lerp(b, i / n) + (Vector((dice.uniform(-1, 1), dice.uniform(-1, 1), dice.uniform(-1, 1))) * wide if 0 < i < n else Vector()) for i in range(n + 1)]
         k.line(pts, r, G, seg=8)
-        for i in (2, 5):  # branches
+        for i in (2, 5):
             c = pts[i] + Vector((dice.uniform(-1, 1), dice.uniform(-1, 0), dice.uniform(-1, 1))) * wide * 1.3
             k.line([pts[i], c, c + Vector((dice.uniform(-1, 1), dice.uniform(-1, 0), dice.uniform(-1, 1))) * wide], r * .7, G, seg=8)
     also(k, "idle", lambda t, x: {name + "*": (0 if math.sin(math.tau * (x * 4 + seed * .37)) + .6 * math.sin(math.tau * (x * 11 + seed * .2)) > .55 else -.999,) * 3})
@@ -294,7 +270,6 @@ def lightning(k, name, a, b, parent, wide=.09, r=.013, seed=1):
 
 @part_of("weapon", True)
 def slab(k, p, w, h, r=(0, 0, 0), chevron=True):
-    """Shield made of a tailgate: frame, two doors, cross bars and a turning lock."""
     with k.at(p, *r):
         c = min(w, h) * .22
         k.plate(cutout(w, w, -h, h, c), .060, M, bevel=.016)
@@ -314,14 +289,13 @@ def slab(k, p, w, h, r=(0, 0, 0), chevron=True):
             for sx in (1, -1):
                 for q in (.66, .72, .78):
                     k.box((w * .44, .020, h * .026), (sx * w * .44, -.066, h * q), T, (24, 0, 0), .003)
-        for sx in (1, -1):  # rams behind it
+        for sx in (1, -1):
             piston(k, (sx * w * .5, .05, -h * .6), (sx * w * .5, .05, h * .5), .026)
         k.box((w * .5, .07, .10), (0, .060, 0), S, bevel=.018)
 
 
 @part_of("weapon", True)
 def hexplate(k, p, r, face, mat="Team"):
-    """Six-sided shield panel looking along `face`."""
     with k.facing(p, face):
         pts = [(math.cos(math.tau * i / 6) * r, math.sin(math.tau * i / 6) * r) for i in range(6)]
         k.plate(pts, .040, M, bevel=.010)
@@ -334,7 +308,6 @@ def hexplate(k, p, r, face, mat="Team"):
 
 @part_of("weapon", True)
 def rail(k, p, ln, s=1.0, rx=0, rz=0):
-    """Rail gun pointing ahead: two bright rails, light between them, coils around them."""
     with k.at(p, rx, 0, rz, s):
         k.box((.028, .07, .12), (0, .03, -.05), D, (-14, 0, 0), .010)
         k.box((.090, .36, .125), (0, -.03, .060), "Team", bevel=.020, taper=(.80, .92))
@@ -355,7 +328,6 @@ def rail(k, p, ln, s=1.0, rx=0, rz=0):
 
 @part_of("weapon", True)
 def blade(k, p, ln, rx=0, ry=0, rz=0, s=1.0):
-    """Energy sword folded out of a forearm; its edge glows."""
     with k.at(p, rx, ry, rz, s):
         servo(k, (0, 0, .0), .052, .050, S, M)
         k.box((.075, .115, .13), (0, 0, .075), "Team", bevel=.022, taper=(.8, .9))
@@ -369,11 +341,8 @@ def blade(k, p, ln, rx=0, ry=0, rz=0, s=1.0):
                 k.box((.1, .030, .010), (0, -.004, ln * (.20 + .10 * i)), D, (24, 0, 0), 0)
 
 
-# --- The robot
-
 @part_of("head", True)
 def helm(k, base, role):
-    """Built at the origin of the head, about .33 high."""
     k.box((.19, .20, .21), (0, .015, .14), D, bevel=.04)
     k.box((.262, .290, .150), (0, .020, .242), "Team", bevel=.040, taper=(.72, .78))
     k.box((.282, .262, .046), (0, .034, .172), S, bevel=.013)
@@ -390,20 +359,20 @@ def helm(k, base, role):
             k.ball(.026, (0, 0, .032), G, s=(1, 1, .5))
         flank(k, sx, [(-.016, 0), (.030, -.01), (.052, .12), (.050, .24), (.030, .205)], .018, M, (sx * .178, .040, .165), -6, .005)
     with k.fine():
-        if role == "supporter":  # two round friendly lenses over a small grille
+        if role == "supporter":
             k.box((.170, .08, .160), (0, -.085, .100), T, bevel=.026, taper=(1.12, 1))
             for sx in (1, -1):
                 lens(k, (sx * .050, -.128, .142), .032)
             with k.cut():
                 for i in range(3):
                     k.box((.066, .06, .008), (0, -.125, .048 + i * .017), D, bevel=0)
-        elif role == "archer":  # one great eye and two small ones
+        elif role == "archer":
             k.box((.180, .08, .155), (0, -.085, .100), S, bevel=.024, taper=(1.10, 1))
             lens(k, (.040, -.130, .135), .046, ring=M)
             lens(k, (-.052, -.128, .160), .020, ring=T)
             lens(k, (-.050, -.126, .100), .024, ring=T)
             k.box((.09, .03, .012), (0, -.122, .040), T, bevel=.004)
-        elif role == "fighter":  # a mask with a scowl
+        elif role == "fighter":
             k.box((.155, .08, .150), (0, -.090, .095), T, bevel=.018, taper=(1.14, 1))
             k.plate([(-.052, -.055), (.052, -.055), (.064, .02), (.022, .045), (-.022, .045), (-.064, .02)], .034, M, (0, -.136, .070), (4, 0, 0), .008)
             k.box((.024, .05, .070), (0, -.128, .145), T, (-10, 0, 0), .006)
@@ -415,7 +384,7 @@ def helm(k, base, role):
             for sx in (1, -1):
                 k.box((.068, .02, .021), (sx * .048, -.118, .148), G, (0, sx * -22, 0), .003)
                 k.box((.086, .04, .018), (sx * .048, -.126, .172), S, (0, sx * -22, 0), .005)
-        else:  # a slit in a bucket
+        else:
             k.box((.200, .09, .175), (0, -.085, .105), M, bevel=.022, taper=(1.05, 1))
             k.box((.130, .06, .070), (0, -.128, .050), S, bevel=.016, taper=(1.2, 1))
             with k.cut():
@@ -432,7 +401,6 @@ def helm(k, base, role):
 
 @part_of("torso")
 def torso(k, b, legged=True):
-    """Hips, a waist of rings, and a chest whose two windscreens open over the core."""
     w, h = b.w, b.h
     with b.on_hips():
         with k.kind("body", join=True):
@@ -455,7 +423,7 @@ def torso(k, b, legged=True):
             for sx in (1, -1):
                 piston(k, (sx * .120 * w, .02 * w, -.035 * h), (sx * .150 * w, .0, .145 * h), .019 * w)
     with b.on_chest():
-        with k.kind("torso", join=True):  # the block everything hangs on
+        with k.kind("torso", join=True):
             k.box((.36 * w, .25 * w, .29 * h), (0, .015, .025 * h), S, bevel=.035, taper=(1.10, 1.0))
             k.box((.20 * w, .06, .10 * h), (0, -.125 * w, -.105 * h), M, bevel=.014, taper=(1.25, 1))
             grille(k, (0, -.148 * w, -.095 * h), .15 * w, .060 * h, (6, 0, 0), 3, T)
@@ -463,13 +431,13 @@ def torso(k, b, legged=True):
             for i in range(6):
                 a = math.tau * i / 6
                 k.box((.020, .016, .030), (math.cos(a) * .078 * w, -.128 * w - .024, .040 * h + math.sin(a) * .078 * w), T, (0, -math.degrees(a), 0), .004)
-            for sx in (1, -1):  # shoulder axles and collar
+            for sx in (1, -1):
                 k.cyl(.060 * w, .060 * w, .13 * w, (sx * .17 * w, .0, .125 * h), D, (0, 90 * sx, 0), 24)
                 k.torus(.064 * w, .012, (sx * .225 * w, 0, .125 * h), M, (0, 90, 0))
                 k.box((.085 * w, .19 * w, .10 * h), (sx * .128 * w, .005, .195 * h), A, (0, sx * 14, 0), .020, (.70, .80))
         with k.kind("sac"):
             k.ball(.060 * w, (0, -.142 * w, .040 * h), G, s=(1, .6, 1))
-        for i, sx in SIDES:  # the windscreens
+        for i, sx in SIDES:
             k.bone("plate%d" % i, (sx * .262 * w, -.090 * w, .03 * h), "chest")
             with k.on("plate%d" % i), k.kind("torso", join=True), k.at((0, -.172 * w, .035 * h), -7, 0, sx * 7):
                 out = [(sx * x * w, z * w) for x, z in ((.010, -.100), (.150, -.112), (.232, -.080), (.270, .040), (.244, .140), (.010, .140))]
@@ -479,11 +447,11 @@ def torso(k, b, legged=True):
                     k.plate(glass, .040, D, (0, -.030 * w, 0))
                 k.plate(shrunk(glass, .96), .020, V, (0, -.016 * w, 0), bevel=.005)
                 k.line([(x, -.030 * w, z) for x, z in glass + glass[:1]], .0065, M, closed=True)
-                k.line([(sx * .060 * w, -.026 * w, .008 * w), (sx * .165 * w, -.026 * w, .092 * w)], .0045, T)  # wiper
+                k.line([(sx * .060 * w, -.026 * w, .008 * w), (sx * .165 * w, -.026 * w, .092 * w)], .0045, T)
                 k.box((.120 * w, .020, .010), (sx * .090 * w, -.028 * w, -.036 * w), M, bevel=.003)
                 k.box((.120 * w, .020, .010), (sx * .090 * w, -.028 * w, -.060 * w), M, bevel=.003)
                 lens(k, (sx * .195 * w, -.028 * w, -.054 * w), .022 * w, (90, 0, 0), M)
-        with k.kind("gear", join=True):  # the back: a radiator between folded doors
+        with k.kind("gear", join=True):
             k.box((.24 * w, .10 * w, .27 * h), (0, .155 * w, .02 * h), S, bevel=.026, taper=(.92, .85))
             grille(k, (0, .208 * w, .02 * h), .15 * w, .16 * h, (0, 0, 180), 5, M)
     with k.on("head"), k.kind("body", join=True), k.at(b.neck, rx=b.lean * .5):
@@ -496,7 +464,6 @@ def torso(k, b, legged=True):
 
 @part_of("shoulder")
 def shoulders(k, b, role, s=1.0, wheels=False):
-    """Angular shoulder guards on a hinge of their own."""
     w = b.w * s
     for i, sx in SIDES:
         p = b.sh[i]
@@ -512,13 +479,13 @@ def shoulders(k, b, role, s=1.0, wheels=False):
                     k.line([(sx * .045 * w, y * .160 * w, z) for y, z in ((-1, .0), (-.80, .137 * w), (.80, .137 * w), (1, .0))], .0085, "Team", seg=6)
                 for y in (-.115, .115):
                     bolt(k, (sx * .118 * w, y * w, .012 * w), .012, (0, 78 * sx, 0))
-                if role == "fighter":  # fins
+                if role == "fighter":
                     for q in range(2):
                         flank(k, sx, [(-.07 * w, 0), (.09 * w, 0), (.22 * w, .20 * w), (.14 * w, .21 * w)], .024, (A, M)[q], (sx * (.030 - .075 * q) * w, .02, .10 * w), 8, .006)
-                elif role == "supporter":  # a beacon
+                elif role == "supporter":
                     k.lathe([(.036, 0), (.040, .012), (.032, .020)], S, (0, 0, .140 * w), seg=22)
                     k.lathe([(.027, .01), (.027, .040), (.016, .056), (.002, .060)], G, (0, 0, .140 * w), seg=20)
-            if role == "tanker":  # a second layer
+            if role == "tanker":
                 with k.kind("shoulder", join=True):
                     panel(k, cutout(.150 * w, .125 * w, -.17 * w, .13 * w, .035), .045, "Team", (sx * .150 * w, 0, -.035 * w), (-14, 0, sx * 90), .72, 4)
                     k.box((.05, .20 * w, .05), (sx * .135 * w, 0, -.10 * w), M, bevel=.012)
@@ -530,7 +497,6 @@ def shoulders(k, b, role, s=1.0, wheels=False):
 
 
 def legs(k, b, heavy=1.0, wheels=True):
-    """Robot legs: rod, hinge, a shin that widens to the ground, two toes and a heel."""
     w = b.w
     for (i, sx), (hip, knee, ankle) in zip(SIDES, leg_joints(k, b)):
         v = w * heavy
@@ -563,14 +529,13 @@ def legs(k, b, heavy=1.0, wheels=True):
             servo(k, (0, .035, .110), .046, .062, S, T)
             k.box((.165, .30, .034), (0, -.030, .018), D, bevel=.010)
             k.box((.150, .17, .090), (0, -.015, .072), "Team", bevel=.024, taper=(.78, .62))
-            for s in (1, -1):  # toes
+            for s in (1, -1):
                 k.plate([(-.115, 0), (.055, 0), (.060, .060), (-.045, .062), (-.115, .030)], .066, M, (s * .042, -.120, .022), (0, 0, 90), .012)
                 k.box((.040, .04, .012), (s * .042, -.150, .070), T, (-18, 0, 0), .003)
             k.plate([(-.04, 0), (.075, 0), (.050, .070), (-.03, .085)], .085, S, (0, .110, .020), (0, 0, 90), .012)
 
 
 def arm(k, b, i, hand, hint=None, rod=None, heavy=1.0, open_=False, fingers=True):
-    """Robot arm with a gauntlet that widens to the wrist. Returns the elbow."""
     s, e, hand = arm_joints(k, b, i, hand, hint)
     w = b.w * heavy
     with k.on("arm%d" % i), k.kind("arm", s, True):
@@ -599,7 +564,6 @@ def arm(k, b, i, hand, hint=None, rod=None, heavy=1.0, open_=False, fingers=True
 
 
 def turbine(k, b):
-    """What the savants stand on: a cone over a ducted fan that never touches the ground."""
     z, w, y = b.z, b.w, b.hip.y
     k.bone("gown", b.hip, "hips")
     k.acts["body"] = "gown"
@@ -609,14 +573,14 @@ def turbine(k, b):
             k.lathe([(.12 * w, top + .02), (.150 * w, top - .02), (.150 * w, top - .06), (.185 * w, top - .14), (.27 * w, z + .44), (.29 * w, z + .40), (.24 * w, z + .35), (.10 * w, z + .34)], S, seg=44)
             for q in (.06, .12):
                 k.torus((.150 + (q - .06) * .55) * w, .014, (0, 0, top - q), M)
-        for i in range(6):  # petals over the cone
+        for i in range(6):
             a = 60 * i + 30
             with k.kind("legs", join=True), k.at(rz=a):
                 rows = [[(r * w * math.cos(u), r * w * math.sin(u), zz) for u in (-.44, -.22, 0, .22, .44)] for r, zz in ((.175, top - .06), (.225, top - .20), (.330, z + .40), (.345, z + .355))]
                 k.drape([list(reversed(r)) for r in rows], "Team" if i % 2 else A, .030)
                 k.line([(p[0] * 1.02, p[1] * 1.02, p[2]) for p in rows[-1]], .015, M)
                 bolt(k, (.215 * w, 0, top - .13), .013, (0, 66, 0))
-        with k.kind("legs", join=True):  # the duct
+        with k.kind("legs", join=True):
             k.lathe([(.36 * w, z + .150), (.455 * w, z + .150), (.490 * w, z + .185), (.495 * w, z + .285), (.455 * w, z + .335), (.36 * w, z + .335)], "Team", seg=64)
             k.torus(.492 * w, .016, (0, 0, z + .236), M)
             k.torus(.440 * w, .015, (0, 0, z + .338), M)
@@ -627,7 +591,7 @@ def turbine(k, b):
                 k.cyl(.400 * w, .400 * w, .30, (0, 0, z + .10), D, seg=56)
         with k.kind("legs", join=True):
             k.torus(.425 * w, .016, (0, 0, z + .148), G)
-        with k.kind("legs", join=True):  # struts
+        with k.kind("legs", join=True):
             for i in range(3):
                 with k.at(rz=120 * i + 90):
                     k.box((.24 * w, .036, .055), (.31 * w, 0, z + .315), M, bevel=.010)
@@ -644,7 +608,6 @@ def turbine(k, b):
 
 
 def bell(k, b):
-    """The queens' gown: three rings of blades that turn against each other."""
     z, w, y = b.z, b.w, b.hip.y
     top, tall = b.hip.z + .04 * b.h, b.hip.z + .04 * b.h - b.z
     k.bone("gown", b.hip, "hips")
@@ -662,7 +625,7 @@ def bell(k, b):
         k.bone("tier%d" % q, (0, y, z + z0 * tall), "gown")
         skirt(k, z + z0 * tall, z + z1 * tall, r0 * w, r1 * w, 8, one, two, .90, 0, .036, -.012, y, M, "tier%d" % q)
         with k.on("tier%d" % q), k.kind("legs", join=True):
-            for i in range(8):  # a light in every gap
+            for i in range(8):
                 a = math.tau * i / 8 - math.pi / 2
                 r = r0 * w * .985
                 k.box((.020, .022, .070), (math.cos(a) * r, y + math.sin(a) * r * .94, z + z0 * tall + .055), G, (0, 0, math.degrees(a)), .005)
@@ -671,7 +634,6 @@ def bell(k, b):
 
 
 def stacks(k, b, s=1.0):
-    """Two exhaust pipes behind the shoulders of a king."""
     w = b.w
     with b.on_chest():
         for sx in (1, -1):
@@ -686,7 +648,6 @@ def stacks(k, b, s=1.0):
 
 
 def flourish(k, much=1.0):
-    """Chest and shoulders open when the robot uses its skill, and give a little in a blow."""
     def opened(q):
         out = {}
         for i, sx in SIDES:
@@ -699,7 +660,6 @@ def flourish(k, much=1.0):
 
 
 def deck(k, z, rad):
-    """Hexagonal plates, a cable and scrap on the ground."""
     with k.kind("base", join=True):
         size = rad * .145
         for i in range(-4, 5):
@@ -712,7 +672,6 @@ def deck(k, z, rad):
 
 
 def on_line(pts, t):
-    """The place t (0 to 1) along a line of points."""
     x = min(t, .9999) * (len(pts) - 1)
     return Vector(pts[int(x)]).lerp(Vector(pts[int(x) + 1]), x - int(x))
 
@@ -751,8 +710,6 @@ def robot(k, z, base, role, **more):
     return b
 
 
-# --- One square
-
 def foot_hero(k, base, role):
     rad = {"pawn": .64, "bishop": .68, "queen": .74, "king": .78}[base]
     z = plinth(k, rad)
@@ -764,7 +721,6 @@ def foot_hero(k, base, role):
 
 @part_of("gear", True)
 def basket(k, b, s=1.0):
-    """Scrap in a crate on the back."""
     with b.on_chest(), k.at((0, .34 * b.w, -.03), s=s * b.w):
         k.box((.44, .24, .26), (0, 0, 0), S, bevel=.026)
         for z in (-.10, .12):
@@ -782,7 +738,6 @@ def basket(k, b, s=1.0):
 
 
 def crane(k, b, root, elbow, tip, r=.034):
-    """Lifting arm over the shoulder; bone `crane` turns it, `hook` hangs on a cable."""
     root, elbow, tip = (Vector(p) for p in (root, elbow, tip))
     k.bone("crane", root, "chest")
     with k.on("crane"), k.kind("gear", join=True):
@@ -805,7 +760,6 @@ def crane(k, b, root, elbow, tip, r=.034):
 
 
 def tool_arm(k, b, i, root, elbow, hand, r=.034):
-    """One of the thin extra arms from the back; moves like an arm."""
     root, elbow, hand = (Vector(p) for p in (root, elbow, hand))
     k.bone("arm%d" % i, root, "chest")
     k.bone("fore%d" % i, elbow, "arm%d" % i)
@@ -821,7 +775,6 @@ def tool_arm(k, b, i, root, elbow, hand, r=.034):
 
 
 def busy(k, hands, far=.10):
-    """Extra hands that never keep still, and join in every move."""
     def work(t, x):
         out = {}
         for j, i in enumerate(hands):
@@ -838,7 +791,7 @@ def supporter(k, b, base):
     w = b.w
     k.acts.update(attack="thrust", skill="raise")
     r, l = b.hand(0, .12, -.42, -.14), b.hand(1, .06, -.42, -.20)
-    if base == "king":  # Core Regent: the reactor that feeds the army
+    if base == "king":
         arm(k, b, 0, r, None, (0, 0, 1), open_=True)
         arm(k, b, 1, l, None, (1, 0, 0))
         c = r + Vector((0, -.07, .20))
@@ -851,7 +804,7 @@ def supporter(k, b, base):
             for q in range(3):
                 with k.at(c, 28, 0, 120 * q):
                     k.box((.040, .040, .040), (.165, 0, 0), T, bevel=.010)
-        with k.on("hand1"), k.kind("weapon", join=True), k.at(l + Vector((0, 0, -.62))):  # sceptre
+        with k.on("hand1"), k.kind("weapon", join=True), k.at(l + Vector((0, 0, -.62))):
             k.cyl(.020, .020, 1.12, (0, 0, 0), S, seg=16)
             for q in (.08, .42, .92):
                 k.lathe([(.022, -.03), (.034, 0), (.022, .03)], M, (0, 0, q), seg=20)
@@ -874,8 +827,8 @@ def supporter(k, b, base):
                 k.lathe([(.10, -.18), (.112, -.10), (.112, .10), (.10, .18)], G, seg=32)
         return
     arm(k, b, 0, r, None, (1, 0, 0), fingers=base == "bishop")
-    if base == "bishop":  # Tinker Savant: four hands, five tools
-        with k.on("hand0"), k.kind("weapon", join=True), k.at(r, 24):  # a spanner as long as an arm
+    if base == "bishop":
+        with k.on("hand0"), k.kind("weapon", join=True), k.at(r, 24):
             k.plate([(-.026, -.16), (.026, -.16), (.020, .24), (-.020, .24)], .026, T, bevel=.008)
             for s in (1, -1):
                 k.plate([(s * .012, .22), (s * .070, .27), (s * .080, .37), (s * .042, .40), (s * .034, .31), (s * .010, .285)], .036, T, bevel=.008)
@@ -890,7 +843,7 @@ def supporter(k, b, base):
             tool_arm(k, b, i, n + Vector((sx * .14, .21, -.10)), n + Vector((sx * .50, .16, .22)), n + Vector((sx * .40, -.26, .24)))
             tip = n + Vector((sx * .40, -.26, .24))
             with k.on("hand%d" % i), k.kind("weapon", join=True):
-                if sx > 0:  # torch
+                if sx > 0:
                     k.lathe([(.030, -.03), (.036, .0), (.034, .07), (.018, .10), (.018, .13)], S, tip, (112, 0, -10), 20)
                     k.lathe([(.012, .13), (.026, .16), (.014, .22), (.002, .27)], G, tip, (112, 0, -10), 16)
                 else:
@@ -898,7 +851,7 @@ def supporter(k, b, base):
         busy(k, (2, 3))
         basket(k, b, .80)
         return
-    if base == "queen":  # Prime Assembler: builds while she walks
+    if base == "queen":
         arm(k, b, 1, l, None, (1, 0, 0), fingers=False)
         for i, p in ((0, r), (1, l)):
             with k.on("hand%d" % i):
@@ -912,7 +865,7 @@ def supporter(k, b, base):
         c = Vector((0, (r.y + l.y) / 2 - .16, (r.z + l.z) / 2 + .04))
         k.bone("work", c, "chest")
         spin(k, "work", "z", 1)
-        with k.on("work"), k.kind("weapon", join=True), k.at(c):  # a drone, half finished
+        with k.on("work"), k.kind("weapon", join=True), k.at(c):
             k.lathe([(.03, -.11), (.085, -.07), (.110, .0), (.095, .05), (.04, .07)], "Team", seg=30)
             k.torus(.110, .012, (0, 0, .0), M)
             lens(k, (0, -.095, .005), .030)
@@ -924,7 +877,6 @@ def supporter(k, b, base):
         k.acts.update(attack="shove")
         basket(k, b, .92)
         return
-    # Salvage Drone
     with k.on("hand0"):
         claw(k, r + Vector((0, -.02, 0)), .90, (0, -1, .05))
     arm(k, b, 1, l, None, (1, 0, 0), open_=True)
@@ -941,7 +893,7 @@ def supporter(k, b, base):
 def archer(k, b, base):
     w = b.w
     k.acts.update(attack="shoot", skill="barrage")
-    if base == "bishop":  # Targeting Savant: more lens than robot
+    if base == "bishop":
         r, l = b.hand(0, -.13, -.30, -.12), b.hand(1, -.22, -.62, -.08)
         aim = l - r
         arm(k, b, 0, r, (.8, .5, -.5), (0, .25, 1))
@@ -950,7 +902,7 @@ def archer(k, b, base):
         with k.on("hand0"):
             rail(k, r, .52, 1.04, -math.degrees(math.atan2(-aim.z, -aim.y)) * .6, math.degrees(math.atan2(aim.x, -aim.y)))
         with b.on_chest():
-            for i, sx in SIDES:  # dishes that listen
+            for i, sx in SIDES:
                 root = (sx * .17 * w, .20 * w, .10)
                 top = Vector((sx * .34 * w, .22 * w, .50))
                 with k.kind("gear", join=True):
@@ -967,14 +919,14 @@ def archer(k, b, base):
         marks = b.hand(0, -.32, -.86, .02)
         k.bone("mark", marks, "hand0")
         spin(k, "mark", "y", 1)
-        with k.on("mark"), k.kind("gear", join=True), k.at(marks, 90):  # what he sees, drawn in light
+        with k.on("mark"), k.kind("gear", join=True), k.at(marks, 90):
             k.torus(.125, .007, (0, 0, 0), G)
             k.torus(.070, .006, (0, 0, 0), G)
             for i in range(4):
                 with k.at(rz=90 * i):
                     k.box((.050, .010, .010), (.140, 0, 0), G, bevel=.002)
         return
-    if base == "queen":  # Prime Bombardier: a tail of missiles like a peacock's
+    if base == "queen":
         k.acts.update(attack="dual")
         r, l = b.hand(0, .10, -.42, -.06), b.hand(1, .10, -.42, -.06)
         for i, p in ((0, r), (1, l)):
@@ -1005,7 +957,7 @@ def archer(k, b, base):
             a = math.radians(-66 + j * 22)
             launch(k, "skill", [n], .44 + .05 * abs(j - 3) + .02 * (j % 2), 0, (math.sin(a) * 1.4, -.7, math.cos(a) * 1.4 + .3))
         return
-    if base == "king":  # Ballistic Regent: twin cannons over the shoulders
+    if base == "king":
         r, l = b.hand(0, .16, -.32, -.26), b.hand(1, .16, -.32, -.26)
         for i, p in ((0, r), (1, l)):
             arm(k, b, i, p, None, (1, 0, 0))
@@ -1047,7 +999,6 @@ def archer(k, b, base):
         k.acts.update(attack="shove", skill="barrage")
         k.acts["attack keys"] = [(.24, {"chest": (6, 0, 0), "hips@": (0, -.03, -.05), "head": (6, 0, 0)}), (.33, {"chest": (6, 0, 0)}), (.42, {"chest": (-8, 0, 8), "hips@": (0, .06, -.04)}, "out"), (.52, {"chest": (-9, 0, -8), "hips@": (0, .08, -.04)}, "out")]
         return
-    # Dart Drone: racks on the shoulders, a launcher in each arm
     k.acts.update(attack="dual")
     for i, sx in SIDES:
         p = b.hand(i, .07, -.38, -.20)
@@ -1068,7 +1019,6 @@ def archer(k, b, base):
 
 
 def gauntlet_gun(k, p, s=1.0):
-    """Three short barrels where a hand would be."""
     with k.at(p, 90, 0, 0, s):
         k.lathe([(.045, -.05), (.082, -.02), (.086, .05), (.060, .07)], S, seg=28)
         k.torus(.086, .011, (0, 0, .020), M)
@@ -1086,7 +1036,7 @@ def gauntlet_gun(k, p, s=1.0):
 def fighter(k, b, base):
     w = b.w
     k.acts.update(attack="swing", skill="whirl")
-    if base == "bishop":  # Arc Savant: lightning between two coils
+    if base == "bishop":
         r, l = b.hand(0, .22, -.40, -.02), b.hand(1, .22, -.40, -.02)
         ends = []
         for i, p in ((0, r), (1, l)):
@@ -1104,7 +1054,7 @@ def fighter(k, b, base):
             lightning(k, "arc2", tops[0], tops[1], "chest", .06, .010, 5)
         k.acts.update(attack="shove", skill="raise")
         return
-    if base == "queen":  # Prime Executor: four blades
+    if base == "queen":
         k.acts.update(attack="cross")
         n = b.neck
         for i, sx in SIDES:
@@ -1129,7 +1079,7 @@ def fighter(k, b, base):
         also(k, "skill", lambda t, x: {n: v for j in (2, 3) for n, v in (("hand%d@" % j, ((.16, -.16)[j % 2] * hump(t, .1, .4, .8, 1.15), -.08 * hump(t, .1, .4, .8, 1.15), -.10 * hump(t, .1, .4, .8, 1.15))), ("hand%d" % j, (74 * hump(t, .1, .4, .8, 1.15), 0, 0)))})
         also(k, "idle", lambda t, x: {"hand2@": (0, 0, .02 * math.sin(math.tau * x * 2)), "hand3@": (0, 0, .02 * math.sin(math.tau * x * 2 + 1)), "hand2": (4 * math.sin(math.tau * x), 0, 0), "hand3": (4 * math.sin(math.tau * x + 1), 0, 0)})
         return
-    if base == "king":  # Piston Regent: two fists like steam hammers
+    if base == "king":
         k.acts.update(attack="smash", skill="slam")
         r, l = b.hand(0, .24, -.24, .02), b.hand(1, .24, -.32, -.16)
         for i, p in ((0, r), (1, l)):
@@ -1147,7 +1097,7 @@ def fighter(k, b, base):
                 k.cyl(.060, .060, .16, (0, 0, .03), T, seg=26)
                 k.box((.250, .250, .130), (0, 0, .235), "Team", bevel=.034)
                 k.box((.272, .272, .040), (0, 0, .185), M, bevel=.012)
-                for q in range(4):  # knuckles
+                for q in range(4):
                     k.box((.050, .076, .050), ((q - 1.5) * .060, -.060, .305), T, bevel=.012, taper=.8)
                     k.box((.050, .076, .050), ((q - 1.5) * .060, .050, .305), T, bevel=.012, taper=.8)
                 for s in (1, -1):
@@ -1155,20 +1105,19 @@ def fighter(k, b, base):
             for what, at, off in (("attack", .33, .60), ("skill", .44, .85)):
                 also(k, what, lambda t, x, i=i, d=d, at=at, off=off: {"ram%d@" % i: tuple(d * (-.05 * hump(t, .08, at - .08, at - .06, at) + .20 * hump(t, at - .05, at + .01, at + .10, off)))})
         with b.on_chest():
-            with k.kind("gear", join=True):  # boiler
+            with k.kind("gear", join=True):
                 k.cyl(.115, .115, .34, (-.17, .30 * w, -.05), "Team", (0, 90, 0), 32, .020)
                 for x in (-.13, 0, .13):
                     k.torus(.117, .012, (x, .30 * w, -.05), M, (0, 90, 0))
                 lens(k, (0, .30 * w + .105, -.02), .030, (-90, 0, 0), M)
         return
-    # Saw Drone
     r, l = b.hand(0, .20, -.30, .06), b.hand(1, .14, -.42, -.18)
     for i, p, size in ((0, r, .215), (1, l, .165)):
         arm(k, b, i, p, None, (1, 0, 0), fingers=False)
         c = p + Vector((0, -.05 - size * .72, .02))
         with k.on("hand%d" % i), k.kind("weapon", join=True):
             k.lathe([(.045, -.05), (.066, -.02), (.066, .03), (.040, .05)], S, p, (90, 0, 0), 26)
-            for x in (-.045, .045):  # fork
+            for x in (-.045, .045):
                 k.plate([(-.03, -.030), (.05 + size * .72, -.022), (.05 + size * .72, .042), (-.03, .040)], .018, M, (p.x + x, p.y, p.z), (0, 0, -90), .005)
         saw(k, "saw%d" % i, c, size, "hand%d" % i)
     for what in ("attack", "skill"):
@@ -1182,7 +1131,7 @@ def fighter(k, b, base):
 def tanker(k, b, base):
     w = b.w
     k.acts.update(attack="bash", skill="shield")
-    if base == "bishop":  # Field Savant: a wall of hexagons that circles him
+    if base == "bishop":
         r, l = b.hand(0, .16, -.36, -.06), b.hand(1, .16, -.36, -.06)
         for i, p in ((0, r), (1, l)):
             arm(k, b, i, p, None, (0, 0, 1), open_=True)
@@ -1206,7 +1155,7 @@ def tanker(k, b, base):
         also(k, "attack", lambda t, x: {n + "*": (.14 * hump(t, .15, .34, .5, .9),) * 3 for n in names})
         k.acts.update(attack="shove", skill="raise")
         return
-    if base == "queen":  # Prime Defender: four doors on arms
+    if base == "queen":
         n = b.neck
         for i, sx in SIDES:
             p = b.hand(i, .08, -.42, -.24)
@@ -1227,7 +1176,7 @@ def tanker(k, b, base):
         slab(k, l + Vector((-.05, -.115, -.02)), (.29 if base == "king" else .27) * w, (.52 if base == "king" else .46) * w, (0, 0, -9))
     with k.on("hand0"):
         magnet(k, r + Vector((0, -.23, .02)), .84 if base == "king" else .74, (84, 0, 0))
-    if base == "king":  # Armoured Regent: plate upon plate
+    if base == "king":
         with b.on_chest():
             for q in range(3):
                 k.bone("scute%d" % q, (0, .26 * w, .26 - q * .16), "chest")
@@ -1236,16 +1185,13 @@ def tanker(k, b, base):
                     k.box((.36 * w, .05, .030), (0, (.30 + q * .035) * w, .13 - q * .19), M, bevel=.009)
             also(k, "skill", lambda t, x: {"scute%d" % q: (-(26 - 6 * q) * hump(t, .15 + .04 * q, .45, .95, 1.22), 0, 0) for q in range(3)})
     else:
-        with b.on_chest(), k.kind("gear", join=True):  # a spare plate on the back
+        with b.on_chest(), k.kind("gear", join=True):
             k.box((.12, .10, .12), (0, .24 * w, .0), S, bevel=.02)
             panel(k, cutout(.20 * w, .20 * w, -.24 * w, .22 * w, .05), .055, "Team", (0, .30 * w, .0), (0, 0, 180), .74, 4)
             k.box((.42 * w, .07, .040), (0, .305 * w, .0), M, bevel=.010)
 
 
-# --- Striders
-
 def prow(k, p, s=1.0, rx=0):
-    """The horse of the machines: optics for eyes and cooling blades for a mane."""
     with k.at(p, rx, 0, 0, s):
         with k.on("mhead"), k.kind("mount", join=True):
             k.box((.20, .32, .22), (0, -.06, .0), S, bevel=.045, taper=(.9, .95))
@@ -1264,22 +1210,21 @@ def prow(k, p, s=1.0, rx=0):
 
 
 def strider(k, z, role):
-    """Six-legged machine, 3.3 long. Returns the height of its seat."""
     heavy = 1.12 if role == "tanker" else 1.0
     k.bone("barrel", (0, .20, z + .90))
     k.acts["body"] = "rider"
     with k.on("barrel"):
-        with k.kind("mount", join=True):  # chassis
+        with k.kind("mount", join=True):
             k.box((.30 * heavy, 1.90, .16), (0, .22, z + .78), S, bevel=.035)
             k.box((.40 * heavy, .72, .30), (0, -.46, z + .94), S, bevel=.060, taper=(.86, .90))
             k.box((.44 * heavy, .80, .30), (0, .90, z + .94), S, bevel=.060, taper=(.84, .86))
             k.box((.26, .60, .20), (0, .22, z + .96), D, bevel=.040)
-            for i in range(5):  # engine between the hulls
+            for i in range(5):
                 k.box((.40 * heavy, .045, .20), (0, -.02 + i * .115, z + .92), M if i % 2 else T, bevel=.010)
             for sx in (1, -1):
                 k.tube([(sx * .20, -.10, z + .80), (sx * .27, .20, z + .74), (sx * .26, .60, z + .80), (sx * .22, 1.10, z + .92)], .034, T, 16)
                 cable(k, [(sx * .16, -.12, z + 1.04), (sx * .25, .10, z + 1.08), (sx * .25, .36, z + 1.06), (sx * .17, .56, z + 1.05)], .020)
-        with k.kind("mount", join=True):  # nose: bonnet, grille and headlights
+        with k.kind("mount", join=True):
             k.plate([(-.36, .02), (-.28, -.16), (.28, -.16), (.34, .06), (.22, .20), (-.22, .18)], .42 * heavy, "Team", (0, -.52, z + 1.00), (0, 0, 90), .035)
             grille(k, (0, -.875, z + .96), .20, .12, (-10, 0, 0), 4, T)
             for sx in (1, -1):
@@ -1288,11 +1233,11 @@ def strider(k, z, role):
             with k.cut():
                 for sx in (1, -1):
                     k.line([(sx * .10, -.80, z + 1.14), (sx * .12, -.32, z + 1.21)], .0095, "Team", seg=6)
-        with k.kind("mount", join=True):  # tail fairing
+        with k.kind("mount", join=True):
             k.plate([(-.36, -.14), (.34, -.12), (.48, .16), (.30, .20), (-.32, .22)], .46 * heavy, "Team", (0, .92, z + .98), (0, 0, 90), .040)
             for sx in (1, -1):
                 k.box((.030, .20, .040), (sx * .232 * heavy, 1.20, z + 1.08), "Red", bevel=.008)
-        for sx in (1, -1):  # side panels
+        for sx in (1, -1):
             with k.kind("mount", join=True):
                 for y, ln in ((-.46, .30), (.92, .34)):
                     flank(k, sx, [(-ln, -.11), (ln * .8, -.13), (ln, .05), (ln * .6, .12), (-ln * .8, .12)], .040, A, (sx * .232 * heavy, y, z + .95), 6, line=.74, bolts=3)
@@ -1345,11 +1290,10 @@ def strider(k, z, role):
 
 
 def pilot(k, seat, role, y=.10):
-    """Rider from the hips up, plugged into the machine."""
     w, h = .92, 1.0
     b = Body(k, seat - .53 * h + .10, w, h, lean={"supporter": 2, "archer": 8, "fighter": 15, "tanker": 7}[role], twist=POSE[role]["twist"] * .6, root="barrel", raised=Vector((0, y, 0)))
     k.acts["body"] = "rider"
-    with k.on("barrel"), k.kind("torso", join=True), k.at((0, b.hip.y, seat)):  # the socket
+    with k.on("barrel"), k.kind("torso", join=True), k.at((0, b.hip.y, seat)):
         k.lathe([(.22, -.10), (.255, -.05), (.262, .02), (.225, .055), (.18, .045)], S, seg=44)
         k.torus(.256, .016, (0, 0, .018), M)
         for i in range(8):
@@ -1363,7 +1307,6 @@ def pilot(k, seat, role, y=.10):
 
 
 def courier(k):
-    """Courier Strider: two long legs and a satchel."""
     z = plinth(k, .74)
     deck(k, z, .74)
     k.budget = 30000
@@ -1378,7 +1321,7 @@ def courier(k):
                 lens(k, (sx * .125, -.300, z + 1.21), .026, (76, 0, sx * 10), M)
                 k.box((.020, .16, .030), (sx * .172, .28, z + 1.22), "Red", bevel=.006)
             k.box((.36, .06, .040), (0, -.02, z + 1.335), M, bevel=.010)
-        for sx in (1, -1):  # satchels
+        for sx in (1, -1):
             with k.kind("gear", join=True), k.at((sx * .265, .12, z + 1.12), 0, sx * 6, 0):
                 k.box((.13, .36, .27), (0, 0, 0), "Leather", bevel=.034)
                 k.box((.145, .37, .11), (0, 0, .09), "Leather", bevel=.026)
@@ -1386,7 +1329,7 @@ def courier(k):
                     k.box((.155, .034, .285), (0, y, 0), S, bevel=.008)
                     k.box((.020, .048, .044), (sx * .078, y, .045), M, bevel=.006)
                 k.box((.010, .11, .08), (sx * .074, 0, -.05), "Paper", bevel=.003)
-        with k.kind("gear", join=True):  # parcels and a pennant pole
+        with k.kind("gear", join=True):
             k.box((.28, .28, .20), (0, .17, z + 1.44), "Wood", (0, 0, 8), .020)
             for y in (-.07, .07):
                 k.box((.290, .030, .21), (-y * .1, .17 + y, z + 1.44), S, (0, 0, 8), .006)
@@ -1436,7 +1379,7 @@ def courier(k):
             with k.along(heel, foot) as ln:
                 k.box((.066, .075, ln * .84), (0, 0, ln * .48), "Team", bevel=.014, taper=.86)
                 k.box((.014, .012, ln * .44), (0, -.044, ln * .46), G, bevel=.003)
-            for q in (-26, 0, 26):  # toes
+            for q in (-26, 0, 26):
                 with k.at(foot, 0, 0, q):
                     k.plate([(-.20, -.095), (-.02, -.095), (.03, -.03), (.0, .035), (-.06, .0)], .044, M, (0, 0, 0), (0, 0, 90), .010)
             k.plate([(-.02, -.09), (.12, -.095), (.06, -.02), (-.02, .02)], .050, S, foot, (0, 0, 90), .010)
@@ -1454,12 +1397,12 @@ def knight(k, role):
     seat = strider(k, z, role)
     b = pilot(k, seat, role)
     w = b.w
-    if role == "archer":  # Rail Strider: the gun is as long as the machine
+    if role == "archer":
         k.acts.update(attack="shoot", skill="barrage")
         r, l = b.hand(0, .10, -.40, -.12), b.hand(1, .06, -.42, -.18)
         arm(k, b, 0, r, None, (1, 0, 0))
         arm(k, b, 1, l, None, (1, 0, 0))
-        for i, p in ((0, r), (1, l)):  # firing levers
+        for i, p in ((0, r), (1, l)):
             with k.on("hand%d" % i), k.kind("weapon", join=True):
                 k.cyl(.016, .016, .16, p + Vector((-.08, 0, 0)), S, (0, 90, 0), 14)
                 k.cyl(.022, .022, .03, p + Vector(((.08, -.11)[i], 0, 0)), "Red", (0, 90, 0), 16, .004)
@@ -1495,7 +1438,7 @@ def knight(k, role):
             return lambda t, x: {"bore@": (0, max(.28 * hump(t, at, at + .04, at + .06, at + .34) for at in times), 0), "gun": (-6 * max(hump(t, at, at + .05, at + .08, at + .4) for at in times), 0, 0), "barrel@": (0, .10 * max(hump(t, at, at + .06, at + .1, at + .4) for at in times), 0)}
         also(k, "attack", fire((.33,)))
         also(k, "skill", fire((.44, .80)))
-    elif role == "fighter":  # Rocket Strider: aimed, not steered
+    elif role == "fighter":
         k.acts.update(attack="joust", skill="whirl")
         with k.on("barrel"):
             for sx in (1, -1):
@@ -1532,11 +1475,10 @@ def knight(k, role):
                 with k.at(rz=turn):
                     k.tube([(math.cos(t * 13) * (.136 * (1 - t) + .008), math.sin(t * 13) * (.136 * (1 - t) + .008), .04 + .90 * t) for t in (q / 26 for q in range(27))], [.024 * (1 - .7 * q / 26) for q in range(27)], M, 8)
         k.acts["spin"].remove(("drill", "x", 0))
-        # the bit turns around the way it points, which no single axis does: two small turns
         also(k, "attack", lambda t, x: {"drill": tuple(math.degrees(v) for v in Quaternion(aim, math.tau * 4 * x * x * (3 - 2 * x)).to_euler())})
         also(k, "skill", lambda t, x: {"drill": tuple(math.degrees(v) for v in Quaternion(aim, math.tau * 6 * x * x * (3 - 2 * x)).to_euler())})
         also(k, "idle", lambda t, x: {"drill": tuple(math.degrees(v) for v in Quaternion(aim, math.tau * x).to_euler())})
-    else:  # Magnet Strider: pulls the enemy out of line
+    else:
         k.acts.update(attack="bash", skill="shield")
         r, l = b.hand(0, .10, -.40, -.12), b.hand(1, .04, -.40, -.20)
         arm(k, b, 0, r, None, (1, 0, 0))
@@ -1577,7 +1519,6 @@ def knight(k, role):
 
 
 def ground(k, z, x, y):
-    """Hexagonal plates and scrap for the long and the big plinths."""
     size = .20 if k.voxel < .010 else .30
     with k.kind("base", join=True):
         for i in range(-6, 7):
@@ -1589,11 +1530,8 @@ def ground(k, z, x, y):
     scrap(k, [(sx * (x - .12) * dice.uniform(.82, 1), y * dice.uniform(-.86, .86), z) for sx in (1, -1) for _ in range(6)], 1.2)
 
 
-# --- The works
-
 @part_of("head", True)
 def parapet(k, x, y, z, hx, hy, n=(3, 3), s=.20):
-    """Crenellated rim around a rectangle: the sign of the rook. z is the walkway."""
     k.box((hx * 2 + s * 1.25, hy * 2 + s * 1.25, s * .42), (x, y, z - s * .55), "Team", bevel=s * .10)
     k.box((hx * 2 + s * 1.45, hy * 2 + s * 1.45, s * .18), (x, y, z - s * .74), M, bevel=s * .05)
     for i in range(n[0]):
@@ -1608,7 +1546,6 @@ def parapet(k, x, y, z, hx, hy, n=(3, 3), s=.20):
 
 @part_of("torso")
 def recycler(k):
-    """Recycler Unit: eats wrecks at the front, hands out parts at the back."""
     z = big_plinth(k, 2, 2)
     k.voxel, k.budget = .0135, 52000
     ground(k, z, 1.72, 1.72)
@@ -1620,18 +1557,18 @@ def recycler(k):
         with k.kind("torso", join=True):
             k.box((1.70, 2.30, .46), (0, .20, z + .72), M, bevel=.07, taper=(.94, .94))
             k.box((1.50, .60, .12), (0, -1.10, z + .42), S, (-14, 0, 0), .03)
-            for sx in (1, -1):  # cheeks of the maw
+            for sx in (1, -1):
                 flank(k, sx, [(-.52, -.40), (.10, -.44), (.34, -.10), (.30, .46), (-.20, .52), (-.46, .24)], .16, "Team", (sx * .80, -1.06, z + .98), 0, .035, .78, 3)
                 for zz in (.82, 1.24):
                     servo(k, (sx * .86, -1.16, z + zz), .12, .05, S, M)
                 lens(k, (sx * .80, -1.50, z + 1.36), .075, (84, 0, sx * 6), M)
         k.bone("maw", (0, -.80, z + 1.56), "hull")
-        with k.on("maw"), k.kind("head", join=True):  # upper jaw
+        with k.on("maw"), k.kind("head", join=True):
             k.box((1.42, .56, .20), (0, -1.10, z + 1.54), "Team", (8, 0, 0), .045, (.92, .85))
             k.box((1.46, .10, .10), (0, -1.36, z + 1.46), M, (8, 0, 0), .022)
             for i in range(7):
                 k.cyl(.060, .010, .16, ((i - 3) * .20, -1.35, z + 1.44), T, (188, 0, 0), 5)
-        for q, zz in enumerate((.82, 1.24)):  # crushing rollers
+        for q, zz in enumerate((.82, 1.24)):
             c = Vector((0, -1.16, z + zz))
             k.bone("roller%d" % q, c, "hull")
             with k.on("roller%d" % q), k.kind("weapon", c, True), k.at(c, 0, 90, 0):
@@ -1643,7 +1580,7 @@ def recycler(k):
                             k.cyl(.058, .012, .12, (0, 0, 0), T, (0, 0, 0), 5)
                 for i in range(5):
                     k.torus(.128, .012, (0, 0, -.70 + i * .35), M)
-        with k.kind("torso", join=True):  # hopper
+        with k.kind("torso", join=True):
             with k.at((0, -.14, z + .92), 0, 0, 0):
                 rows = []
                 for hx, hy, zz in ((.44, .40, 0), (.56, .50, .16), (.80, .70, .52), (.82, .72, .60)):
@@ -1655,7 +1592,7 @@ def recycler(k):
                     x, y = (math.copysign(abs(math.cos(a)) ** .45, math.cos(a)) * .74, math.copysign(abs(math.sin(a)) ** .45, math.sin(a)) * .64)
                     k.line([(x * .66, y * .68, .10), (x, y, .46)], .034, A)
                 k.box((1.0, .9, .10), (0, 0, .16), D, bevel=.02)
-        with k.kind("gear", join=True):  # what is in it
+        with k.kind("gear", join=True):
             dice = random.Random(4)
             for i in range(9):
                 x, y = dice.uniform(-.46, .46), dice.uniform(-.40, .36) - .14
@@ -1667,7 +1604,7 @@ def recycler(k):
                 else:
                     k.cyl(.075, .075, .42, (x, y, z + 1.32), (T, "Red")[i % 2], r, 20, .012)
             k.box((1.10, .96, .24), (0, -.14, z + 1.26), S, bevel=.06)
-        with k.kind("torso", join=True):  # the keep
+        with k.kind("torso", join=True):
             k.box((.96, .74, 1.02), (0, 1.02, z + 1.42), "Team", taper=.92, bevel=.055)
             for sx in (1, -1):
                 k.box((.12, .80, .96), (sx * .40, 1.02, z + 1.40), A, (0, sx * -2, 0), .025)
@@ -1683,7 +1620,7 @@ def recycler(k):
                     k.torus(.088, .017, (sx * (.62 + .04 * q), 1.22 + .10 * q, z + .92 + 1.04 * q), M, (-6, 0, 0))
                 with k.cut():
                     k.cyl(.056, .056, .3, (sx * .66, 1.34, z + 1.84), D, (-6, 0, 0), 22)
-            k.box((.74, .32, .16), (0, 1.50, z + .84), A, (18, 0, 0), .03)  # chute
+            k.box((.74, .32, .16), (0, 1.50, z + .84), A, (18, 0, 0), .03)
             for i in range(3):
                 k.gear(.09, .04, (-.22 + i * .22, 1.52 + .03 * i, z + .95), (M, T, M)[i], (70, 20 * i, 0), 9)
         root, mid, tip = Vector((-.74, .86, z + 1.10)), Vector((-1.02, .60, z + 2.16)), Vector((-.70, -.62, z + 2.46))
@@ -1710,7 +1647,6 @@ def recycler(k):
 
 @part_of("torso")
 def missile_tower(k):
-    """Missile Tower: tall, thin and full."""
     z = plinth(k, .76)
     deck(k, z, .76)
     k.budget = 32000
@@ -1744,7 +1680,7 @@ def missile_tower(k):
             for i in range(4):
                 with k.at((0, 0, z + .56), rz=90 * i):
                     lens(k, (0, -.29, 0), .030)
-        with k.kind("torso", join=True):  # shaft
+        with k.kind("torso", join=True):
             k.box((.36, .36, .70), (0, 0, z + 1.06), "Team", taper=.90, bevel=.045)
             for i in range(4):
                 with k.at((0, 0, z), rz=90 * i):
@@ -1785,7 +1721,7 @@ def missile_tower(k):
             c = Vector((sx * .385, -.02, z + 1.78))
             k.bone("rack%d" % i, Vector((sx * .22, .02, z + 1.76)), "tower")
             names.append(rack(k, c, 2, 3, "miss%d_" % i, "rack%d" % i, .98, -10))
-        with k.kind("gear", join=True):  # radar
+        with k.kind("gear", join=True):
             k.cyl(.010, .008, .34, (.0, .18, z + 1.86), S, seg=12)
         k.bone("dish", (0, .18, z + 2.20), "tower")
         spin(k, "dish", "z", 1)
@@ -1804,7 +1740,6 @@ def missile_tower(k):
 
 
 def golem_limb(k, a, b, r0, r1, mat=M, front="Team"):
-    """Thick limb of a giant: rod, boxed armour, front plate and two pistons."""
     with k.along(a, b) as ln:
         k.cyl(r0 * .52, r1 * .52, ln, (0, 0, 0), D, seg=24)
         k.box((r0 * 1.5, r0 * 1.6, ln * .62), (0, 0, ln * .52), mat, bevel=r0 * .22, taper=(r1 / r0 * .96, r1 / r0 * .96))
@@ -1816,7 +1751,6 @@ def golem_limb(k, a, b, r0, r1, mat=M, front="Team"):
 
 
 def golem(k, z, w, h, reach, shoulder, thick, **more):
-    """Skeleton and legs of the two giants. Returns the body."""
     b = Body(k, z, w, h, **more)
     b.sh = [Vector((sx * reach, .0, z + shoulder)) for _, sx in SIDES]
     for i, sx in SIDES:
@@ -1851,7 +1785,6 @@ def golem(k, z, w, h, reach, shoulder, thick, **more):
 
 @part_of("torso")
 def piston_golem(k):
-    """Piston Golem: two steam hammers with a tower between them."""
     z = big_plinth(k, 2, 2)
     k.voxel, k.budget = .013, 52000
     ground(k, z, 1.72, 1.72)
@@ -1872,7 +1805,7 @@ def piston_golem(k):
             k.lathe([(.25, 0), (.26, .05), (.21, .09), (.175, .06)], S, (0, -.47, .10), (90, 0, 0), 48)
         with k.kind("sac"), k.at(c, b.lean):
             k.lathe([(.18, 0), (.17, .05), (.08, .085), (.01, .095)], G, (0, -.50, .10), (90, 0, 0), 40)
-        for i, sx in SIDES:  # bonnets of two lorries
+        for i, sx in SIDES:
             k.bone("plate%d" % i, c + Vector((sx * .74, -.30, .10)), "chest")
             with k.on("plate%d" % i), k.kind("torso", join=True), k.at(c, b.lean):
                 pts = [(sx * x, zz) for x, zz in ((.30, -.26), (.56, -.34), (.78, -.10), (.80, .28), (.62, .42), (.24, .44), (.22, .32), (.36, .18), (.38, -.04))]
@@ -1880,7 +1813,7 @@ def piston_golem(k):
                 lens(k, (sx * .60, -.52, -.12), .060, (90, 0, sx * 7), M)
                 for q in range(3):
                     k.box((.24, .05, .030), (sx * .60, -.555, .16 + q * .07), S, (0, 0, sx * 7), .008)
-        with k.kind("gear", join=True), k.at(c, b.lean):  # boiler and chimneys
+        with k.kind("gear", join=True), k.at(c, b.lean):
             k.box((.86, .30, .62), (0, .62, .04), S, bevel=.06)
             k.cyl(.23, .23, .96, (-.48, .78, .0), "Team", (0, 90, 0), 44, .035)
             for x in (-.34, 0, .34):
@@ -1893,7 +1826,7 @@ def piston_golem(k):
                     k.cyl(.070, .070, .4, (sx * .41, .81, .84), D, (-6, sx * 6, 0), 26)
                 k.cyl(.068, .068, .03, (sx * .413, .812, .90), G, (-6, sx * 6, 0), 24)
     n = c + Vector((0, -.16, .52))
-    with k.on("head"), k.at(n):  # a gatehouse for a head
+    with k.on("head"), k.at(n):
         with k.kind("head", join=True):
             k.cyl(.17, .17, .16, (0, .02, -.12), D, seg=30)
             k.box((.54, .52, .34), (0, 0, .18), "Team", bevel=.045, taper=(.92, .92))
@@ -1956,7 +1889,6 @@ def piston_golem(k):
 
 @part_of("torso")
 def bulkhead(k):
-    """Bulkhead Golem: a vault door that walks."""
     z = big_plinth(k, 2, 1)
     k.voxel, k.budget = .011, 46000
     ground(k, z, 1.70, .72)
@@ -1965,11 +1897,11 @@ def bulkhead(k):
     b = golem(k, z, 2.10, 1.45, 1.36, 1.56, .175, lean=3, crouch=.20, spread=.32, step=.04)
     m = Vector((0, .10, z + 1.42))
     with k.on("chest"):
-        with k.kind("torso", join=True), k.at(m):  # the wall
+        with k.kind("torso", join=True), k.at(m):
             k.box((2.30, .38, 1.22), (0, .04, 0), S, bevel=.07)
             for sx in (1, -1):
                 panel(k, [(sx * .64, -.56), (sx * 1.12, -.56), (sx * 1.18, -.44), (sx * 1.18, .44), (sx * 1.12, .56), (sx * .64, .56)], .12, "Team", (0, -.17, 0), line=.82, bolts=6, bevel=.026)
-                for i in range(3):  # bolts that hold it in its frame
+                for i in range(3):
                     k.cyl(.062, .062, .22, (sx * 1.10, .02, -.38 + i * .38), T, (0, 90 * sx, 0), 24, .010)
                     k.torus(.066, .014, (sx * 1.18, .02, -.38 + i * .38), M, (0, 90, 0))
                 grille(k, (sx * .90, -.235, -.30), .28, .16, (0, 0, 0), 4, M)
@@ -1980,7 +1912,7 @@ def bulkhead(k):
                     bolt(k, (-1.04 + i * .26, -.200, zz), .024)
             for sx in (1, -1):
                 k.box((.16, .50, 1.30), (sx * .58, .02, 0), A, bevel=.030)
-        with k.kind("gear", join=True), k.at(m):  # the machinery behind it
+        with k.kind("gear", join=True), k.at(m):
             k.box((1.30, .22, .90), (0, .30, 0), S, bevel=.05)
             for sx in (1, -1):
                 k.tube([(sx * .52, .36, .20), (sx * .54, .38, .46), (sx * .56, .40, .92)], [.065, .068, .070], T, 22)
@@ -1990,7 +1922,6 @@ def bulkhead(k):
                     k.cyl(.048, .048, .3, (sx * .56, .40, .80), D, seg=20)
                 piston(k, (sx * .20, .44, -.36), (sx * .20, .44, .36), .045)
             grille(k, (0, .415, .28), .26, .20, (0, 0, 180), 4, M)
-        # the round door, on a hinge at its side
         k.bone("door", m + Vector((.52, -.20, 0)), "chest")
         k.bone("lock", m + Vector((0, -.34, 0)), "door")
         with k.kind("sac"), k.at(m):
@@ -2005,9 +1936,9 @@ def bulkhead(k):
             for i in range(20):
                 a = math.tau * (i + .5) / 20
                 k.cyl(.016, .013, .02, (math.cos(a) * .345, math.sin(a) * .345, .345), T, seg=6)
-            for q in (.24, -.24):  # hinges
+            for q in (.24, -.24):
                 k.box((.20, .11, .10), (.50, q, .24), S, bevel=.022)
-        with k.on("lock"), k.kind("weapon", join=True), k.at(m, 90, 0, 0):  # wheel lock
+        with k.on("lock"), k.kind("weapon", join=True), k.at(m, 90, 0, 0):
             k.lathe([(.075, .34), (.080, .42), (.055, .44), (.050, .42)], S, seg=30)
             k.cyl(.050, .046, .03, (0, 0, .42), G, seg=26)
             k.torus(.215, .024, (0, 0, .400), M)
@@ -2021,7 +1952,7 @@ def bulkhead(k):
             for i in range(7):
                 k.box((.20, .34, .20), (-1.05 + i * .35, .04, .86), "Team", bevel=.032)
                 k.box((.13, .24, .030), (-1.05 + i * .35, .04, .97), A, bevel=.010)
-    for i, sx in SIDES:  # short arms with magnets
+    for i, sx in SIDES:
         sh, hand = b.sh[i], Vector((sx * 1.52, -.40, z + 1.02))
         el = ik(sh, hand, .37, (sx, .5, -.3))
         k.bone("arm%d" % i, sh, "chest")

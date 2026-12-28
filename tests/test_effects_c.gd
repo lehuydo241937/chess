@@ -1,9 +1,7 @@
-## Part C of docs/TEST_PLAN_SKILLS.md: every effect on a piece in every state.
 extends EffectCase
 
 const KINGS := ["king", "hero king", "egg", "bare egg", "dragon", "dragoneye", "megamech"]
 const NOT_INFECTED := ["helling", "flock", "husk", "thrall", "king", "hero king", "bare egg", "megamech"]
-## Which states an own piece can be in, for each faction. Thralls only serve the Pact.
 const ALLIES := {
 	IRON: ["plain", "armed", "hero", "hurt", "shielded", "infected", "stunned", "big", "king", "hero king"],
 	ELD: ["plain", "armed", "hero", "hurt", "shielded", "stunned", "building", "helling", "flock", "husk", "thrall", "host", "king", "hero king"],
@@ -11,7 +9,6 @@ const ALLIES := {
 	AET: ["plain", "armed", "hero", "hurt", "shielded", "infected", "stunned", "big", "king", "hero king", "megamech"],
 }
 
-## [ability or card, who uses it from d4 on d5: [faction, role] or a state, damage]
 const BLOWS := [["railgun", [IRON, "Archer"], 2], ["devour", [ELD, "Fighter"], 1], ["flame_line", [DRG, "Archer"], 2], ["claw_sweep", [DRG, "Fighter"], 1], ["fire_breath", "dragon", 2],
 	["dragon_fist", "dragoneye", 3], ["missiles", [AET, "Archer"], 1], ["rocket_dash", [AET, "Fighter"], 1], ["wyrmfire", "", 2]]
 
@@ -24,7 +21,7 @@ func striker(s: GameState, who) -> UnitState:
 	if who is Array:
 		return hero(s, 0, who[0], "Pawn", who[1], sq("d4"))
 	var u := put(s, 0, who, sq("d4"))
-	if who == "dragon":  # so that it stands behind d4 and not beside it
+	if who == "dragon":
 		s.place(u, sq("d4"))
 	return u
 
@@ -34,7 +31,7 @@ func test_c1_damage_by_abilities_and_spells() -> void:
 			var s := board()
 			var by: UnitState = striker(s, blow[1]) if blow[1] is Array or blow[1] != "" else hero(s, 0, DRG, "Pawn", "Tanker", sq("d4"))
 			var t := put(s, 1, state, sq("d5"))
-			var foe_guard := hero(s, 1, IRON, "Pawn", "Tanker", sq("a5"))  # moved next to it below
+			var foe_guard := hero(s, 1, IRON, "Pawn", "Tanker", sq("a5"))
 			s.place(foe_guard, sq("d7") if t.offsets.size() == 1 else sq("d8"))
 			if t.is_heroic() and state != "building":
 				t.slots = ["spike_trap"]
@@ -44,7 +41,7 @@ func test_c1_damage_by_abilities_and_spells() -> void:
 			var can := play(s, "wyrmfire", t.pos) if blow[0] == "wyrmfire" else use(s, by, blow[0], by.pos if GameData.skills[blow[0]].target.begins_with("self") else sq("d5"))
 			var what := "%s on %s" % [blow[0], state]
 			if state in BARE or (blow[0] == "wyrmfire" and state in KINGS):
-				if blow[0] == "missiles":  # the guard is a target
+				if blow[0] == "missiles":
 					eq(life(s, t), want, what + ": nothing happens to him")
 					continue
 				no(can, what + ": no target")
@@ -52,7 +49,7 @@ func test_c1_damage_by_abilities_and_spells() -> void:
 			yes(can, what + " is possible")
 			if blow[0] == "devour" and state in ["egg", "dragon", "dragoneye"]:
 				want = want.replace("scales %d" % maxi(0, _scales(state) - 1), "scales %d" % maxi(0, _scales(state) - 2))
-			if blow[0] == "devour" and state == "infected":  # 4 + 1 is enough
+			if blow[0] == "devour" and state == "infected":
 				eq([t.side, t.form], [0, "thrall"], what)
 				continue
 			eq(life(s, t), want, what)
@@ -92,7 +89,7 @@ func test_c2_infection() -> void:
 					go(s, "d4", "d5")
 				"spore_sac", "killed host":
 					if state in ["building", "egg", "bare egg", "stunned"]:
-						continue  # they do not attack
+						continue
 					by = s.add_hero(0, "Pawn", "Tanker" if how == "spore_sac" else "Fighter", sq("d4"))
 					by.slots = ["spore_sac"] if how == "spore_sac" else []
 					by.hp = 9 if how == "spore_sac" else 1
@@ -108,7 +105,7 @@ func test_c2_infection() -> void:
 					s.players[0].sections = {"home": 1}
 					pass_turns(s, 2)
 			if not s.units.has(t.id):
-				continue  # it died from the damage that comes with it
+				continue
 			var expect: Array
 			if state in NOT_INFECTED:
 				expect = [1, 0, 0]
@@ -145,7 +142,6 @@ func test_c3_push_and_pull() -> void:
 			eq(t.acted, false, what + " does not cost its move")
 
 func test_c3_pushed_pieces_get_nothing_from_it() -> void:
-	# A black Pawn on its last row, a black Aether hero on Scrap.
 	for how in ["roar", "dragon_fist", "magnet"]:
 		var s := duel(DRG, AET)
 		s.place(s.king_of(0), sq("h1"))
@@ -189,7 +185,7 @@ func test_c4_healing() -> void:
 					_:
 						pass_turns(s, 2)
 						if u.form != "hero":
-							n = 0  # it says "heroes"
+							n = 0
 				eq(u.hp + parts_hp(u) - before, mini(n, gap), what)
 
 func test_c5_shields() -> void:
@@ -233,7 +229,6 @@ func test_c5_shields_add_up_to_4() -> void:
 	no(play(s, "aegis", sq("d4")), "a full shield takes no more")
 
 func test_c6_one_more_move() -> void:
-	# Text of Haste: "A piece that has already moved can move or attack again."
 	for f in ALLIES:
 		for state in ALLIES[f]:
 			var s := duel(f, IRON)
@@ -244,7 +239,6 @@ func test_c6_one_more_move() -> void:
 			eq(s.can_act(u) and able, able, "and it can move: %s of %s" % [state, f])
 
 func test_c6_haste_is_not_for_pieces_that_have_just_arrived() -> void:
-	# Panel and Glossary: "Can act from the next turn on."
 	var s := duel(ELD)
 	var h := s.spawn_helling(0, sq("d4"))
 	no(play(s, "haste", sq("d4")), "a new Helling")
@@ -318,7 +312,6 @@ func test_c7_traps_against_every_attacker() -> void:
 				eq(lost, damage, what + ": then the attack")
 
 func test_c7_a_flock_strikes_with_what_a_trap_has_left_of_it() -> void:
-	# Glossary: 2 damage from 2 Hellings on. "The attacker takes 2 damage FIRST."
 	var s := duel(ELD, IRON)
 	var u := put(s, 0, "flock", sq("d4"))
 	var h := s.add_hero(1, "Pawn", "Tanker", sq("d5"))
@@ -364,7 +357,6 @@ func test_c7_no_thorns_with_a_guard() -> void:
 	yes("Bodyguard" in GameData.cards.thorn_mail.text, "and the card says so")
 
 func test_c7_royal_switch() -> void:
-	# "When your King is attacked within 2 squares of this hero: it swaps places with him and takes the hit."
 	for state in ["king", "hero king", "egg", "bare egg", "dragoneye"]:
 		var s := duel(IRON, DRG)
 		var k := put(s, 1, state, sq("d5"))
@@ -387,7 +379,6 @@ func test_c7_a_large_attacker_hits_nobody_twice() -> void:
 	yes(k != null, "")
 
 func test_c7_a_stopped_attack_of_a_large_piece_stops_completely() -> void:
-	# "When attacked: the attack does nothing."
 	for trap in ["counter_sigil", "emp"]:
 		var s := duel()
 		var u := s.add_hero(0, "Rook", "Fighter", sq("d3"))
@@ -398,7 +389,6 @@ func test_c7_a_stopped_attack_of_a_large_piece_stops_completely() -> void:
 		s.apply({"t": "move", "id": u.id, "to": ways[0]})
 		eq([a.max_hp - a.hp, b.max_hp - b.hp], [0, 0], trap)
 
-## Can the piece do or suffer anything differently with this item?
 func gains(s: GameState, u: UnitState, card: String) -> bool:
 	var o := MoveFunctions.attack_pattern(u) != "none" and u.form != "egg"
 	match card:
@@ -406,7 +396,7 @@ func gains(s: GameState, u: UnitState, card: String) -> bool:
 			return o and (card != "vampire_fang" or u.max_hp > 1)
 		"winged_boots", "jump_jets":
 			var t := s.clone()
-			for d in MoveFunctions.ALL8 + MoveFunctions.JUMPS:  # somebody to strike on half of the squares
+			for d in MoveFunctions.ALL8 + MoveFunctions.JUMPS:
 				if (d.x + d.y) % 2 == 0 and t.is_free(u.pos + d):
 					t.add_piece(1, "Rook", u.pos + d)
 			var before := MoveFunctions.options(t, t.units[u.id])
@@ -536,7 +526,6 @@ func test_c10_an_aether_king_collects_scrap() -> void:
 	yes("volve" in panel(s, k), "his panel says so")
 
 func test_c11_large_heroes_push_like_small_ones() -> void:
-	# Every enemy that shares an edge with the body and has a free square behind it.
 	for at in ["d4", "a2", "g2", "a7", "g7"]:
 		for from_side in MoveFunctions.ORTHO:
 			var s := duel(DRG)
@@ -552,7 +541,6 @@ func test_c11_large_heroes_push_like_small_ones() -> void:
 					eq(foe.pos, there + from_side, "hero on %s pushes %s" % [names(s.cells_of(h)), names([there])])
 
 func test_c11_a_flock_at_the_edge_that_loses_a_member() -> void:
-	# The attacker is hurt by thorns and moves in: it must stay on the board, 1 square further.
 	var lost := 0
 	var outside := 0
 	for shape in [[v(0, 0), v(1, 0), v(0, 1)], [v(0, 0), v(1, 0), v(1, 1)], [v(0, 0), v(0, 1), v(1, 1)], [v(0, 0), v(1, 0)], [v(0, 0), v(0, 1)], [v(0, 0), v(1, 0), v(2, 0), v(0, 1)]]:
@@ -591,7 +579,6 @@ func test_c11_a_flock_at_the_edge_that_loses_a_member() -> void:
 	eq([lost, outside], [0, 0], "wrong places in all, and outside of the board")
 
 func test_c12_a_piece_that_changes_sides_by_its_own_ability_stops() -> void:
-	# 3 dying Virus hosts turn whoever kills them. The 4th piece is a friend by then.
 	var s := duel(DRG, ELD)
 	var h := s.add_hero(0, "Pawn", "Fighter", sq("d4"))
 	for c in ["c5", "d5", "e5"]:
@@ -634,7 +621,6 @@ func test_c12_a_promoted_hero_without_room_stays_small() -> void:
 	yes(h.offsets.size() in [1, 2] and s.cells_of(h).all(func(c): return s.unit_at(c) == h), "and nobody is run over")
 
 func test_c12_thinking_ahead_does_not_move_the_pieces() -> void:
-	# The computer tries moves on copies that share their pieces. A growing hero pushes friends aside.
 	var s := duel(ELD)
 	s.add_hero(0, "Pawn", "Fighter", sq("d7"))
 	var mates: Array = ["c8", "e8"].map(func(c): return s.add_piece(0, "Rook", sq(c)))
@@ -677,7 +663,6 @@ func test_c12_a_stunned_helling_does_not_wake_by_joining() -> void:
 	no(s.can_act(a) and a.offsets.size() == 2, "a flock with a stunned member")
 
 func test_c12_recall_moves_no_building() -> void:
-	# "It never moves again."
 	var s := duel(ELD)
 	var h := s.add_hero(0, "Pawn", "Tanker", sq("d4"))
 	no(play(s, "recall", sq("d4")), "Recall")

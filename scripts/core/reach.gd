@@ -1,21 +1,11 @@
-## Which squares around a piece something is about: the small maps in the piece panel, on cards
-## and in the compendium. All squares count from the anchor of the piece, forward for White is +y.
-##
-## A map is {"cells": {square: kind}, "also": [squares], "arrows": [[from, to], ...]}, or empty
-## if the text has nothing to do with squares. Kinds:
-##   move    it can go there          foe     enemies there are hit
-##   both    it can go or strike      friend  allies there are helped
-##   new     something appears there  scrap   Scrap there is used
-##   king    the King may be there    aim     an example of a target; "also" is hit with it
 class_name Reach
 extends RefCounted
 
 const ONE := [Vector2i.ZERO]
-## How far moves without an end are drawn.
 const VIEW := 4
 const UP := Vector2i(0, 1)
 
-static var _moves := {}  ## what a piece looks like -> its map
+static var _moves := {}
 
 static func _map(cells: Dictionary, also: Array = [], arrows: Array = []) -> Dictionary:
 	return {"cells": cells, "also": also, "arrows": arrows}
@@ -32,7 +22,6 @@ static func _far(offsets: Array, c: Vector2i) -> int:
 		best = mini(best, GameState.dist(o, c))
 	return best
 
-## Every square up to `reach` away from the body.
 static func around(offsets: Array, reach: int) -> Array:
 	var out: Array = []
 	for o in offsets:
@@ -43,7 +32,6 @@ static func around(offsets: Array, reach: int) -> Array:
 					out.append(c)
 	return out
 
-## Straight lines in all eight directions from every square of the body.
 static func lines(offsets: Array, reach: int) -> Array:
 	var out: Array = []
 	for o in offsets:
@@ -56,7 +44,6 @@ static func lines(offsets: Array, reach: int) -> Array:
 					out.append(c)
 	return out
 
-## The square straight ahead of the body, `n` away.
 static func _ahead(offsets: Array, n: int, side: int) -> Vector2i:
 	var f := UP * MoveFunctions.forward(side)
 	var c := Vector2i.ZERO
@@ -64,7 +51,6 @@ static func _ahead(offsets: Array, n: int, side: int) -> Vector2i:
 		c += f
 	return c + f * n
 
-## Arrows from the squares beside the body to one further away.
 static func _outwards(offsets: Array) -> Array:
 	var out: Array = []
 	for c in around(offsets, 1):
@@ -144,8 +130,6 @@ static func of_card(card: String, offsets := ONE, side := 0) -> Dictionary:
 			return _map(_of_kind(around(offsets, 1), "new"))
 	return {}
 
-## Where the piece could go and strike if nothing but its target were around. Asks the rules
-## themselves, so items and strange bodies are always right.
 static func of_moves(s: GameState, u: UnitState) -> Dictionary:
 	var fresh := not u.has_moved and u.form == "normal" and u.base == "Pawn"
 	var key := "%s %s %s %s %d %s %s %s" % [u.form, u.faction, u.base, u.role, u.side, u.offsets, u.items, fresh]
@@ -155,7 +139,6 @@ static func of_moves(s: GameState, u: UnitState) -> Dictionary:
 	for side in 2:
 		t.players[side].faction = s.players[side].faction
 	var me := u.copy()
-	# On the row of its pawns, where the first step may be two squares.
 	me.pos = Vector2i(50, 1 if u.side == 0 else 6)
 	for c in around(me.offsets, VIEW) + me.offsets:
 		t.tiles[me.pos + c] = {"env": "", "level": 0, "owner": 0}

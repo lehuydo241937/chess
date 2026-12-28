@@ -1,9 +1,3 @@
-## The scene in which a chess piece turns into a hero (or an egg, a dragon, a MegaMech).
-## The first time in a match it is played in full, and the piece itself is transformed in the
-## way of its faction: armour flies in and slams on (Iron), something breaks out of it or drags
-## it down and takes its place (Eldritch), a dragon dresses it, carries it or grows out of it
-## (Dragon), its panels turn and fold into a robot (Aether). After that only a quick version is
-## shown. A click or key skips it.
 class_name Entrance
 extends Node3D
 
@@ -16,19 +10,14 @@ const PILLAR := preload("res://scr/shader/pillar.gdshader")
 const STYLE := {"Iron Sovereignty": 0, "Eldritch Pact": 1, "Dragon Soul": 2, "Aether-Mech": 3}
 const GLOW := [Color("ff9a3a"), Color("a6ff3c"), Color("ff6a1e"), Color("4fe9ff")]
 const GORE := Color("4a1430")
-const DIM := 0.62  ## how much of the daylight goes away
+const DIM := 0.62
 
-## The shaders know them by their number.
 const WAYS := ["armoury", "infest", "ritual", "warrior", "rider", "become", "unfold"]
-## Eldritch heroes that are not born but called.
 const CALLED := ["Rook Archer", "Rook Tanker", "Queen Tanker"]
-## Dragon heroes that are dragons, or half of one.
 const DRAGONS := ["Rook Tanker", "Rook Fighter"]
 
-## What the panels of a chess piece can become in a robot.
 const PLATES := ["torso", "shoulder", "arm", "legs", "gear", "mount", "cloth", "body"]
 
-## When each kind of part arrives: its beginning and length as a share of the transformation.
 const TIMES := {
 	"armoury": {"base": Vector2(0.00, 0.22), "body": Vector2(0.04, 0.34), "wheel": Vector2(0.08, 0.40), "mount": Vector2(0.06, 0.52), "legs": Vector2(0.08, 0.40),
 		"torso": Vector2(0.22, 0.42), "arm": Vector2(0.34, 0.30), "shoulder": Vector2(0.38, 0.36), "gear": Vector2(0.46, 0.34), "wing": Vector2(0.55, 0.30),
@@ -53,22 +42,21 @@ const TIMES := {
 		"wing": Vector2(0.52, 0.36), "weapon": Vector2(0.62, 0.38), "cloth": Vector2(0.62, 0.30), "spike": Vector2(0.52, 0.30), "sac": Vector2(0.56, 0.30)},
 }
 
-# Seconds into the full scene.
-const START := 0.45  ## the transformation begins
-const BUILT := 2.40  ## the last part is in place
+const START := 0.45
+const BUILT := 2.40
 const HIT := 2.52
 const AWAY := 3.10
 const FULL := 3.55
 const SHORT := 0.62
-const LONGER := {"become": 0.6}  ## growing into a dragon takes its time
-const APART := 0.07  ## two parts that land closer together are heard as one
+const LONGER := {"become": 0.6}
+const APART := 0.07
 
 var _world: MatchMonitor
 var _seen := {}
 var _tween: Tween
 var _skipping := false
 var _full := false
-var _strokes := []  ## when parts are heard
+var _strokes := []
 var _piece: ChessPiece
 var _old: UnitState
 var _new: UnitState
@@ -78,21 +66,20 @@ var _turned := 0.0
 var _mid := Vector3.ZERO
 var _reach := 1.0
 var _way := ""
-# The moments of this scene in seconds
 var _built := BUILT
 var _hit := HIT
 var _away := AWAY
 var _end := FULL
-var _orbit := Vector2(-30, 22)  ## the camera goes around from here to there, in degrees
-var _facing := 0.0  ## the direction of the audience
-var _ghost: ChessPiece  ## what stood here before
-var _ghost_way := Vector3.ZERO  ## from its square to the middle of the stage
+var _orbit := Vector2(-30, 22)
+var _facing := 0.0
+var _ghost: ChessPiece
+var _ghost_way := Vector3.ZERO
 var _surfaces: Array[ShaderMaterial] = []
 var _shell: Array[ShaderMaterial] = []
-var _rings: Array = []  ## of an evolved unit: not a part of its model
-var _dressed: Array = []  ## meshes that wear a shader of the scene
-var _cues: Array = []  ## [time, call, runs even when skipped]
-var _crowd: Array = []  ## pieces standing in front of the stage
+var _rings: Array = []
+var _dressed: Array = []
+var _cues: Array = []
+var _crowd: Array = []
 var _daylight := {}
 var _spot := SpotLight3D.new()
 var _lamp := OmniLight3D.new()
@@ -136,11 +123,9 @@ func setup(world: MatchMonitor) -> void:
 func _exit_tree() -> void:
 	_set_daylight(0.0)
 
-## What counts as the same transformation.
 static func key(u: UnitState) -> String:
 	return "%s %s %s %s" % [u.form, u.faction, u.base, u.role] if u.form in ["hero", "normal"] else u.form
 
-## How this unit comes into being.
 static func way(u: UnitState) -> String:
 	if u.form in ["dragon", "megamech"]:
 		return "become" if u.form == "dragon" else "unfold"
@@ -156,11 +141,9 @@ static func way(u: UnitState) -> String:
 			return "unfold"
 	return "armoury"
 
-## The piece that is being transformed, while it is still on stage.
 func old_piece() -> ChessPiece:
 	return _ghost
 
-## A new match: everything is new again.
 func forget() -> void:
 	skip()
 	_seen.clear()
@@ -181,7 +164,6 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		skip()
 
-## Turns the piece on screen into `u`. Returns when the stage is clear again.
 func play(p: ChessPiece, u: UnitState, color: Color) -> void:
 	_piece = p
 	_old = p.info.copy()
@@ -220,12 +202,9 @@ func play(p: ChessPiece, u: UnitState, color: Color) -> void:
 	await _tween.finished
 	_clear_stage()
 
-# --- What happens when ----------------------------------------------------
-
 func _cue(time: float, what: Callable) -> void:
 	_cues.append([time, what])
 
-## A moment of the transformation in seconds.
 func _when(p: float) -> float:
 	return lerpf(START, _built, p) if _full else p * 0.5
 
@@ -243,12 +222,9 @@ func _plan(color: Color) -> void:
 	_plan_arrivals()
 	_cues.sort_custom(func(a, b): return a[0] < b[0])
 
-## The faction of the hero plays the whole scene: open, some moments of its own, a stroke for
-## every kind of part, and in the end the class (tools/audio/match.py).
 func _sound(what: String, pitch := 1.0) -> void:
 	Sound.side(_new.faction, what, pitch)
 
-## The noises and sparks that belong to the way the piece is transformed.
 func _plan_way(at: Vector3) -> void:
 	var fx := _world.effects
 	var chest := _mid + Vector3(0, 0.9, 0)
@@ -320,7 +296,6 @@ func _plan_way(at: Vector3) -> void:
 			_cue(_when(0.17), func(): fx.burst(chest, _glow, 22, 3.5))
 			_cue(_when(0.60), _sound.bind("whir"))
 
-## Every kind of part makes itself heard when it arrives.
 func _plan_arrivals() -> void:
 	_strokes.clear()
 	if _way == "ritual":
@@ -334,7 +309,7 @@ func _plan_arrivals() -> void:
 			groups[m.kind] = []
 		groups[m.kind].append([landed, m.at])
 	var i := 0
-	var firsts := []  # the first part of each kind
+	var firsts := []
 	for kind in groups:
 		var spots: Array = groups[kind]
 		if kind in ["base", "body", "mount"]:
@@ -347,13 +322,12 @@ func _plan_arrivals() -> void:
 		if _full:
 			firsts.append([_when(spots[0][0]), "plate" if _way == "armoury" and kind in ["weapon", "torso"] else "part", 0.9 + 0.05 * (i % 5)])
 	firsts.sort_custom(func(a, b): return a[1] == "plate" and b[1] != "plate" if a[1] != b[1] else a[0] < b[0])
-	for f in firsts:  # the heavy ones before the others
+	for f in firsts:
 		if _strokes.all(func(t): return absf(t - f[0]) >= APART):
 			_strokes.append(f[0])
 			_cue(f[0], _sound.bind(f[1], f[2]))
 	_strokes.sort()
 
-## Seconds into the scene at which a part can be heard landing.
 func strokes() -> Array:
 	return _strokes
 
@@ -372,7 +346,6 @@ func _arrive(kind: String, at: Vector3, first: bool) -> void:
 		_:
 			fx.burst(at, _glow, 7, 2.8, 2.2)
 
-## The parts of the new model with their places in the world.
 func _parts() -> Array:
 	var all := []
 	for mesh: MeshInstance3D in _piece.meshes():
@@ -384,7 +357,6 @@ func _parts() -> Array:
 			all.append({"kind": part.kind, "order": order, "at": mesh.global_transform * part.at, "points": part.points})
 	return all
 
-## The class of the hero shows itself.
 func _finish() -> void:
 	var fx := _world.effects
 	var floor_at := _mid + Vector3(0, 0.2, 0)
@@ -420,7 +392,6 @@ func _later(seconds: float, what: Callable) -> void:
 	t.tween_interval(maxf(seconds, 0.001))
 	t.tween_callback(what)
 
-## Everything on screen follows from the time in the scene.
 func _at(t: float) -> void:
 	while not _cues.is_empty() and _cues[0][0] <= t:
 		var cue: Array = _cues.pop_front()
@@ -431,7 +402,6 @@ func _at(t: float) -> void:
 	if not _full:
 		_build(t / 0.50)
 		return
-	# A dragon needs room to fly in, so the camera takes its time.
 	var near := smoothstep(0.0, 1.05 if _way in ["warrior", "rider"] else 0.55, t) * (1.0 - smoothstep(_away, _end, t))
 	_set_daylight(near)
 	_set_lamps(t, near)
@@ -445,7 +415,6 @@ func _at(t: float) -> void:
 	_props.show_at(p, t)
 	_present(t, p)
 
-## The old piece stays on stage as a model of its own.
 func _keep_old() -> void:
 	_ghost = ChessPiece.new()
 	_ghost.posing = true
@@ -465,7 +434,6 @@ func _keep_old() -> void:
 		m.set_shader_parameter("height", _ghost.height)
 		_shell.append(m)
 
-## The model of the unit is replaced by the new one, with nothing of it to be seen yet.
 func _switch() -> void:
 	_piece.show_unit(_new, _world.state.players[_new.side].dragon_eye)
 	_piece.place(_new.pos)
@@ -489,14 +457,12 @@ func _switch() -> void:
 	if _ghost != null and _way == "unfold":
 		_choose_targets()
 
-## Every panel of the old piece folds into a plate of the robot.
 func _choose_targets() -> void:
 	var back := Basis(Vector3.UP, -_turned if _ghost.info.side == 0 else PI - _turned)
 	var plates := PackedVector3Array()
 	for part in _parts():
 		if part.kind in PLATES:
 			plates.append(back * (part.at - _mid))
-	# Six petals of the crown, two doors, two halves of the foot; each takes the nearest plate.
 	var spots := PackedVector3Array()
 	for i in 10:
 		var side := Vector3(cos(i * TAU / 6), 0, sin(i * TAU / 6)) if i < 6 else Vector3(1 if i % 2 else -1, 0, 0)
@@ -509,7 +475,6 @@ func _choose_targets() -> void:
 	for m in _shell:
 		m.set_shader_parameter("targets", spots)
 
-## p runs from 0 to 1 while the parts come together, and on while they cool down.
 func _build(p: float) -> void:
 	var flight := _landing(p) if _way == "rider" else Transform3D.IDENTITY
 	var swim := 1.0 - smoothstep(0.30, 0.43, p)
@@ -523,7 +488,6 @@ func _build(p: float) -> void:
 			m.set_shader_parameter("mount", flight)
 			m.set_shader_parameter("swim", swim)
 
-## Where the riding dragon is: down from the sky behind, in a curve, onto its square.
 func _landing(p: float) -> Transform3D:
 	var k := clampf(p / 0.43, 0.0, 1.0)
 	k = 1.0 - pow(1.0 - k, 1.5)
@@ -537,7 +501,6 @@ func _landing(p: float) -> Transform3D:
 	var pitch := -atan2(way_.y, Vector2(way_.x, way_.z).length()) * level
 	return Transform3D(Basis.from_euler(Vector3(pitch, yaw, -way_.x / maxf(way_.length(), 0.1) * 0.9 * level)), at)
 
-## What happens to the old piece meanwhile.
 func _take_apart(t: float, p: float) -> void:
 	if _ghost == null:
 		return
@@ -553,14 +516,14 @@ func _take_apart(t: float, p: float) -> void:
 	var size := Vector3.ONE
 	var rattle := Vector3(sin(t * 83.0), 0, cos(t * 71.0))
 	match _way:
-		"armoury":  # it stands to attention while the armour closes over it from the feet up
+		"armoury":
 			for step in [[0.26, 0.44, 0.42], [0.46, 0.62, 0.30], [0.80, 0.86, 0.60]]:
 				line += tall * step[2] * smoothstep(step[0], step[1], p)
 			shift += rattle * 0.02 * wake
 		"infest":
 			shift += rattle * (0.02 + 0.06 * smoothstep(0.0, 0.3, p)) * wake
 			turn += Vector3(rattle.z, 0, rattle.x) * 0.07 * smoothstep(-0.05, 0.3, p)
-		"ritual":  # it is lifted, held and pulled under
+		"ritual":
 			var lift := smoothstep(-0.10, 0.14, p) * 0.45
 			var pull := pow(clampf((p - 0.20) / 0.22, 0.0, 1.0), 2.0)
 			shift += Vector3(0, lift - pull * (tall + 0.9), 0) + rattle * 0.03 * smoothstep(0.1, 0.2, p)
@@ -569,7 +532,7 @@ func _take_apart(t: float, p: float) -> void:
 		"warrior":
 			line = (tall + 0.75) * smoothstep(0.24, 0.66, p)
 			shift.y += 0.16 * smoothstep(0.0, 0.3, p)
-		"rider":  # up, and into the saddle of the dragon that slides in below
+		"rider":
 			var jump := clampf((p - 0.14) / 0.29, 0.0, 1.0)
 			var seat := 1.05
 			shift.y += seat * smoothstep(0.0, 1.0, jump) + 1.9 * sin(jump * PI)
@@ -590,10 +553,9 @@ func _take_apart(t: float, p: float) -> void:
 		m.set_shader_parameter("line", line)
 		m.set_shader_parameter("thin", lerpf(1.0, 0.66, smoothstep(0.10, 0.42, p)))
 
-## The hero lands, and turns from the audience to the enemy.
 func _present(t: float, p: float) -> void:
 	var up := 0.0
-	if _way == "ritual":  # it climbs out of the hole the piece went down
+	if _way == "ritual":
 		up = -(_piece.height + 0.5) * (1.0 - _climb(p))
 	elif _new.role == "Tanker" or _new.form in ["megamech", "dragon"]:
 		up = 0.45 * smoothstep(_built - 0.12, _built + 0.02, t) * (1.0 - smoothstep(_built + 0.04, _hit, t))
@@ -604,8 +566,6 @@ func _present(t: float, p: float) -> void:
 func _climb(p: float) -> float:
 	var k := clampf((p - 0.50) / 0.44, 0.0, 1.0)
 	return clampf(k + 0.045 * sin(k * TAU * 3.0) * (1.0 - k), 0.0, 1.0)
-
-# --- The stage ------------------------------------------------------------
 
 func _environment() -> Environment:
 	return (_world.get_node("Surroundings/WorldEnvironment") as WorldEnvironment).environment
@@ -619,7 +579,6 @@ func _set_daylight(near: float) -> void:
 		elif is_instance_valid(l):
 			l.light_energy = _daylight[l] * (1.0 - (DIM + 0.18) * near)
 
-## Pieces between the camera and the hero disappear for the time being.
 func _find_crowd(way: Vector3) -> void:
 	_crowd.clear()
 	for p: ChessPiece in _world.pieces.values():
@@ -638,13 +597,11 @@ func _fade_crowd(gone: float) -> void:
 
 func _set_stage() -> void:
 	var cam := _world.camera
-	# As close as the taller of the two, and the ground it covers, allow.
 	var tall := maxf(_piece.height, _ghost.height)
 	cam.focus_at = _mid + Vector3(0, clampf(tall * 0.5, 0.95, 1.9), 0)
 	cam.focus_zoom = maxf((tall + 1.9) * 0.049, [0.0, 0.0, 0.28, 0.28, 0.36][mini(_new.offsets.size(), 4)])
 	if _way == "warrior":
 		cam.focus_zoom = maxf(cam.focus_zoom, 0.215 * lerpf(1.0, _reach, 0.75))
-	# Long heroes are seen from the side, everyone else from the front.
 	_orbit = Vector2(-72, -34) if GameData.size_text(_new.offsets) == "1x2" else Vector2(-30, 22)
 	_world.ui.title_card.set_unit(_new, _glow)
 	var way := cam.camera.global_position - _mid
@@ -662,7 +619,7 @@ func _set_stage() -> void:
 	_pillar.material_override.set_shader_parameter("glow", _glow)
 	for n: Node3D in [_spot, _lamp, _sigil, _pillar]:
 		n.visible = true
-	_sigil.visible = _style != 1  # Eldritch ground is alive instead
+	_sigil.visible = _style != 1
 	_props.set_up(_way, _mid, _facing, _reach, _piece.height)
 
 func _set_lamps(t: float, near: float) -> void:

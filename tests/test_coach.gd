@@ -1,4 +1,3 @@
-## The short hints for somebody who plays a faction for the first time.
 extends ViewCase
 
 func test_the_first_match_explains_itself() -> void:
@@ -65,7 +64,6 @@ func test_what_is_known_is_saved() -> void:
 	Session.read(file)
 	eq(Session.known, [IRON, ELD], "read again")
 	eq(Session.level, 2, "and the strength")
-	# A save from before: whoever has opened a faction knows the one before it.
 	var old := ConfigFile.new()
 	old.set_value("progress", "unlocked", [IRON, ELD])
 	old.save(file)

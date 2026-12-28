@@ -1,12 +1,3 @@
-## The whole match as pure data plus the rules that change it. It knows nothing
-## about nodes, so the computer player and the tests can run it on their own.
-##
-## Everything goes through apply(action):
-##   {"t": "move",  "id", "to"}
-##   {"t": "skill", "id", "skill", "to"}
-##   {"t": "card",  "card", "to", "section"}
-##   {"t": "end"}
-## Each change is also written to `events`, which the 3D view plays back.
 class_name GameState
 extends RefCounted
 
@@ -17,22 +8,20 @@ const MANA_CAP := 12
 const HAND_LIMIT := 8
 const DRAW_TURN := 150
 const RESPAWN_TURNS := 2
-const LAND_WAKES_EVERY := 2  ## turns: when Eldritch land infects and spawns
+const LAND_WAKES_EVERY := 2
 const FLOCK_LIMIT := 6
 const SHIELD_LIMIT := 4
 const PART_HP := 3
 const TIER_AT := [3, 7, 12]
 const BACK_RANK := ["Rook", "Knight", "Bishop", "Queen", "King", "Bishop", "Knight", "Rook"]
-## Traps that make an attack do nothing.
 const STOPS := ["counter_sigil", "emp"]
-## Which MegaMech square holds which part.
 const PART_ORDER := ["Tanker", "Fighter", "Archer", "Supporter"]
 
-var units: Dictionary = {}       ## id -> UnitState
-var grid: Dictionary = {}        ## cell -> id
-var tiles: Dictionary = {}       ## cell -> {env, level, owner}
-var scrap: Dictionary = {}       ## cell -> amount
-var en_passant: Dictionary = {}  ## skipped cell -> pawn id
+var units: Dictionary = {}
+var grid: Dictionary = {}
+var tiles: Dictionary = {}
+var scrap: Dictionary = {}
+var en_passant: Dictionary = {}
 var players: Array[PlayerState] = [PlayerState.new(), PlayerState.new()]
 var turn := 0
 var turn_number := 1
@@ -44,8 +33,6 @@ var rng_state := 1
 var events: Array[Dictionary] = []
 var recording := true
 var _shares_units := false
-
-# --- Setup ---------------------------------------------------------------
 
 static func blank(factions: Array) -> GameState:
 	var s := GameState.new()
@@ -94,8 +81,6 @@ func clone() -> GameState:
 	s.recording = false
 	return s
 
-## A copy for searching: it shares its pieces with this state until an action changes
-## them. Only safe while this state itself stays as it is.
 func clone_light() -> GameState:
 	var s := GameState.new()
 	s.units = units.duplicate()
@@ -120,8 +105,6 @@ func _own_all() -> void:
 		for id in units:
 			units[id] = units[id].copy()
 
-## A copy holding only what `side` may know: enemy traps are gone, enemy cards are
-## unknown and dice are rerolled. The computer player thinks on one of these.
 func clone_seen_by(side: int, salt: int) -> GameState:
 	var s := clone()
 	s.rng_state = (rng_state ^ (salt * 7919)) & 0x7fffffff | 1
@@ -163,8 +146,6 @@ func make_hero(u: UnitState, role: String) -> void:
 	u.lives = 1 if is_host(u) else 0
 	refresh_hp(u)
 
-# --- Queries -------------------------------------------------------------
-
 func unit_at(c: Vector2i) -> UnitState:
 	return units.get(grid.get(c, 0))
 
@@ -180,25 +161,18 @@ func king_of(side: int) -> UnitState:
 func is_free(c: Vector2i) -> bool:
 	return tiles.has(c) and not grid.has(c)
 
-## Is there room for the whole body with its anchor on `c`?
 func fits(u: UnitState, c: Vector2i) -> bool:
 	for o in u.offsets:
 		if not tiles.has(c + o) or grid.get(c + o, u.id) != u.id:
 			return false
 	return true
 
-# --- Big pieces ----------------------------------------------------------
-
-## Where a stepping-aside friend looks for a place, best first. Forward is +y.
 const ASIDE := [
 	Vector2i(0, 1), Vector2i(-1, 1), Vector2i(1, 1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, -1), Vector2i(1, -1),
 	Vector2i(0, 2), Vector2i(-1, 2), Vector2i(1, 2), Vector2i(-2, 2), Vector2i(2, 2), Vector2i(-2, 1), Vector2i(2, 1), Vector2i(-2, 0), Vector2i(2, 0),
 	Vector2i(0, -2), Vector2i(-1, -2), Vector2i(1, -2), Vector2i(-2, -1), Vector2i(2, -1), Vector2i(-2, -2), Vector2i(2, -2),
 ]
 
-## How `u` could grow into `shape` while keeping the square it stands on: {"at": anchor,
-## "aside": [[id, square], ...]} with as few friends as possible stepping aside. Empty if
-## it cannot. Enemies, the King, structures and other big pieces do not make room.
 func room_for(u: UnitState, shape: Array) -> Dictionary:
 	if shape.size() == 1:
 		return {"at": u.pos, "aside": []}
@@ -236,7 +210,6 @@ func _make_way(u: UnitState, body: Array):
 		out.append([t.id, to])
 	return out
 
-## Spreads a unit over more squares. It stays as it is when there is no room.
 func grow(u: UnitState, shape: Array) -> bool:
 	if shape.size() == u.offsets.size():
 		return true
@@ -250,7 +223,6 @@ func grow(u: UnitState, shape: Array) -> bool:
 	place(u, room.at)
 	return true
 
-## Back to a single square.
 func shrink(u: UnitState) -> void:
 	if u.offsets.size() == 1:
 		return
@@ -278,7 +250,6 @@ func units_dist(a: UnitState, b: UnitState) -> int:
 		best = mini(best, unit_dist(a, b.pos + o))
 	return best
 
-## Units of `side` within `reach` squares of `u`, nearest first, without `u`.
 func near(u: UnitState, side: int, reach: int) -> Array:
 	var found: Array = []
 	for t in units.values():
@@ -299,7 +270,6 @@ func free_cells_around(u: UnitState) -> Array:
 				out.append(c)
 	return out
 
-## Eldritch Archers and Fighters: weak bodies that come back and spread the Virus.
 func is_host(u: UnitState) -> bool:
 	return u.form == "hero" and u.faction == "Eldritch Pact" and u.base != "King" and (u.role == "Archer" or u.role == "Fighter")
 
@@ -370,7 +340,6 @@ func king_threatened(side: int) -> bool:
 			return true
 	return false
 
-## Does a hero near the King hold a Royal Switch for him?
 func _switch_near(k: UnitState) -> UnitState:
 	if k.base == "King" and k.offsets.size() == 1:
 		for h in near(k, k.side, 2):
@@ -378,8 +347,6 @@ func _switch_near(k: UnitState) -> UnitState:
 				return h
 	return null
 
-## Tries every order of attacks on the King of `side`. Only needed if he may change places on the
-## way, because other enemies reach him there.
 func _can_fall(side: int) -> bool:
 	for u in units.values():
 		if u.side == side or not can_act(u):
@@ -393,9 +360,6 @@ func _can_fall(side: int) -> bool:
 				return true
 	return false
 
-## The enemies whose attacks could kill the King of `side` in one turn, or none if his shield,
-## scales, parts, guards and traps are enough. Abilities are not counted.
-## `attacks` is how many of them they make.
 func king_danger(side: int, attacks := AP_PER_TURN) -> Array:
 	var k := king_of(side)
 	if k == null:
@@ -415,7 +379,6 @@ func king_danger(side: int, attacks := AP_PER_TURN) -> Array:
 	var blows: Array = foes.map(func(u): return damage_of(u))
 	blows.sort()
 	blows.reverse()
-	# They have three attacks. The weakest are spent on whatever stops an attack.
 	var stopped: int = near(k, side, 1).filter(func(g): return g.form == "hero" and g.role == "Tanker" and g.guard_ready and g.stunned == 0).size()
 	stopped += k.slots.filter(func(c): return c in STOPS).size() + k.parts.filter(func(p): return p.trap in STOPS).size()
 	blows = blows.slice(0, maxi(0, mini(attacks, blows.size()) - stopped))
@@ -438,7 +401,6 @@ func king_danger(side: int, attacks := AP_PER_TURN) -> Array:
 			return foes
 	return []
 
-## The Tanker that will take the next hit for `t`, or null.
 func guard_of(t: UnitState) -> UnitState:
 	if t.form == "hero" and t.role == "Tanker":
 		return null
@@ -450,7 +412,6 @@ func guard_of(t: UnitState) -> UnitState:
 func skill_list(u: UnitState) -> Array:
 	return SkillRules.list(self, u)
 
-## Every legal action for the player whose turn it is, except ending the turn.
 func actions() -> Array:
 	var out: Array = []
 	if winner != -1 or is_draw or not can_go_on():
@@ -478,15 +439,11 @@ func actions() -> Array:
 func can_act(u: UnitState) -> bool:
 	return u.side == turn and not u.acted and u.stunned == 0 and winner == -1
 
-## Whether it can move or attack now, for an action or for free.
 func can_move(u: UnitState) -> bool:
 	return can_act(u) and (players[turn].ap > 0 or u.free_moves > 0)
 
-## Whether an action or a free move is left this turn.
 func can_go_on() -> bool:
 	return players[turn].ap > 0 or units.values().any(func(u): return u.free_moves > 0 and can_act(u))
-
-# --- Actions -------------------------------------------------------------
 
 func apply(a: Dictionary) -> bool:
 	if winner != -1 or is_draw:
@@ -514,7 +471,7 @@ func _move(id: int, to: Vector2i) -> bool:
 		return false
 	var o := MoveFunctions.options(self, u)
 	if to in o.moves:
-		if _shares_units and u.base != "King" and not (u.base == "Pawn" and u.form == "hero"):  # these may move others as well
+		if _shares_units and u.base != "King" and not (u.base == "Pawn" and u.form == "hero"):
 			u = u.copy()
 			units[id] = u
 		else:
@@ -538,7 +495,6 @@ func _pay_move(u: UnitState) -> void:
 		players[turn].ap -= 1
 	spend_move(u)
 
-## The piece has moved, attacked or done something else instead.
 func spend_move(u: UnitState) -> void:
 	if u.extra > 0:
 		u.extra -= 1
@@ -546,14 +502,12 @@ func spend_move(u: UnitState) -> void:
 		u.acted = true
 	u.free_moves = mini(u.free_moves, u.extra + int(not u.acted))
 
-## One more move or attack this turn, whether it has made its own already or not.
 func grant_move(u: UnitState) -> void:
 	if u.acted:
 		u.acted = false
 	else:
 		u.extra += 1
 
-## The same from a card: this one costs no action.
 func grant_free_move(u: UnitState) -> void:
 	grant_move(u)
 	u.free_moves += 1
@@ -573,8 +527,6 @@ func _walk(u: UnitState, to: Vector2i) -> void:
 		en_passant[Vector2i(from.x, (from.y + to.y) / 2)] = u.id
 	step_to(u, to)
 
-## Moves a unit, tells the view and applies what is on the square. An enemy that is pushed or
-## pulled there gets nothing from it: `forced`.
 func step_to(u: UnitState, to: Vector2i, how := "move", forced := false) -> void:
 	var from := u.pos
 	place(u, to)
@@ -640,19 +592,16 @@ func take_scrap(c: Vector2i) -> int:
 	ev({"e": "scrap", "to": c, "n": 0})
 	return n
 
-# --- Combat --------------------------------------------------------------
-
-## What came of one blow.
 enum {SURVIVED, KILLED, GUARD_KILLED, STOPPED}
 
 func _attack(u: UnitState, to: Vector2i) -> void:
 	var ranged := MoveFunctions.is_ranged(u)
 	var victims := MoveFunctions.victims(self, u, to)
-	if victims.size() > 1:  # whoever stops the attack stops it for all of them
+	if victims.size() > 1:
 		var first := victims.filter(func(t): return _next_trap(t) in STOPS)
 		victims = first + victims.filter(func(t): return not t in first)
 	var damage := damage_of(u)
-	var way := to - u.pos  # a flock that loses members on the way has its anchor elsewhere
+	var way := to - u.pos
 	var body := u.offsets.size()
 	u.next_bonus = 0
 	u.has_moved = true
@@ -687,12 +636,9 @@ func _attack(u: UnitState, to: Vector2i) -> void:
 			return
 	step_to(u, to)
 
-## The damage a flock no longer does because it had `body` members when the attack began.
 static func _flock_loss(u: UnitState, body: int) -> int:
 	return body / 2 - u.offsets.size() / 2 if u.form == "helling" else 0
 
-## One attack against one target, with everything that can interfere. `struck`: who has been hit
-## by this attack already; nobody is hit twice.
 func _strike(u: UnitState, t: UnitState, damage: int, cell: Vector2i, struck: Array) -> int:
 	var h := _switch_near(t)
 	if h != null:
@@ -755,7 +701,6 @@ func _swap(a: UnitState, b: UnitState) -> void:
 	grid[b.pos] = b.id
 	ev({"e": "swap", "id": a.id, "with": b.id})
 
-## The trap that the next attack on it sets off.
 func _next_trap(t: UnitState) -> String:
 	for part in t.parts:
 		if part.trap != "":
@@ -783,8 +728,6 @@ static func _without(list: Array, value) -> Array:
 	out.erase(value)
 	return out
 
-## Deals damage. kind is "attack", or "skill"/"trap"/... which cannot touch a bare King.
-## Returns true if the unit left the board.
 func hit(t: UnitState, amount: int, kind: String, by: UnitState, cell: Vector2i) -> bool:
 	if winner != -1 or not units.has(t.id) or amount <= 0:
 		return false
@@ -841,7 +784,6 @@ static func _connected(cells: Array) -> bool:
 				open.append(c + d)
 	return seen.size() == cells.size()
 
-## Sets a new body shape and keeps the anchor on one of its cells.
 func _set_cells(t: UnitState, offsets: Array) -> void:
 	var anchor: Vector2i = Vector2i.ZERO if Vector2i.ZERO in offsets else offsets[0]
 	t.pos += anchor
@@ -910,7 +852,6 @@ func _die(t: UnitState, by: UnitState) -> void:
 		if has_aether():
 			add_scrap(t.pos, 2 if t.form == "hero" else 1)
 
-## The mana this side will start its next turn with, as things stand.
 func next_mana(side: int) -> int:
 	var p := players[side]
 	var n := mini(MANA_CAP, mini(MANA_GROWTH_CAP, p.max_mana + 1) + p.momentum)
@@ -925,7 +866,6 @@ func gain_mana(side: int, n: int) -> void:
 	else:
 		p.momentum += n
 
-## Kings never change sides, but the infection eats the scales or shell that protect them.
 func infect(t: UnitState, n: int, by_side: int) -> void:
 	if t.armor > 0 and t.side != by_side:
 		n = mini(n, t.armor)
@@ -962,8 +902,6 @@ func infect(t: UnitState, n: int, by_side: int) -> void:
 
 func infection_limit(t: UnitState) -> int:
 	return 5 if t.form == "hero" else 3
-
-# --- Healing and growth --------------------------------------------------
 
 func refresh_hp(u: UnitState) -> void:
 	var n := max_hp_of(u)
@@ -1034,8 +972,6 @@ func spawn_helling(side: int, c: Vector2i) -> UnitState:
 	ev({"e": "spawn", "id": u.id})
 	return u
 
-# --- Turn flow -----------------------------------------------------------
-
 func _end_turn() -> void:
 	for u in units.values():
 		if u.side == turn:
@@ -1095,7 +1031,6 @@ func _start_turn() -> void:
 		gain_mana(turn, 1)
 	advance_egg(king)
 	if king != null and king.form == "dragon" and king.offsets.size() == 1:
-		# It hatched in a tight spot: spread out as soon as there is room.
 		if grow(king, GameData.dragon_shape(turn)) and king.offsets.size() > 1:
 			ev({"e": "reshape", "id": king.id})
 	_land_effects()
@@ -1132,7 +1067,6 @@ func _land_effects() -> void:
 				if c != null:
 					add_scrap(c, 1)
 
-## The next turn on which Eldritch land of this side infects.
 func land_wakes_on(side: int) -> int:
 	var n := turn_number if turn < side else turn_number + 1
 	return ceili(n / float(LAND_WAKES_EVERY)) * LAND_WAKES_EVERY
@@ -1164,8 +1098,6 @@ func _return_hosts() -> void:
 		ev({"e": "spawn", "id": u.id})
 	p.respawns = waiting
 
-## First free place in the active player's home rows, back row first: where to put the
-## anchor of something with this shape.
 func home_cell_near(x: int, shape: Array):
 	for row in 4:
 		for d in [0, -1, 1, -2, 2, -3, 3, -4, 4]:
@@ -1176,8 +1108,6 @@ func home_cell_near(x: int, shape: Array):
 				if shape.all(func(p): return is_free(c - o + p)):
 					return c - o
 	return null
-
-# --- Land ----------------------------------------------------------------
 
 static func section_cells(side: int, section: String) -> Array:
 	var r := Rect2i(0, 0 if side == 0 else 4, 8, 4)
@@ -1200,8 +1130,6 @@ func shape_land(side: int, section: String) -> void:
 	for c in cells:
 		tiles[c] = {"env": p.faction, "level": p.sections[section], "owner": side}
 	ev({"e": "land", "side": side, "section": section, "cells": cells, "level": p.sections[section]})
-
-# --- Cards and chance ----------------------------------------------------
 
 func draw(side: int) -> void:
 	var p := players[side]

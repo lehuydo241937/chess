@@ -1,5 +1,3 @@
-"""Eldritch Pact: a brood that grows over everything, and what it has made of its hosts.
-Half swarm, half cult: carapace, sinew and egg sacs, and idols that look back."""
 import kit
 from hero import *
 
@@ -8,11 +6,7 @@ M, A, G, B, S, F, E = "EldMain", "EldAccent", "EldGlow", "Bone", "EldDeep", "Eld
 SOFT = "bony"
 
 
-# --- Growths
-
 def grow(k, name, pts, radii, mat=M, parent="root", tip=B, cups=F, bones=4, much=9, seg=16, out=None):
-    """A tentacle along a line: ringed skin, suckers underneath, a hooked tip. It is a chain of
-    bones that writhes `much` degrees."""
     pts, radii = curve([Vector(p) for p in pts], radii, 6)
     n = len(pts)
     k.chain(name, [pts[round(i * (n - 1) / bones)] for i in range(bones)], parent)
@@ -22,7 +16,7 @@ def grow(k, name, pts, radii, mat=M, parent="root", tip=B, cups=F, bones=4, much
     with k.on(name), k.kind("spike", pts[0], True):
         ringed = [r * (1 + .07 * math.sin(i * 1.9)) for i, r in enumerate(radii)]
         k.tube(pts, ringed, mat, seg)
-        for i in range(3, n - 2, 2):  # ridges on the back, suckers below
+        for i in range(3, n - 2, 2):
             d = (pts[i + 1] - pts[i - 1]).normalized()
             side = d.cross(Vector((0, 0, 1)))
             side = side.normalized() if side.length > .1 else Vector((1, 0, 0))
@@ -39,7 +33,6 @@ def grow(k, name, pts, radii, mat=M, parent="root", tip=B, cups=F, bones=4, much
 
 
 def tentacle(k, name, a, out, z, ln, r=.09, mat=M, curl=1.0, parent="root", much=9):
-    """A tentacle that lies on the ground, leaving a point at angle a, and curls up."""
     c, s = math.cos(a), math.sin(a)
     pts, rad = [], []
     for i in range(7):
@@ -57,7 +50,6 @@ def roots(k, z, rad, n, ln=.42, r=.10, start=.3, parent="root", tag="t"):
 
 
 def creep(k, z, rad, wide=None, long=None, seed=1):
-    """Living matter over the ground: veins, blisters, small spines."""
     dice = random.Random(seed)
     inside = lambda x, y, m: (math.hypot(x, y) < rad - m) if wide is None else (abs(x) < wide - m and abs(y) < long - m and abs(x) + abs(y) < wide + long - .3 - m)
     n = 11 if wide is None else round(9 * (wide + long))
@@ -85,7 +77,6 @@ def creep(k, z, rad, wide=None, long=None, seed=1):
 
 @part_of("sac")
 def eye(k, loc, r, face=(0, -1, 0), lid=M):
-    """An eyeball with a slit pupil between two swollen lids."""
     with k.facing(loc, face), k.whole():
         k.ball(r, (0, 0, 0), E)
         with k.fine():
@@ -98,7 +89,6 @@ def eye(k, loc, r, face=(0, -1, 0), lid=M):
 
 
 def sac(k, loc, r, wrap=F, parent=None, s=(1, 1, 1.22), veins=5):
-    """A glowing egg in a cup of flesh, with veins over it. It has a bone of its own to throb."""
     x, y, z = loc
     name = "sac%d" % sum(b.startswith("sac") for b in k.bones)
     k.bone(name, (x, y, z - r * .8), parent or k.held_by[-1] if (parent or k.held_by[-1]) in k.bones else k.chains[parent or k.held_by[-1]][-1])
@@ -112,28 +102,24 @@ def sac(k, loc, r, wrap=F, parent=None, s=(1, 1, 1.22), veins=5):
 
 
 def eggs(k, places, wrap=F):
-    """[(x, y, z of the ground, radius)]"""
     for x, y, z, r in places:
         sac(k, (x, y, z + r * 1.0), r, wrap, "root")
 
 
 @part_of("spike")
 def rib(k, pts, r=.10, mat=B, tip=.12):
-    """A curved bone, knobbly at its root."""
     n = len(pts) - 1
     k.tube(pts, [r * (1.15 if i == 0 else 1 - (1 - tip) * (i / n) ** 1.3) for i in range(n + 1)], mat, 16)
 
 
 @part_of("spike")
 def spike(k, p, way, ln, r, mat=B, bend=(0, 0, 0)):
-    """A thorn with a swollen root."""
     p, way = Vector(p), Vector(way).normalized()
     k.tube([p - way * r * .6, p + way * ln * .30 + Vector(bend) * .2, p + way * ln * .68 + Vector(bend) * .6, p + way * ln + Vector(bend)], [r * 1.12, r * .82, r * .42, .003], mat, 12)
 
 
 @part_of("spike")
 def carapace(k, rows, mat=S, edge=B, thick=.06, ridge=True, around=False):
-    """A chitin plate through a grid of points, with a swollen edge and a keel."""
     with k.whole():
         k.drape(rows, mat, thick)
         if edge:
@@ -145,7 +131,6 @@ def carapace(k, rows, mat=S, edge=B, thick=.06, ridge=True, around=False):
 
 
 def shell(k, a, dist, z, w, h, tilt=14, mat=S, edge=B):
-    """Curved plate standing in a circle at angle a."""
     c, s = math.cos(a), math.sin(a)
     rows = []
     for i in range(8):
@@ -158,7 +143,6 @@ def shell(k, a, dist, z, w, h, tilt=14, mat=S, edge=B):
 
 @part_of("head", True)
 def maw(k, r, rows=2, teeth=12, lips=F):
-    """A round mouth that opens towards +z, full of teeth that point inwards."""
     k.torus(r * 1.02, r * .20, (0, 0, 0), lips, s=(1, 1, .9))
     k.torus(r * .90, r * .12, (0, 0, -r * .20), A)
     k.lathe([(r * .92, -r * .55), (r * .98, -r * .20), (r * .80, -r * .10), (r * .55, -r * .42), (r * .2, -r * .5)], lips, seg=30)
@@ -173,19 +157,17 @@ def maw(k, r, rows=2, teeth=12, lips=F):
 
 
 def horse_skull(k, s=1.0, mat=B, bone="head", eyes=True):
-    """Skull of a horse looking along -Y, origin where it meets the neck. Needs the bones
-    mhead and mjaw."""
     with k.on("mhead"), k.kind("head", join=True), k.at(s=s), k.fine():
         k.ball(.155, (0, .02, .06), mat, s=(.92, 1.08, .90))
         k.tube([(0, .0, .08), (0, -.18, .08), (0, -.38, .02), (0, -.60, -.075), (0, -.70, -.125)], [.120, .108, .082, .066, .046], mat, 20)
         for sx in (1, -1):
-            k.tube([(sx * .10, .04, .10), (sx * .135, -.10, .115), (sx * .105, -.22, .095), (sx * .062, -.42, .01)], [.034, .038, .030, .018], mat, 12)  # brow
-            k.tube([(sx * .11, .06, -.01), (sx * .150, -.10, .0), (sx * .105, -.28, -.02), (sx * .060, -.50, -.10)], [.030, .032, .034, .020], mat, 12)  # cheekbone
-            k.tube([(sx * .085, .08, .15), (sx * .15, .20, .30), (sx * .13, .22, .46), (sx * .05, .12, .60)], [.045, .036, .024, .003], mat, 14)  # horns
+            k.tube([(sx * .10, .04, .10), (sx * .135, -.10, .115), (sx * .105, -.22, .095), (sx * .062, -.42, .01)], [.034, .038, .030, .018], mat, 12)
+            k.tube([(sx * .11, .06, -.01), (sx * .150, -.10, .0), (sx * .105, -.28, -.02), (sx * .060, -.50, -.10)], [.030, .032, .034, .020], mat, 12)
+            k.tube([(sx * .085, .08, .15), (sx * .15, .20, .30), (sx * .13, .22, .46), (sx * .05, .12, .60)], [.045, .036, .024, .003], mat, 14)
             for i in range(5):
                 k.torus(.040 - i * .0045, .008, (sx * (.105 + .012 * i), .115 + i * .026, .19 + i * .040), mat, (-32, sx * 18, 0))
             k.tube([(sx * .042, -.40, -.065), (sx * .036, -.68, -.155)], [.030, .024], mat, 10)
-            for i in range(6):  # molars, then the long front teeth
+            for i in range(6):
                 k.box((.020, .034, .045), (sx * (.046 - .001 * i), -.36 - i * .045, -.098 - i * .013), "Paper", (16, 0, 0), .006)
             k.tube([(sx * .014, -.70, -.16), (sx * .013, -.735, -.235)], [.013, .006], "Paper", 8)
         with k.cut(SOFT):
@@ -206,7 +188,6 @@ def horse_skull(k, s=1.0, mat=B, bone="head", eyes=True):
 
 
 def skull(k, s=1.0, mat=B, eyes=True, head="head", jaw="jaw", horns=0):
-    """Human-like skull looking along -Y, origin under the chin line. Its jaw hangs on a bone."""
     if jaw and jaw not in k.bones:
         with k.at(s=s):
             k.bone(jaw, (0, -.02, .055), head)
@@ -215,8 +196,8 @@ def skull(k, s=1.0, mat=B, eyes=True, head="head", jaw="jaw", horns=0):
             k.ball(.180, (0, .010, .195), mat, s=(.86, 1.04, .90))
             k.ball(.115, (0, -.085, .175), mat, s=(1.06, .80, .90))
             for sx in (1, -1):
-                k.tube([(sx * .016, -.182, .190), (sx * .060, -.192, .218), (sx * .122, -.142, .210), (sx * .146, -.075, .185)], [.020, .026, .024, .018], mat, 12)  # brow
-                k.tube([(sx * .060, -.165, .085), (sx * .100, -.150, .100), (sx * .142, -.075, .110), (sx * .150, .01, .120)], [.024, .028, .020, .018], mat, 12)  # cheek
+                k.tube([(sx * .016, -.182, .190), (sx * .060, -.192, .218), (sx * .122, -.142, .210), (sx * .146, -.075, .185)], [.020, .026, .024, .018], mat, 12)
+                k.tube([(sx * .060, -.165, .085), (sx * .100, -.150, .100), (sx * .142, -.075, .110), (sx * .150, .01, .120)], [.024, .028, .020, .018], mat, 12)
                 k.tube([(sx * .025, -.180, .100), (sx * .040, -.172, .055)], [.022, .026], mat, 10)
                 if horns:
                     k.tube([(sx * .11, -.03, .29), (sx * .20, .02, .38), (sx * .25, -.02, .50), (sx * .20, -.10, .60)], [v * horns for v in (.045, .038, .026, .003)], mat, 12)
@@ -244,7 +225,6 @@ def skull(k, s=1.0, mat=B, eyes=True, head="head", jaw="jaw", horns=0):
 
 
 def hide(k, p, w=.34, h=.56, tilt=-8, parent="root", name="hide", pole=True, mat="Team"):
-    """A torn skin in the side's colour hangs from a bone; keeps ownership obvious."""
     x, y, z = p
     t = math.tan(math.radians(tilt))
     n = sum(c.startswith(name) for c in k.chains)
@@ -269,14 +249,11 @@ def hide(k, p, w=.34, h=.56, tilt=-8, parent="root", name="hide", pole=True, mat
                 k.torus(.026, .008, (x + w * .5 * u, y - .012, z + .010), "Leather", (0, 90, 0))
 
 
-# --- Hosts: hunched, long-armed, skin split over bone
-
 HUNCH = {"archer": dict(lean=20, step=.12, spread=.23, crouch=.35, twist=0), "fighter": dict(lean=30, step=.20, spread=.27, crouch=.55, twist=8), "supporter": dict(lean=12, step=.05, spread=.22, crouch=.2, twist=0), "tanker": dict(lean=14, step=.05, spread=.22, crouch=.2, twist=0)}
 GIRTH = {"pawn": (.94, 1.02), "bishop": (.98, 1.16), "queen": (1.0, 1.22), "king": (1.12, 1.24)}
 
 
 def limb(k, a, b, r0, r1, mat=M, sinew=F):
-    """Upper or lower half of a limb: swollen muscle under tight skin, with cords showing."""
     a, b = Vector(a), Vector(b)
     k.tube([a, a.lerp(b, .28), a.lerp(b, .66), b], [r0, r0 * 1.14, r1 * 1.02, r1], mat, 20)
     with k.along(a, b) as ln:
@@ -286,7 +263,6 @@ def limb(k, a, b, r0, r1, mat=M, sinew=F):
 
 
 def arm(k, b, i, hand, hint=None, rod=None, mat=M, s=1.0, claws=B, open_=True, spur=True):
-    """A long arm down to clawed fingers."""
     w = b.w * s
     sh, el, ha = arm_joints(k, b, i, hand, hint)
     with k.on("arm%d" % i), k.kind("arm", sh, True):
@@ -307,7 +283,6 @@ def arm(k, b, i, hand, hint=None, rod=None, mat=M, s=1.0, claws=B, open_=True, s
 
 
 def crouched(k, b):
-    """Legs that bend the wrong way: thigh forward, a high heel, long toes with claws."""
     w = b.w
     for i, sx in SIDES:
         foot, hip = b.feet[i], b.hips[i]
@@ -333,7 +308,6 @@ def crouched(k, b):
 
 
 def robe(k, b, z, mat=S, r0=.50, tails=7, trim_=None):
-    """A torn robe with things moving under its hem."""
     w = b.w
     top = b.hip.z + .07 * b.h
     k.chain("robe", [(0, b.hip.y, top), (0, .05, z + (top - z) * .5)], "hips")
@@ -358,7 +332,6 @@ def robe(k, b, z, mat=S, r0=.50, tails=7, trim_=None):
 
 
 def cage(k, b, n=4, glow=True):
-    """Ribs through the skin of the chest, and light between them."""
     w, h = b.w, b.h
     with k.on("chest"):
         for i in range(n):
@@ -374,7 +347,6 @@ def cage(k, b, n=4, glow=True):
 
 
 def spines(k, b, n=7, s=1.0, mat=B):
-    """Vertebrae that have grown into thorns."""
     for i in range(n):
         t = i / (n - 1)
         p = b.hip.lerp(b.neck, .05 + t * .95)
@@ -387,7 +359,6 @@ def spines(k, b, n=7, s=1.0, mat=B):
 
 
 def ghoul(k, z, base, role, robed=None, **more):
-    """Hunched body, spine and head. The arms come later."""
     w, h = GIRTH[base]
     b = Body(k, z, w, h, **{**HUNCH[role], **more})
     robed = (base in ("bishop", "queen") or (base == "king" and role == "archer")) if robed is None else robed
@@ -399,7 +370,7 @@ def ghoul(k, z, base, role, robed=None, **more):
         k.ball(.165 * w, b.hip, M, s=(1.12, .95, .9))
     with k.on("chest"), k.kind("body", b.waist, True):
         k.tube([b.hip, b.waist, b.chest - b.up * .06 * h, b.chest + b.up * .06 * h, b.neck], [.15 * w, .128 * w, .205 * w, .235 * w, .125 * w], M, 24)
-        for sx in (1, -1):  # shoulder blades and cords of the neck
+        for sx in (1, -1):
             k.ball(.13 * w, b.chest + Vector((sx * .15 * w, .10 * w, .06 * h)), M, s=(1, .8, 1.2))
             k.tube([b.chest + Vector((sx * .15 * w, -.05 * w, .10 * h)), b.neck + Vector((sx * .06, -.03, .02))], [.045 * w, .034 * w], F, 12)
             k.tube([b.waist + Vector((sx * .05, -.115 * w, -.06)), b.waist + Vector((sx * .06, -.13 * w, .05)), b.chest + Vector((sx * .05, -.19 * w, -.13 * h))], [.030 * w, .038 * w, .030 * w], F, 12)
@@ -425,7 +396,6 @@ def back_sacs(k, b, s=1.0):
 
 
 def edge_of(back, drop):
-    """The thin side of a blade: it hangs from the back and runs out towards both ends."""
     pts = curve([Vector(p) for p in back], [1] * len(back), 4)[0]
     n = len(pts) - 1
     return [[p + drop(i / n) * t * min(1, 6 * i / n, 2.2 * (1 - i / n)) for i, p in enumerate(pts)] for t in (0, .3, .6, 1)]
@@ -433,7 +403,6 @@ def edge_of(back, drop):
 
 @part_of("spike")
 def scythe(k, p, s=1.0, rx=0, rz=0, joint=None):
-    """A blade of bone as long as the arm that carries it: thick back, thin edge."""
     with k.kind("weapon", joint or p, True), k.at(p, rx, 0, rz, s):
         spine_ = [Vector(q) for q in ((0, .08, .06), (0, -.10, .20), (0, -.34, .17), (0, -.52, -.04), (0, -.60, -.34), (0, -.58, -.70))]
         k.tube(spine_, [.070, .066, .056, .046, .034, .004], B, 14)
@@ -454,7 +423,6 @@ def host(k, base, role):
 
 
 def spitter(k, b, z, w):
-    """Spore Spitter: a tail that arches over the head and spits."""
     k.acts.update(attack="claws", skill="scream")
     k.acts["attack keys"] = [(.18, {"chest": (16, 0, 0), "hips@": (0, .04, -.07), "tail": (28, 0, 0), "head": (-16, 0, 0)}, "out"), (.34, {"chest": (22, 0, 0), "hips@": (0, -.04, -.10), "tail": (-34, 0, 0), "head": (-22, 0, 0)}, "in"), (.46, {"tail": (-6, 0, 0), "chest": (10, 0, 0)}, "out")]
     back_sacs(k, b, .85)
@@ -473,7 +441,6 @@ def spitter(k, b, z, w):
 
 
 def plague(k, b, z, w):
-    """Plague Ghoul: both arms end in blades."""
     k.acts.update(attack="claws", skill="scream")
     for i, sx in SIDES:
         e = b.hand(i, .26, -.20, .12 if i == 0 else -.04)
@@ -492,7 +459,6 @@ def plague(k, b, z, w):
 
 
 def prophet(k, b, z, w):
-    """Blight Prophet: a staff of bone with a censer of spores."""
     k.acts.update(attack="thrust", skill="raise")
     r, l = b.hand(0, .18, -.36, -.06), b.hand(1, .04, -.46, .04)
     arm(k, b, 0, r, None, (0, 0, 1), open_=False)
@@ -520,7 +486,6 @@ def prophet(k, b, z, w):
 
 
 def reaper(k, b, z, w):
-    """Cult Reaper: a scythe taller than himself."""
     k.acts.update(attack="reap", skill="whirl", grip=1)
     r, l = b.hand(0, .08, -.42, -.06), b.hand(1, .0, -.32, -.34)
     d = (r - l).normalized()
@@ -551,7 +516,7 @@ def mushroom(k, name, x, y, z, hh, r, cap=A):
     with k.on(name), k.kind("spike", (x * .8, y * .8, z), True):
         k.tube([(x * .82, y * .82, z - .02), (x * .86, y * .86, z + hh * .4), (x, y, z + hh)], [r * .36, r * .22, r * .26], B, 18)
         k.lathe([(r * .30, -.01), (r * .86, -.030), (r * 1.02, r * .02), (r * .98, r * .30), (r * .70, r * .58), (r * .34, r * .74), (.01, r * .78)], cap, (x, y, z + hh), seg=36)
-        for i in range(16):  # gills
+        for i in range(16):
             a = math.tau * i / 16
             k.box((r * .60, .014, r * .11), (x + math.cos(a) * r * .60, y + math.sin(a) * r * .60, z + hh - r * .03), F, (0, 0, math.degrees(a)), .003)
         k.torus(r * .34, r * .06, (x * .97, y * .97, z + hh * .72), B)
@@ -562,7 +527,6 @@ def mushroom(k, name, x, y, z, hh, r, cap=A):
 
 
 def mistress(k, b, z, w):
-    """Mistress of Spores: mushrooms for a train."""
     k.acts.update(attack="shove", skill="scream")
     for i, sx in SIDES:
         p = b.hand(i, .28, -.30, .16)
@@ -579,7 +543,6 @@ def mistress(k, b, z, w):
 
 
 def weeping(k, b, z, w):
-    """The Weeping King: light runs from his eyes, and what he wept hangs behind him."""
     k.acts.update(attack="claws", skill="scream")
     for i, sx in SIDES:
         arm(k, b, i, b.hand(i, .22, -.36, -.10))
@@ -598,7 +561,6 @@ def weeping(k, b, z, w):
 
 
 def hollow(k, b, z, w):
-    """The Hollow King: nothing inside but light, and hands to tear it out of others."""
     k.acts.update(attack="claws", skill="scream")
     for i, sx in SIDES:
         arm(k, b, i, b.hand(i, .34, -.42, -.08), (sx, .2, .1), None, S, 1.42)
@@ -609,17 +571,13 @@ def hollow(k, b, z, w):
     cape(k, b, "Team", back=.36, low=.05)
 
 
-# --- Rooted structures
-
 def core(k, pts):
-    """The stem that sways."""
     k.chain("body", pts, "root")
     k.acts.update(body="rooted")
     k.acts.setdefault("writhe", {})["body"] = 2.2
 
 
 def pod(k):
-    """Spawning Pod: a flower of flesh with a throat full of teeth."""
     z = plinth(k, .74)
     creep(k, z, .60)
     core(k, [(0, 0, z), (0, 0, z + .42), (0, 0, z + .86)])
@@ -628,7 +586,7 @@ def pod(k):
     with k.on("body"):
         with k.kind("body", join=True):
             k.lathe([(.42, z), (.46, z + .14), (.36, z + .36), (.41, z + .62), (.42, z + .82), (.30, z + 1.02)], M, seg=36)
-            for i in range(9):  # cords up the stem
+            for i in range(9):
                 a = math.tau * i / 9
                 c, s = math.cos(a), math.sin(a)
                 k.tube([(c * .47, s * .47, z + .02), (c * .40, s * .40, z + .34), (c * .43, s * .43, z + .70), (c * .33, s * .33, z + 1.0)], [.062, .040, .046, .030], F if i % 3 == 0 else S, 12)
@@ -662,7 +620,6 @@ def pod(k):
 
 
 def flesh_mound(k):
-    """Flesh Mound: layers of shell over something that will not stay down."""
     z = plinth(k, .76)
     creep(k, z, .62, seed=2)
     core(k, [(0, 0, z), (0, 0, z + .36), (0, 0, z + .72)])
@@ -696,7 +653,6 @@ def dice_turn(v):
 
 
 def shrine(k):
-    """Whisper Shrine: a split spire with an eye between the halves."""
     z = plinth(k, .72)
     creep(k, z, .58, seed=3)
     core(k, [(0, 0, z), (0, 0, z + .55), (0, 0, z + 1.05)])
@@ -708,7 +664,7 @@ def shrine(k):
             for i in range(7):
                 a = math.tau * i / 7
                 k.tube([(math.cos(a + t * 1.4) * r, math.sin(a + t * 1.4) * r, z + t) for t, r in ((0, .40), (.3, .29), (.6, .225), (.92, .25))], [.060, .042, .034, .028], S if i % 2 else F, 12)
-        for i, sx in SIDES:  # the halves of the mitre
+        for i, sx in SIDES:
             name = "half%d" % i
             k.chain(name, [(sx * .10, 0, z + .90), (sx * .30, .02, z + 1.40)], "body.2")
             k.acts["writhe"][name] = 3
@@ -733,7 +689,6 @@ def shrine(k):
 
 
 def idol(k):
-    """Idol of Rot: it squats on its stone and lets others do the praying."""
     z = plinth(k, .74)
     creep(k, z, .60, seed=4)
     core(k, [(0, 0, z + .2), (0, 0, z + .60), (0, -.02, z + 1.0)])
@@ -747,7 +702,7 @@ def idol(k):
     with k.on("body"):
         with k.kind("body", join=True):
             k.lathe([(.36, z + .22), (.43, z + .38), (.38, z + .66), (.30, z + .90), (.20, z + 1.04)], M, seg=36)
-            k.ball(.30, (0, -.13, z + .52), F, s=(1.05, .95, .95))  # belly
+            k.ball(.30, (0, -.13, z + .52), F, s=(1.05, .95, .95))
             for sx in (1, -1):
                 limb(k, (sx * .24, .06, z + .36), (sx * .52, -.24, z + .50), .155, .115)
                 limb(k, (sx * .52, -.24, z + .50), (sx * .24, -.50, z + .27), .115, .080)
@@ -773,7 +728,6 @@ def idol(k):
 
 
 def throne_king(k, role):
-    """The two rooted Kings."""
     z = plinth(k, .80)
     creep(k, z, .66, seed=5)
     k.acts.update(attack="claws", skill="scream")
@@ -796,7 +750,7 @@ def throne_king(k, role):
         skull(k, horns=.9)
         with k.on("head"), k.at((0, .015, .345)):
             crest(k, "king", "Team", .84, B)
-    if role == "supporter":  # The Nesting King sits in his brood
+    if role == "supporter":
         with k.on("root"), k.kind("legs", join=True):
             k.lathe([(.58, z), (.66, z + .14), (.60, z + .34), (.47, z + .43), (.30, z + .36), (.2, z + .5), (.17, z + .62)], F, seg=36)
             for i in range(12):
@@ -811,7 +765,7 @@ def throne_king(k, role):
             with k.on("t%d" % (20 + i)):
                 sac(k, c + Vector((0, -.01, .08)), .115, F, k.chains["t%d" % (20 + i)][-1])
         sac(k, (0, b.chest.y - .50, b.chest.z - .18), .135, F, "chest")
-    else:  # The Buried King claws his way out of the slabs
+    else:
         for i in range(6):
             a = math.tau * i / 6 + .52
             if i % 2:
@@ -833,10 +787,7 @@ def throne_king(k, role):
     cape(k, b, "Team", wide=.24, flare=.42, back=.34, low=.10 if role == "supporter" else .30)
 
 
-# --- Beasts and lairs
-
 def quad_leg(k, i, hip, foot, bone, r, mat=M, pole=1, toes=3, size=1.0, hang="barrel"):
-    """One leg with a high heel, on the bones q<i>, q<i>b, q<i>c."""
     hip, foot = Vector(hip), Vector(foot)
     heel = foot + Vector((0, .10, .24)) * size
     j = ik(hip, heel, bone, (.0, pole, .1))
@@ -861,7 +812,6 @@ def quad_leg(k, i, hip, foot, bone, r, mat=M, pole=1, toes=3, size=1.0, hang="ba
 
 
 def beast(k, z, role):
-    """Four-legged hunter with a horse's skull, 3.3 long."""
     fast = role == "fighter"
     k.acts["body"] = "beast"
     k.bone("barrel", (0, .30, z + .95))
@@ -875,7 +825,7 @@ def beast(k, z, role):
         neck = [(0, -.46, z + 1.10), (0, -.80, z + 1.30), (0, -1.02, z + 1.54)]
     with k.on("barrel"), k.kind("body", join=True):
         k.tube(spine_, girth, M, 28)
-        for sx in (1, -1):  # flanks: muscle and torn cords
+        for sx in (1, -1):
             k.ball(.21, (sx * .17, -.42, z + 1.04), M, s=(.8, 1.1, 1.25))
             k.ball(.20, (sx * .17, .80, z + .94), M, s=(.8, 1.2, 1.15))
             for q in range(4):
@@ -891,12 +841,12 @@ def beast(k, z, role):
             k.bone("mjaw", (0, .02, .0), "mhead")
         horse_skull(k, 1.18)
     with k.on("barrel"):
-        for i in range(5):  # ribs through the hide
+        for i in range(5):
             y = -.60 + i * .19
             g = .345 - .012 * i
             for sx in (1, -1):
                 rib(k, [(sx * .05, y - .05, z + 1.02 - g * 1.02), (sx * (g * .72), y - .02, z + 1.02 - g * .80), (sx * (g + .03), y + .02, z + 1.05), (sx * g * .66, y + .08, z + 1.04 + g * .86)], .040, tip=.4)
-    for i in range(12):  # mane and spines
+    for i in range(12):
         t = i / 11
         if t < .28:
             p = Vector(neck[2]).lerp(Vector(neck[0]), t / .28) + Vector((0, .12, .10))
@@ -916,7 +866,7 @@ def beast(k, z, role):
             quad_leg(k, i, (sx * .25, -.50, z + 1.0), (sx * .38, -.74 - sx * .10, z), .46, .155, pole=1)
         else:
             quad_leg(k, i, (sx * .25, .84, z + .94), (sx * .40, 1.04 - sx * .10, z), .46, .160, pole=-1)
-    if fast:  # blades for a second pair of arms
+    if fast:
         for i, sx in SIDES:
             sh = Vector((sx * .27, -.58, z + 1.18))
             el = sh + Vector((sx * .32, -.18, .20))
@@ -936,13 +886,13 @@ def knight_host(k, role):
     k.voxel, k.budget = .0095, 36000
     creep(k, z, 0, .72, 1.72)
     beast(k, z, role)
-    if role == "fighter":  # Rabid Hunter
+    if role == "fighter":
         k.acts.update(attack="slash", skill="howl")
         grow(k, "tail", [(0, 1.14, z + .92), (.05, 1.42, z + 1.00), (.16, 1.60, z + 1.32), (.08, 1.56, z + 1.72)], [.12, .09, .06, .024], A, "barrel", much=8)
         with k.on("barrel"):
             for x, y, zz, r in ((.21, .40, 1.10, .10), (-.20, .56, 1.12, .115), (.05, .80, 1.20, .10)):
                 sac(k, (x, y, z + zz), r, F, "barrel")
-    else:  # Spine Stalker: the tail throws its own spines
+    else:
         k.acts.update(attack="sting", skill="volley")
         pts = [(0, 1.08, z + .86), (0, 1.46, z + 1.00), (0, 1.62, z + 1.56), (0, 1.26, z + 2.10), (0, .68, z + 2.32), (0, .22, z + 2.24)]
         grow(k, "tail", pts, [.185, .165, .135, .115, .095, .085], A, "barrel", None, much=5, bones=5)
@@ -959,13 +909,12 @@ def knight_host(k, role):
             for x, y, zz, r in ((.27, .34, 1.18, .115), (-.27, .52, 1.16, .13), (.08, .86, 1.20, .11)):
                 sac(k, (x, y, z + zz), r, F, "barrel")
     zz = 1.30 if role == "archer" else 1.24
-    k.chain("hide", [(0, .1, z + zz + .05), (0, .1, z + zz - .35)], "barrel")  # a hide over the back in the side's colour
+    k.chain("hide", [(0, .1, z + zz + .05), (0, .1, z + zz - .35)], "barrel")
     with k.on("hide"), k.kind("cloth", (0, .1, z + zz), True):
         k.drape([[(x * .46, -.20 + i * .10 + .03 * math.sin(x * 9), z + zz + .02 - .035 * i - .56 * abs(x) ** 1.8 + .05 * math.sin(i * 2.2 + x * 7) * abs(x)) for x in (j / 7 - 1 for j in range(15))] for i in range(8)], "Team", .030)
 
 
 def burrow(k):
-    """Brood Burrow: a tunnel that breathes, with a horse's skull for a door."""
     z = big_plinth(k, 1, 2)
     k.voxel, k.budget = .0095, 34000
     creep(k, z, 0, .72, 1.72)
@@ -974,7 +923,7 @@ def burrow(k):
     k.acts["writhe"] = {"body": 1.6}
     with k.on("body"):
         with k.kind("body", join=True):
-            for i in range(9):  # rings getting lower towards the back
+            for i in range(9):
                 y = -.92 + i * .29
                 r = .50 - i * .030
                 k.torus(r * .80, r * .34, (0, y, z + r * .62), M if i % 2 else F, (90, 0, 0), s=(1, 1, 1))
@@ -986,7 +935,7 @@ def burrow(k):
                 rib(k, [(sx * r * 1.0, y, z + .02), (sx * r * 1.12, y + .02, z + r * .70), (sx * r * .74, y + .05, z + r * 1.24), (sx * r * .08, y + .08, z + r * 1.40)], .062, tip=.35)
         for i in range(7):
             spike(k, (0, -.62 + i * .27, z + .92 - i * .055), (0, .7, 1), .36 - .02 * i, .056, "Team" if i % 2 == 0 else B)
-        with k.kind("head", join=True):  # the throat
+        with k.kind("head", join=True):
             k.lathe([(.50, .24), (.44, .10), (.30, -.10), (.02, -.24)], "Dark", (0, -.80, z + .32), (90, 0, 0), 24)
             k.ball(.17, (0, -.74, z + .32), G)
         for i in range(13):
@@ -1010,7 +959,6 @@ def burrow(k):
 
 
 def den(k):
-    """Chitin Den: a crab shell on four squares, claws and all."""
     z = big_plinth(k, 2, 2)
     k.voxel, k.budget = .0145, 48000
     creep(k, z, 0, 1.72, 1.72)
@@ -1029,7 +977,7 @@ def den(k):
                 if ring_ == 0 and abs(math.sin(a) + 1) < .16:
                     continue
                 shell(k, a, dist, z + z0, w, h, tilt, S if (i + ring_) % 3 else "Team")
-        with k.kind("head", join=True):  # entrance
+        with k.kind("head", join=True):
             k.torus(.50, .15, (0, -1.24, z + .46), F, (82, 0, 0))
             k.lathe([(.50, .22), (.46, .10), (.32, -.12), (.02, -.30)], "Dark", (0, -1.12, z + .46), (90, 0, 0), 30)
             k.ball(.20, (0, -1.02, z + .46), G)
@@ -1048,7 +996,7 @@ def den(k):
         horse_skull(k, 1.62)
     with k.on("mhead"), k.kind("body"):
         k.tube([(0, -.78, z + 1.02), (0, -.96, z + 1.20), (0, -1.10, z + 1.32)], [.28, .24, .18], M, 20)
-    for i, sx in SIDES:  # the claws in front, each a pair of shears
+    for i, sx in SIDES:
         sh = Vector((sx * 1.14, -.52, z + .52))
         k.bone("arm%d" % i, sh, "root")
         with k.on("arm%d" % i):
@@ -1062,14 +1010,13 @@ def den(k):
                     k.tube([(sx * (1.34 + up * .06), -1.34, z + .40), (sx * (1.30 + up * .20), -1.52, z + .40), (sx * (1.16 + up * .20), -1.74, z + .34), (sx * (1.02 + up * .10), -1.84, z + .28)], [.150, .125, .085, .005], B if up > 0 else S, 18)
                     for q in range(4):
                         spike(k, (sx * (1.27 + up * (.14 - .015 * q)), -1.50 - q * .07, z + .38), (-sx * up, -.2, 0), .075, .024)
-    for i, sx in enumerate((1, -1, 1, -1)):  # legs folded along the sides
+    for i, sx in enumerate((1, -1, 1, -1)):
         y = (.20, .20, .90, .90)[i]
         a = Vector((sx * 1.12, y, z + .52))
         rib(k, [a, (sx * 1.58, y + .08, z + .86), (sx * 1.72, y + .14, z + .40), (sx * 1.64, y + .16, z)], .125, S, .2)
 
 
 def hive(k):
-    """Hive Tower: brood cells to the top, and a mouth for a roof."""
     z = big_plinth(k, 2, 2)
     k.voxel, k.budget = .0145, 48000
     creep(k, z, 0, 1.72, 1.72)
@@ -1088,19 +1035,19 @@ def hive(k):
                 with k.kind("sac", join=True), k.at((math.cos(a) * r, math.sin(a) * r, z + zz), 0, 90, math.degrees(a)):
                     k.torus(.205, .062, (0, 0, .055), F)
                     k.ball(.190, (0, 0, .035), G, s=(1, 1, .70))
-        for i in range(10):  # battlements of bone
+        for i in range(10):
             a = math.tau * i / 10
             c, s = math.cos(a), math.sin(a)
             with k.kind("head", join=True):
                 k.tube([(c * .88, s * .88, z + 2.26), (c * 1.00, s * 1.00, z + 2.50), (c * .97, s * .97, z + 2.74), (c * .80, s * .80, z + 2.92)], [.135, .130, .100, .020], "Team" if i % 2 else B, 16)
         with k.at((0, 0, z + 2.42)):
             maw(k, .56, 3, 16)
-        for i in range(4):  # flying buttresses
+        for i in range(4):
             a = math.tau * (i + .5) / 4
             c, s = math.cos(a), math.sin(a)
             rib(k, [(c * 1.90, s * 1.90, z), (c * 1.86, s * 1.86, z + .70), (c * 1.42, s * 1.42, z + 1.38), (c * .78, s * .78, z + 1.80)], .20, B, .4)
             spike(k, (c * 1.84, s * 1.84, z + .86), (c, s, .9), .42, .085)
-    for i, sx in SIDES:  # two that watch
+    for i, sx in SIDES:
         pts = [(sx * .70, -.10, z + 1.90), (sx * 1.20, -.30, z + 2.02), (sx * 1.46, -.48, z + 2.48), (sx * 1.26, -.62, z + 2.92)]
         grow(k, "t%d" % (30 + i), pts, [.150, .120, .090, .060], A, "body.2", None, much=9)
         with k.on("t%d" % (30 + i)):
@@ -1110,7 +1057,6 @@ def hive(k):
 
 
 def bastion(k):
-    """Bone Bastion: a wall of ribs and tombstones, two squares wide."""
     z = big_plinth(k, 2, 1)
     k.voxel, k.budget = .0105, 36000
     creep(k, z, 0, 1.72, .72)
@@ -1124,7 +1070,7 @@ def bastion(k):
             for i in range(10):
                 x = -1.35 + i * .30
                 k.tube([(x, -.22, z), (x + .05, -.20, z + .5), (x - .02, -.12, z + 1.0), (x + .04, -.05, z + 1.42)], [.075, .055, .060, .035], S if i % 2 else F, 12)
-        for i in range(7):  # overlapping plates, every other one in the side's colour
+        for i in range(7):
             x = -1.30 + i * .433
             h = 1.40 if i % 2 else 1.22
             y = -.30 - (.08 if i % 2 else 0)
@@ -1134,7 +1080,7 @@ def bastion(k):
                 half = .235 * (1 - .75 * max(0, t - .55) ** 2 * 4.2)
                 rows.append([(x + half * u, y - .055 * (1 - u * u) + .10 * t, z + .04 + h * t) for u in (q / 3 - 1 for q in range(7))])
             carapace(k, rows, B if i % 2 else "Team", B, .06)
-        for i in range(9):  # battlement of teeth
+        for i in range(9):
             k.tube([(-1.36 + i * .34, .10, z + 1.34), (-1.37 + i * .3425, .08, z + 1.60), (-1.38 + i * .345, .05, z + 1.86)], [.135, .115, .040], B, 16)
         for sx in (1, -1):
             for y in (-.44, .50):
@@ -1156,7 +1102,6 @@ def bastion(k):
 
 
 def obelisk(k):
-    """Bile Obelisk: walks slowly, sees far."""
     z = plinth(k, .74)
     creep(k, z, .60, seed=6)
     core(k, [(0, 0, z + .3), (0, 0, z + 1.0), (0, 0, z + 1.8)])
@@ -1174,7 +1119,7 @@ def obelisk(k):
                 for q in range(4):
                     with k.at(rz=90 * q):
                         k.box((.27, .10, .92), (0, -.245, z + 1.36), "Stone", (-3.0, 0, 0), .02, .8)
-            for q in range(4):  # signs that glow, and bile running from them
+            for q in range(4):
                 with k.at(rz=90 * q):
                     with k.kind("sac"), k.at((0, -.196, z + 1.36), rx=-3):
                         k.torus(.068, .017, (0, 0, .24), G, (90, 0, 0))
@@ -1194,7 +1139,6 @@ def obelisk(k):
 
 
 def abomination(k):
-    """Siege Abomination: a keep that learned to crawl."""
     z = big_plinth(k, 2, 2)
     k.voxel, k.budget = .0145, 48000
     creep(k, z, 0, 1.72, 1.72)
@@ -1214,7 +1158,6 @@ def abomination(k):
                 rib(k, [(sx * .06, -.98 + i * .11, z + 1.00 + i * .19), (sx * .50, -.86 + i * .05, z + 1.02 + i * .20), (sx * .84, -.34, z + 1.16 + i * .21), (sx * .80, .10, z + 1.34 + i * .2)], .070, tip=.4)
         with k.kind("sac"):
             k.ball(.40, (0, -.62, z + 1.34), G, s=(1, .7, 1.05))
-        # The keep grows out of its back
         with k.kind("head", join=True), k.at((0, .24, z + 2.24), rx=-10):
             k.box((1.02, .96, .56), (0, 0, 0), "Team", bevel=.08, taper=1.06)
             k.box((1.16, 1.10, .14), (0, 0, .30), "Team", bevel=.04)
@@ -1234,7 +1177,7 @@ def abomination(k):
             skull(k, 1, head="mhead", jaw="mjaw", horns=1.2)
         with k.on("mhead"), k.kind("body"):
             k.tube([(0, -.44, z + 1.74), (0, -.70, z + 1.92), (0, -.90, z + 2.02)], [.36, .28, .22], M, 24)
-    for i, sx in SIDES:  # arms like battering rams
+    for i, sx in SIDES:
         sh, el, ha = Vector((sx * .78, -.24, z + 1.74)), Vector((sx * 1.44, -.36, z + 1.24)), Vector((sx * 1.22, -1.12, z + .52))
         for n, p, q in (("q%d" % i, sh, "barrel"), ("q%db" % i, el, "q%d" % i), ("q%dc" % i, ha, "q%db" % i)):
             k.bone(n, p, q)
@@ -1263,7 +1206,6 @@ def abomination(k):
 
 
 def egg_queen(k, b, s, z):
-    """Torso, skull and crown of something royal, on the bones of b."""
     w = b.w
     with k.on("hips"), k.kind("body", join=True):
         k.ball(.20 * w, b.hip, M, s=(1.05, 1, 1))
@@ -1280,7 +1222,7 @@ def egg_queen(k, b, s, z):
         skull(k, horns=0)
         with k.on("head"), k.at((0, .015, .345)):
             crest(k, "queen", "Team", .92, B)
-        with k.on("head"):  # a crest of chitin sweeps back
+        with k.on("head"):
             for q in (-1, 0, 1):
                 k_ = [(q * .10, .06, .30), (q * .20, .24, .42), (q * .26, .44, .44), (q * .24, .62, .36)]
                 with k.kind("spike"):
@@ -1288,7 +1230,6 @@ def egg_queen(k, b, s, z):
 
 
 def brood_mother(k):
-    """Brood Mother: too heavy to walk, never alone."""
     z = big_plinth(k, 2, 2)
     k.voxel, k.budget = .0145, 48000
     creep(k, z, 0, 1.72, 1.72)
@@ -1296,11 +1237,11 @@ def brood_mother(k):
     k.acts.update(attack="claws", skill="scream", scale=1.5)
     k.acts["writhe"] = {"body": 2.4}
     with k.on("body"):
-        with k.kind("body", join=True):  # the abdomen
+        with k.kind("body", join=True):
             k.tube([(0, 1.56, z + .48), (0, 1.12, z + .74), (0, .48, z + .80), (0, -.08, z + .68)], [.30, .80, .90, .54], F, 40)
             for i in range(5):
                 k.torus((.66, .86, .90, .84, .66)[i], .085, (0, 1.32 - i * .33, z + (.66, .74, .79, .78, .72)[i]), M, (90, 0, 0))
-        for i in range(4):  # plates along the back
+        for i in range(4):
             y = 1.22 - i * .34
             r = (.78, .93, .97, .88)[i]
             carapace(k, [[(math.sin(u) * r, y - .30 * t + .05, z + .78 + math.cos(u) * (r + .02 + .07 * t)) for u in (math.radians(q) for q in range(-42, 43, 12))] for t in (0, .33, .66, 1)], S if i % 2 else "Team", B, .065)
@@ -1328,7 +1269,6 @@ def brood_mother(k):
 
 
 def womb(k):
-    """Womb of Stone: something royal petrified around its young."""
     z = big_plinth(k, 2, 2)
     k.voxel, k.budget = .0145, 48000
     creep(k, z, 0, 1.72, 1.72)
@@ -1341,7 +1281,7 @@ def womb(k):
         with k.kind("torso", join=True):
             k.lathe([(.98, z), (1.12, z + .36), (1.14, z + .90), (.96, z + 1.48), (.62, z + 1.92), (.34, z + 2.14), (.26, z + 2.32)], "Stone", seg=14)
             dice = random.Random(3)
-            for i in range(26):  # rough blocks in its skin
+            for i in range(26):
                 a, h = math.tau * i / 26 * 3.0, .10 + 1.5 * (i / 26)
                 r = 1.10 - max(0, h - .9) * .34
                 if math.sin(a) < -.80 and .3 < h < 1.7:
@@ -1354,7 +1294,7 @@ def womb(k):
             for i in range(6):
                 x = -.34 + i * .135
                 k.tube([(x * 1.2, -.86, z + .36), (x + .07 * math.sin(i * 2), -.90, z + .80), (x * .9 - .05, -.88, z + 1.24), (x * .6, -.76, z + 1.62)], [.034, .026, .022, .014], F, 10)
-        for i in range(5):  # ribs hugging it
+        for i in range(5):
             a = math.tau * (i + .5) / 5 + math.pi / 2
             c, s = math.cos(a), math.sin(a)
             rib(k, [(c * 1.64, s * 1.64, z), (c * 1.58, s * 1.58, z + .90), (c * 1.18, s * 1.18, z + 1.68), (c * .50, s * .50, z + 2.14)], .165, B, .25)
@@ -1364,7 +1304,7 @@ def womb(k):
                 shell(k, a, 1.22, z, .42, 1.04, 5, S)
         for sx in (1, -1):
             eye(k, (sx * .66, -.80, z + 1.66), .115, (sx * .6, -1, .3), F)
-    for i, sx in SIDES:  # stone arms folded over it
+    for i, sx in SIDES:
         sh = Vector((sx * .42, -.06, z + 2.0))
         k.bone("arm%d" % i, sh, "body.2")
         with k.on("arm%d" % i), k.kind("arm", sh, True):
@@ -1384,7 +1324,6 @@ def womb(k):
 
 
 def maggot_queen(k):
-    """Queen of Maggots: two squares of appetite."""
     z = big_plinth(k, 1, 2)
     k.voxel, k.budget = .0095, 36000
     creep(k, z, 0, .72, 1.72)
@@ -1395,7 +1334,7 @@ def maggot_queen(k):
     k.acts["writhe"] = {"body": 5}
     pts, rad = curve(path, size, 3)
     with k.on("body"), k.kind("body", join=True):
-        for i, (p, r) in enumerate(zip(pts, rad)):  # segments like beads
+        for i, (p, r) in enumerate(zip(pts, rad)):
             q = pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]
             with k.along(p, p + q):
                 k.torus(r * .74, r * .28, (0, 0, 0), "Belly" if i % 2 else F)
@@ -1424,7 +1363,7 @@ def maggot_queen(k):
             limb(k, el, ha, .084, .068)
         with k.on("hand%d" % i):
             scythe(k, ha, 1.18, -4, sx * -8)
-        lo = sh + Vector((0, .02, -.20))  # a second pair of small arms
+        lo = sh + Vector((0, .02, -.20))
         grow(k, "t%d" % (20 + i), [lo, lo + Vector((sx * .26, -.08, -.16)), lo + Vector((sx * .18, -.36, -.14)), lo + Vector((sx * .04, -.44, .0))], [.060, .050, .038, .024], A, "chest", bones=3, much=7)
     cape(k, b, "Team", wide=.20, flare=.36, back=.52, z=z + .86)
     eggs(k, [(.54, -1.16, z, .095), (-.56, -.96, z, .11), (-.54, 1.36, z, .10), (.58, 1.10, z, .09)])

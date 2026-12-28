@@ -1,26 +1,24 @@
-## A little stage with one piece on it, to look at from all sides.
 class_name ModelStage
 extends SubViewportContainer
 
 const TILE := {"": "tile_plain", "Iron Sovereignty": "tile_iron", "Eldritch Pact": "tile_eldritch", "Dragon Soul": "tile_dragon", "Aether-Mech": "tile_aether"}
 
-## The pedestal goes down into the dark instead of ending at the edge.
 const FADE := """shader_type canvas_item;
 void fragment() {
 	COLOR = texture(TEXTURE, UV);
 	COLOR.a *= smoothstep(1.0, 0.80, UV.y) * smoothstep(0.0, 0.05, UV.x) * smoothstep(1.0, 0.95, UV.x) * smoothstep(0.0, 0.03, UV.y);
 }"""
-const VIEW := 30.0  ## degrees from top to bottom
+const VIEW := 30.0
 
 var piece: ChessPiece
 var _view := SubViewport.new()
-var _table := Node3D.new()   ## turns under the mouse
+var _table := Node3D.new()
 var _camera := Camera3D.new()
 var _angle := 0.45
 var _tilt := 0.30
 var _far := 1.0
 var _held := false
-var _wide := 1.5   ## from the middle to the farthest corner
+var _wide := 1.5
 var _tall := 2.0
 
 func _init() -> void:

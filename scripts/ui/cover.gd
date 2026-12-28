@@ -1,11 +1,8 @@
-## The drawn picture behind the menu. Every time the title opens it draws one of those the
-## player has unlocked, by chance, and that one stays until the title opens again.
-## The pictures are made by tools/cover.
 class_name Cover
 extends Control
 
 const OF := {"Iron Sovereignty": "iron", "Eldritch Pact": "eldritch", "Dragon Soul": "dragon", "Aether-Mech": "aether"}
-const ALL_FOUR := "war"  ## comes with the last faction
+const ALL_FOUR := "war"
 const FADE := 0.6
 
 var _name := ""
@@ -14,7 +11,6 @@ var _above: TextureRect
 static func path(which: String) -> String:
 	return "res://scr/ui/cover/%s.webp" % which
 
-## What can turn up for somebody who has these factions.
 static func choices(factions: Array) -> Array:
 	var out := factions.map(func(f): return OF[f])
 	if factions.size() == OF.size():

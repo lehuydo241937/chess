@@ -1,19 +1,10 @@
-## Puts the actions of a match into words and pictures, for the timeline.
-##
-## An entry: {side, turn, faction, kind, art, text, more, cells, secret}. `kind` is move, attack,
-## skill or card; `more` tells what came of it, a line for each piece; `cells` are the squares
-## it was about; a secret one is only told to its own side.
 class_name Chronicle
 extends RefCounted
 
 const KEEP := 10
-## More lines than this are summed up.
 const LINES := 5
-## Stands before every piece that does not belong to whoever made the move. The timeline puts in
-## "enemy", "your" or a colour, depending on who reads it.
 const OTHER := "{other}"
 
-## Describes an action before it is applied to `s`. `finish` adds how it ended.
 static func entry(s: GameState, a: Dictionary) -> Dictionary:
 	var side := s.turn
 	var e := {"side": side, "turn": s.turn_number, "faction": s.players[side].faction, "kind": a.t, "art": "", "text": "", "more": [], "cells": [], "secret": false}
@@ -42,7 +33,7 @@ static func entry(s: GameState, a: Dictionary) -> Dictionary:
 				e.cells.append(a.to)
 			e.text = "%s uses %s" % [u.plain_name(), GameData.skills[a.skill].name]
 		"card":
-			if a.card == "":  # a trap of an enemy on the server, who tells no more than that
+			if a.card == "":
 				e.secret = true
 				return e
 			var d: Dictionary = GameData.cards[a.card]
@@ -61,17 +52,14 @@ static func entry(s: GameState, a: Dictionary) -> Dictionary:
 static func _called(u: UnitState, side: int) -> String:
 	return u.plain_name() if u.side == side else OTHER + " " + u.plain_name().trim_prefix("The ")
 
-## What every piece is called right now by `side`: id -> name.
 static func names(s: GameState, side: int) -> Dictionary:
 	var out := {}
 	for id in s.units:
 		out[id] = _called(s.units[id], side)
 	return out
 
-## What the events of an action did, one line for each piece and thing. `before` are the names
-## from before the action, `s` is the match after it. With `left` a hurt piece also tells what it has left.
 static func results(events: Array, before: Dictionary, s: GameState, left := false) -> Array:
-	var lines := {}  # what a line is about -> the line, in the order it happened
+	var lines := {}
 	var hurt := {}
 	var spawned := {}
 	for x in events:
@@ -84,7 +72,7 @@ static func results(events: Array, before: Dictionary, s: GameState, left := fal
 				var part: String = x.get("part", "")
 				var key := "%d%s%s" % [id, what, part]
 				hurt[key] = hurt.get(key, 0) + x.n
-				var about: Variant = "part%d%s" % [id, part] if part != "" else id  # every part of a MegaMech has its own line
+				var about: Variant = "part%d%s" % [id, part] if part != "" else id
 				var name := who if part == "" else "%s, %s part" % [who, part]
 				if not lines.has(about):
 					lines[about] = ""
@@ -138,13 +126,10 @@ static func results(events: Array, before: Dictionary, s: GameState, left := fal
 		out = out.slice(0, LINES - 1) + ["and %d more" % (out.size() - LINES + 1)]
 	return out
 
-## The lines with every piece of the other side called by what the reader calls that side.
 static func read(lines: Array, other_side: String) -> Array:
 	var other: String = {"You": "your", "Enemy": "enemy"}.get(other_side, other_side)
 	return lines.map(func(l): return (other[0].to_upper() + other.substr(1) + l.substr(OTHER.length()) if l.begins_with(OTHER) else l).replace(OTHER, other))
 
-## The match after an action, tried out on a copy that holds only what its player may know.
-## Null if it cannot be done.
 static func foresee(s: GameState, a: Dictionary) -> GameState:
 	if a.is_empty():
 		return null
@@ -152,7 +137,6 @@ static func foresee(s: GameState, a: Dictionary) -> GameState:
 	t.recording = true
 	return t if t.apply(a) else null
 
-## What an action will do. `t` is the match after it, from `foresee`. The first line is the action itself.
 static func preview(s: GameState, a: Dictionary, t: GameState) -> Array:
 	var side := s.turn
 	var out: Array = []
@@ -192,7 +176,6 @@ static func preview(s: GameState, a: Dictionary, t: GameState) -> Array:
 			out.append("Your King is safe then.")
 	return out
 
-## What becomes of a piece that is attacked. `t` is the match after it.
 static func _fate(u: UnitState, t: GameState) -> String:
 	for e in t.events:
 		if e.e == "guard" and e.get("for", 0) == u.id:
@@ -212,7 +195,6 @@ static func _fate(u: UnitState, t: GameState) -> String:
 		return "breaks the scales, it lives" if now.armor == 0 else "%d scale%s left" % [now.armor, "" if now.armor == 1 else "s"]
 	return "%d HP left" % now.hp if now.hp < u.hp else "the shield stops it"
 
-## The entry as `viewer` may read it.
 static func seen_by(e: Dictionary, viewer: int) -> Dictionary:
 	if not e.secret or e.side == viewer:
 		return e

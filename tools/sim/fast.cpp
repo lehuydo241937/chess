@@ -1,11 +1,3 @@
-// The rules of the game (scripts/core, scripts/movements.gd) and the computer player once more
-// in C++, about 200 times faster. Only for balance checks, which need thousands of matches.
-// GDScript is the original: whoever changes a rule there changes it here too, and proves it
-// with `python tools/sim/balance.py check`, which replays matches of this file in the real game.
-//
-// fast <config> play  <games per pairing> <seed> <level> <threads> [deck]
-// fast <config> trace <pairing> <seed> <level>    one match, every step written out
-// fast <config> wild  <pairing> <seed> <steps>    the same with random actions
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -26,8 +18,6 @@
 extern "C" __declspec(dllimport) int __stdcall SetPriorityClass(void *, unsigned long);
 extern "C" __declspec(dllimport) void *__stdcall GetCurrentProcess();
 #endif
-
-// --- Names -----------------------------------------------------------------
 
 enum { IRON, ELD, DRG, AET };
 enum { NOROLE, SUP, ARC, FIG, TAN };
@@ -75,15 +65,12 @@ static int find(const Names &names, const std::string &s) {
 	exit(2);
 }
 
-// --- Squares ----------------------------------------------------------------
-// The board can grow to x and y from -8 to 15. Squares are numbers on a 32x32 field with a rim of 4.
-
 static inline int cell(int x, int y) { return ((y + 12) << 5) | (x + 12); }
 static inline int X(int c) { return (c & 31) - 12; }
 static inline int Y(int c) { return (c >> 5) - 12; }
 static inline int D(int x, int y) { return y * 32 + x; }
 static inline int dist(int a, int b) { return std::max(std::abs((a & 31) - (b & 31)), std::abs((a >> 5) - (b >> 5))); }
-static const int ALL8[8] = {1, -1, 32, -32, 33, 31, -31, -33};  // the first four are straight, the others diagonal
+static const int ALL8[8] = {1, -1, 32, -32, 33, 31, -31, -33};
 static const int JUMPS[8] = {65, 34, 63, 30, -63, -30, -65, -34};
 static const int ASIDE[24][2] = {{0, 1}, {-1, 1}, {1, 1}, {-1, 0}, {1, 0}, {0, -1}, {-1, -1}, {1, -1}, {0, 2}, {-1, 2}, {1, 2}, {-2, 2}, {2, 2},
 	{-2, 1}, {2, 1}, {-2, 0}, {2, 0}, {0, -2}, {-1, -2}, {1, -2}, {-2, -1}, {2, -1}, {-2, -2}, {2, -2}};
@@ -101,7 +88,6 @@ struct List {
 	}
 };
 
-/// Sorts like Array.sort_custom in Godot, which also decides the order of equals (core/templates/sort_array.h).
 template <class T, class Less> struct GodotSort {
 	T *a;
 	Less less;
@@ -177,8 +163,6 @@ template <class T, class Less> struct GodotSort {
 };
 template <class T, class Less> static void godot_sort(std::vector<T> &v, Less less) { GodotSort<T, Less>{v.data(), less}.run((int)v.size()); }
 
-// --- Numbers, read from the config that balance.py writes ---------------------
-
 struct Shape {
 	int n = 1;
 	int16_t o[2][4] = {};
@@ -190,7 +174,7 @@ struct HeroCfg {
 };
 struct CardCfg {
 	int type = 0, cost = 0, target = 0, faction = -1, role = 0;
-	int reach = 0;  // 0: anywhere, else squares from a hero, king or helling of its side
+	int reach = 0;
 	bool from_hero = false, from_king = false, from_helling = false;
 };
 struct SkillCfg {
@@ -225,31 +209,28 @@ struct Numbers {
 };
 static Numbers K;
 
-// --- State --------------------------------------------------------------------
-
 struct Part {
 	uint8_t role;
 	int8_t hp, max;
-	uint8_t trap;  // card + 1, or 0
+	uint8_t trap;
 };
 
 struct Unit {
-	// The first 24 bytes decide what it can attack (see Sight).
 	int16_t pos;
 	int16_t ofs[6];
-	uint8_t side, base, form, faction, role, n;  // n: how many squares
+	uint8_t side, base, form, faction, role, n;
 	bool alive;
 	uint8_t nitems, items[2];
 	int32_t id;
 	int16_t next_bonus, scrap;
 	int8_t hp, max_hp, armor, shield, infection, stunned, lives, timer;
-	uint8_t egg_kind;  // 1 wings, 2 eye
+	uint8_t egg_kind;
 	bool has_moved, acted, fresh, guard_ready, charge_used, evolved;
-	uint8_t extra;  // moves after its own one this turn
-	uint8_t free_moves;  // how many of its moves cost no action
+	uint8_t extra;
+	uint8_t free_moves;
 	uint8_t nslots, nparts, nhitters;
-	uint8_t lost;                      // bits of the roles of lost parts
-	uint8_t kept_items, kept_slots;  // how many the King has again when he climbs out of the MegaMech
+	uint8_t lost;
+	uint8_t kept_items, kept_slots;
 	uint8_t slots[2];
 	Part parts[4];
 	uint8_t cd[SKILLS];
@@ -298,7 +279,7 @@ struct Player {
 };
 
 struct Action {
-	uint8_t t = 0;  // 0 move, 1 skill, 2 card, 3 end
+	uint8_t t = 0;
 	uint8_t what = 0, section = 0;
 	int16_t slot = 0, to = 0;
 };
@@ -312,7 +293,7 @@ static void warn_full(const char *what) {
 }
 
 struct State {
-	uint64_t *seen;  // when set: a bit for every square that is looked at
+	uint64_t *seen;
 	int32_t next_id, turn_number;
 	int64_t rng;
 	int8_t turn, winner;
@@ -324,8 +305,8 @@ struct State {
 	Player pl[2];
 	int16_t nscrap;
 	int16_t scrap_cell[256], scrap_n[256];
-	uint8_t grid[1024];  // slot + 1
-	uint8_t tile[1024];  // 1 exists, 2 shaped, 4 shaped by Black
+	uint8_t grid[1024];
+	uint8_t tile[1024];
 	int32_t nunits;
 	Unit units[UNITS];
 
@@ -359,7 +340,6 @@ static inline int units_dist(const Unit &a, const Unit &b) {
 	for (int i = 0; i < b.n; i++) best = std::min(best, unit_dist(a, b.pos + b.ofs[i]));
 	return best;
 }
-/// Units of a side within reach, nearest first, older ones first among equals.
 static void near(State &s, const Unit &u, int side, int reach, Near &out) {
 	out.n = 0;
 	uint8_t d[UNITS];
@@ -388,8 +368,6 @@ static Unit *king_of(State &s, int side) {
 	return nullptr;
 }
 
-// --- Movement -------------------------------------------------------------------
-
 static inline int move_pattern(const Unit &u) {
 	switch (u.form) {
 		case HERO: return u.cfg().move;
@@ -405,7 +383,6 @@ static inline bool is_ranged(const Unit &u) { return u.form == HERO && u.cfg().r
 static inline bool is_rooted(const Unit &u) { return move_pattern(u) == P_NONE; }
 static inline int attack_pattern(const Unit &u) { return u.form == HERO && !u.cfg().same ? u.cfg().attack : move_pattern(u); }
 static inline bool all_around(int p) { return p == P_KING || p == P_STEP || p == P_QUEEN || p == P_QUEEN2 || p == P_DRAGON; }
-/// Can it go to and strike all 8 squares around it, or with `jumps` all those of a Knight?
 static inline bool reaches(const Unit &u, bool jumps) {
 	int go = move_pattern(u), strike = attack_pattern(u);
 	return jumps ? go == P_KNIGHT && strike == P_KNIGHT : all_around(go) && all_around(strike);
@@ -605,8 +582,6 @@ static int victims(State &s, const Unit &u, int to, Unit **out) {
 	return n;
 }
 
-// --- Rules ----------------------------------------------------------------------
-
 static int roll(State &s, int n) {
 	s.rng = (s.rng * 1103515245LL + 12345) & 0x7fffffff;
 	return (int)((s.rng >> 8) % n);
@@ -636,7 +611,6 @@ static int max_hp_of(const State &s, const Unit &u) {
 	if (u.form == HERO) n = u.cfg().hp + (u.base == ROOK) + (p.tier >= 1 ? K.tier_hp : 0) + (p.dragon_eye ? K.eye_hp : 0) + (u.evolved ? K.evolved_hp : 0);
 	return n + u.item(plate_armor);
 }
-/// What damage_of needs to know about a side, looked up once.
 struct Side {
 	bool fighter_king = false;
 	Unit *banner[4];
@@ -764,7 +738,6 @@ static void arrive(State &s, Unit &u) {
 		refresh_hp(s, u);
 	}
 }
-/// `forced`: an enemy that is pushed or pulled gets nothing from it.
 static void step_to(State &s, Unit &u, int to, bool forced = false) {
 	place(s, u, to);
 	u.has_moved = true;
@@ -941,8 +914,6 @@ static void advance_egg(State &s, Unit *k) {
 	}
 }
 
-// --- Combat
-
 static void infect(State &s, Unit &t, int n, int by_side) {
 	if (t.armor > 0 && t.side != by_side) {
 		t.armor -= (int8_t)std::min(n, (int)t.armor);
@@ -1062,7 +1033,6 @@ static void hit_part(State &s, Unit &t, int amount, int c) {
 	t.nitems = t.kept_items, t.nslots = t.kept_slots;
 	t.kept_items = t.kept_slots = 0;
 }
-/// Returns true if the unit left the board.
 static bool hit(State &s, Unit &t, int amount, bool attack, Unit *by, int c) {
 	if (s.winner != -1 || !t.alive || amount <= 0) return false;
 	if (t.bare_king() && !attack) return false;
@@ -1118,7 +1088,6 @@ static int take_trap(Unit &t) {
 		}
 	return -1;
 }
-/// The damage a flock no longer does because it had `body` members when the attack began.
 static int flock_loss(const Unit &u, int body) { return u.form == FLOCK ? body / 2 - u.n / 2 : 0; }
 enum Blow { SURVIVED, KILLED, GUARD_KILLED, STOPPED };
 struct Struck {
@@ -1245,8 +1214,6 @@ static void walk(State &s, Unit &u, int to) {
 	}
 	step_to(s, u, to);
 }
-
-// --- Abilities
 
 struct SkillIds {
 	uint8_t v[6];
@@ -1695,8 +1662,6 @@ static void use_skill(State &s, Unit &u, int id, int to) {
 	}
 }
 
-// --- Cards
-
 static bool item_free(const Unit &u) {
 	if (u.heroic()) return u.nitems < 2;
 	return u.form == NORMAL && !u.nitems && !u.nslots;
@@ -1715,7 +1680,6 @@ static int recall_cell(State &s, const Unit &u) {
 	int best = -1, least = 999;
 	each_tile(s, [&](int c) {
 		if (c == u.pos) return;
-		// Looking at the distance first is only faster; the result is the same.
 		int d = unit_dist(*k, c);
 		if (u.n == 1 && d >= least) return;
 		if (!stands_free(s, u, c)) return;
@@ -1740,7 +1704,6 @@ static bool in_reach(const State &s, const Unit &u, const CardCfg &d, int side) 
 	return false;
 }
 static bool can_suffer(const Unit &u, int card) { return card == infest ? u.infectable() : u.base != KING; }
-/// The card would do nothing for this piece.
 static bool useless(const Unit &u, int card) {
 	switch (card) {
 		case haste: return u.stunned || u.fresh || (is_rooted(u) && attack_pattern(u) == P_NONE);
@@ -1975,8 +1938,6 @@ static void play_card(State &s, const Action &a) {
 	}
 }
 
-// --- Turns
-
 static int random_free_cell(State &s, int key) {
 	List free;
 	each_cell(s.turn, key, [&](int c) {
@@ -2118,7 +2079,6 @@ static void apply(State &s, const Action &a) {
 }
 static bool can_act(const State &s, const Unit &u) { return u.side == s.turn && !u.acted && !u.stunned && s.winner == -1; }
 static bool can_move(const State &s, const Unit &u) { return can_act(s, u) && (s.pl[s.turn].ap > 0 || u.free_moves); }
-/// Whether an action or a free move is left this turn.
 static bool can_go_on(const State &s) {
 	if (s.pl[s.turn].ap > 0) return true;
 	for (int i = 0; i < s.nunits; i++)
@@ -2136,7 +2096,7 @@ static void actions(State &s, std::vector<Action> &out) {
 		if (can_move(s, u)) {
 			List moves, attacks;
 			options(s, u, &moves, &attacks);
-			a.section = 1;  // an attack
+			a.section = 1;
 			for (int k = 0; k < attacks.n; k++) a.to = attacks.v[k], out.push_back(a);
 			a.section = 0;
 			for (int k = 0; k < moves.n; k++) a.to = moves.v[k], out.push_back(a);
@@ -2160,8 +2120,6 @@ static void actions(State &s, std::vector<Action> &out) {
 		card_options(s, p.hand[i], [&](const Action &a) { out.push_back(a); });
 	}
 }
-
-// --- The computer player (scripts/core/computer_player.gd) -------------------------
 
 static int WIDTH[3] = {1, 3, 6};
 static const double NOISE[3] = {2.5, 0.25, 0.0};
@@ -2229,11 +2187,10 @@ static bool square_covered(const State &s, const Unit &t, int at) {
 		}
 	return false;
 }
-/// What one piece attacks, and every square that answer depends on.
 struct Sight {
 	uint64_t seen[16];
 	int n;
-	uint8_t victim[64];  // slots; once for each way to hit it
+	uint8_t victim[64];
 };
 static void look_around(State &s, const Unit &u, Sight &out) {
 	memset(out.seen, 0, sizeof out.seen);
@@ -2248,7 +2205,6 @@ static void look_around(State &s, const Unit &u, Sight &out) {
 		for (int j = 0; j < n && out.n < 64; j++) out.victim[out.n++] = (uint8_t)s.slot_of(list[j]);
 	}
 }
-/// Comparing 32 bytes at a time: this is where most of the time goes.
 typedef __m256i Wide;
 static inline Wide differ(const void *a, const void *b, int at) {
 	return _mm256_xor_si256(_mm256_loadu_si256((const Wide *)((const char *)a + at)), _mm256_loadu_si256((const Wide *)((const char *)b + at)));
@@ -2269,7 +2225,6 @@ static inline bool meet(const uint64_t *a, const uint64_t *b) {
 		any = _mm256_or_si256(any, _mm256_and_si256(_mm256_loadu_si256((const Wide *)(a + i)), _mm256_loadu_si256((const Wide *)(b + i))));
 	return !_mm256_testz_si256(any, any);
 }
-/// What was found out about a state, to judge what follows from it faster.
 struct Known {
 	double value[UNITS];
 	Sight sight[UNITS];
@@ -2342,8 +2297,6 @@ static double danger(State &s, int side, const double *value, const Sight *const
 	for (int i = 0; i < std::min(2, nc); i++) total -= best[i] * 0.25;
 	return total;
 }
-/// `before` is the state this one came from by one action, with what is known about it.
-/// `keep` remembers what is found out here.
 static double score(State &s, int side, const State *before = nullptr, const Known *known = nullptr, Known *keep = nullptr) {
 	if (s.winner != -1) return s.winner == side ? 1000.0 : -1000.0;
 	double total = wealth(s.pl[side]) - wealth(s.pl[1 - side]);
@@ -2395,7 +2348,6 @@ static double score(State &s, int side, const State *before = nullptr, const Kno
 	return total - danger(s, side, value, sight);
 }
 
-/// Memory for the states a thread thinks about, handed out like a stack.
 template <class T> struct Arena {
 	std::vector<std::unique_ptr<T>> v;
 	size_t used = 0;
@@ -2467,7 +2419,6 @@ static bool enemy_can_kill(State &s) {
 	arena.used = mark;
 	return can;
 }
-/// hash() of an integer in Godot.
 static uint32_t godot_hash(uint64_t v) {
 	v = (~v) + (v << 18);
 	v = v ^ (v >> 31);
@@ -2477,7 +2428,6 @@ static uint32_t godot_hash(uint64_t v) {
 	v = v ^ (v >> 22);
 	return (uint32_t)v;
 }
-/// What `side` may know: no enemy traps and cards, other dice.
 static void copy_seen_by(const State &real, State &s, int side, int64_t salt) {
 	s.copy(real);
 	s.rng = ((real.rng ^ (salt * 7919)) & 0x7fffffff) | 1;
@@ -2575,8 +2525,6 @@ static Action choose(const State &real, int level, int64_t salt) {
 	return end;
 }
 
-// --- Matches ------------------------------------------------------------------------
-
 static void new_match(State &s, const Deck &a, const Deck &b, int64_t seed) {
 	memset((void *)&s, 0, offsetof(State, units));
 	static const int RANK[8] = {ROOK, KNIGHT, BISHOP, QUEEN, KING, BISHOP, KNIGHT, ROOK};
@@ -2605,7 +2553,6 @@ static void new_match(State &s, const Deck &a, const Deck &b, int64_t seed) {
 	s.pl[0].max_mana = s.pl[0].mana = 1;
 	s.pl[0].ap = (int16_t)K.first_ap;
 }
-/// Drops the dead from the list. Only for the real match, between two actions.
 static void tidy(State &s) {
 	int n = 0;
 	uint8_t to[UNITS + 1] = {};
@@ -2642,7 +2589,6 @@ static std::string cards_text(const uint8_t *v, int n) {
 	for (int i = 0; i < n; i++) out += (i ? "," : "") + CARD[v[i]];
 	return out;
 }
-/// The whole state as text, the same way check.gd writes it.
 static std::string show(State &s) {
 	std::ostringstream o;
 	o << "T" << (int)s.turn << " " << s.turn_number << " " << (int)s.winner << " " << s.next_id << " " << s.rng;
@@ -2746,7 +2692,7 @@ static void load(const char *path) {
 int main(int argc, char **argv) {
 	if (argc < 6) return 2;
 #ifdef _WIN32
-	SetPriorityClass(GetCurrentProcess(), 0x4000);  // below normal
+	SetPriorityClass(GetCurrentProcess(), 0x4000);
 #endif
 	load(argv[1]);
 	std::string mode = argv[2];
@@ -2790,7 +2736,6 @@ int main(int argc, char **argv) {
 		if (overflow) fprintf(stderr, "a list was full %d times: %s\n", (int)overflow, full.load());
 		return 0;
 	}
-	// One match with every step written out: the action, all legal actions and the state after it.
 	int p = atoi(argv[3]), n = atoi(argv[5]);
 	bool wild = mode == "wild";
 	auto s = std::make_unique<State>();
@@ -2809,7 +2754,6 @@ int main(int argc, char **argv) {
 		a.t = 3;
 		if (!wild) a = choose(*s, n, seed + 1);
 		else if (!list.empty() && toss(12)) {
-			// Mostly cards and abilities, so that rare things happen; seldom the end of the King.
 			for (int tries = 0; tries < 6; tries++) {
 				a = list[toss((int)list.size())];
 				if (a.t || !toss(3)) break;

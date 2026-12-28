@@ -1,4 +1,3 @@
-## Short-lived visual effects. Every call cleans up after itself.
 class_name Effects
 extends Node3D
 
@@ -12,7 +11,6 @@ func _glow(color: Color, power := 2.5) -> StandardMaterial3D:
 	m.albedo_color.a = 1.0
 	return m
 
-## Sparks and drops flying out, drawn long by their speed.
 func burst(at: Vector3, color: Color, amount := 18, force := 4.0, rise := 0.0) -> void:
 	if Session.instant:
 		return
@@ -56,7 +54,6 @@ func burst(at: Vector3, color: Color, amount := 18, force := 4.0, rise := 0.0) -
 	p.emitting = true
 	_free_later(p, 1.2)
 
-## Flat ring that spreads over the ground.
 func ring(at: Vector3, color: Color, size := 1.6) -> void:
 	if Session.instant:
 		return
@@ -78,7 +75,6 @@ func ring(at: Vector3, color: Color, size := 1.6) -> void:
 	tw.tween_property(m, "albedo_color:a", 0.0, 0.45)
 	tw.chain().tween_callback(r.queue_free)
 
-## Half a bubble that swells over a piece and fades.
 func dome(at: Vector3, color: Color, size := 1.8) -> void:
 	if Session.instant:
 		return
@@ -117,7 +113,7 @@ func beam(from: Vector3, to: Vector3, color: Color, width := 0.12) -> void:
 	b.material_override = _glow(color.lerp(Color.WHITE, 0.55), 3.0)
 	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(b)
-	var halo := MeshInstance3D.new()  # light around the bright core
+	var halo := MeshInstance3D.new()
 	halo.mesh = c
 	halo.scale = Vector3(2.4, 1.0, 2.4)
 	var haze := _glow(color, 1.2)
@@ -135,7 +131,6 @@ func beam(from: Vector3, to: Vector3, color: Color, width := 0.12) -> void:
 	tw.tween_method(func(k: float): b.transform.basis = Basis(side * width * k, up * way.length(), side.cross(up) * width * k), 1.0, 0.02, 0.32).set_ease(Tween.EASE_IN)
 	tw.tween_callback(b.queue_free)
 
-## A bolt that flies in an arc. Await it to know when it lands.
 func shoot(from: Vector3, to: Vector3, color: Color, arc := 0.4, size := 0.17) -> void:
 	if Session.instant:
 		return

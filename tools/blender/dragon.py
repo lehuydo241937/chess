@@ -1,4 +1,3 @@
-"""Dragon Soul: lacquered armour laced with silk, jade, fire, and dragons of every size."""
 import kit
 from hero import *
 
@@ -8,11 +7,8 @@ GREEN, FACE = "JadeSkin", "Ivory"
 SUIT = "Leather"
 
 
-# --- Ornaments
-
 @part_of("sac")
 def flame(k, loc, s=1.0, tongues=4, tall=1.0):
-    """Fire: a bright heart and curling tongues, on a chain that flickers."""
     x, y, z = loc
     n = sum(c.startswith("fire") for c in k.chains)
     name = "fire%d" % n
@@ -31,7 +27,6 @@ def flame(k, loc, s=1.0, tongues=4, tall=1.0):
 
 
 def silk(k, pts, w=.06, mat="Red", name="silk", side=(0, 0, 1), lazy=1.0):
-    """A long ribbon that floats: it hangs on a chain."""
     pts = [Vector(p) for p in pts]
     n = sum(c.startswith("silk") for c in k.chains)
     name = "silk%d" % n
@@ -54,7 +49,6 @@ def silk(k, pts, w=.06, mat="Red", name="silk", side=(0, 0, 1), lazy=1.0):
 
 @part_of("gear", True)
 def knot(k, loc, s=1.0, mat="Red"):
-    """A tied cord with two tassels."""
     x, y, z = loc
     for sx in (1, -1):
         k.torus(.042 * s, .012 * s, (x + sx * .045 * s, y, z + .008 * s), mat, (90, sx * 20, 0), s=(1.2, .8, 1))
@@ -65,7 +59,6 @@ def knot(k, loc, s=1.0, mat="Red"):
 
 
 def beads(k, centre, rx, ry, n, r, mat=W, big=J, drop=.0, tilt=0):
-    """A string of prayer beads."""
     with k.at(centre, rx=tilt), k.kind("gear", join=True):
         for i in range(n):
             a = math.tau * i / n
@@ -75,7 +68,6 @@ def beads(k, centre, rx, ry, n, r, mat=W, big=J, drop=.0, tilt=0):
 
 @part_of("weapon", True)
 def lantern(k, p, s=1.0, mat=G, name=None):
-    """A paper lantern that swings on its cord."""
     p = Vector(p)
     n = sum(c.startswith("lamp") for c in k.chains)
     name = "lamp%d" % n
@@ -94,7 +86,6 @@ def lantern(k, p, s=1.0, mat=G, name=None):
 
 
 def cloud(k, x, y, z, s, mat="Paper"):
-    """A curl of mist close to the ground."""
     with k.kind("base", join=True):
         for dx, dy, r in ((0, 0, 1), (.8, .1, .72), (-.75, -.1, .66), (.2, .5, .6), (1.35, .0, .42)):
             k.ball(r * s * .5, (x + dx * s * .55, y + dy * s * .55, z + r * s * .22), mat, s=(1.15, 1.1, .72))
@@ -102,7 +93,6 @@ def cloud(k, x, y, z, s, mat="Paper"):
 
 
 def scenery(k, z, rad, seed=1, wide=None, long=None):
-    """Flagstones, leaves, a little moss."""
     dice = random.Random(seed)
     inside = lambda x, y: math.hypot(x, y) < rad if wide is None else abs(x) < wide and abs(y) < long and abs(x) + abs(y) < wide + long - .3
     area = rad * rad * 3 if wide is None else wide * long * 4
@@ -115,20 +105,16 @@ def scenery(k, z, rad, seed=1, wide=None, long=None):
                     k.plate([(-.022, -.03), (0, -.05), (.022, -.03), (.026, .01), (0, .055), (-.026, .01)], .014, dice.choice(("Red", A, "Red", L)), r=(90, 0, 0), bevel=.003)
 
 
-# --- Dragons
-
 def dragon_head(k, s=1.0, mat=M, head="mhead", jaw=None, open_=16, horn=B, mane="Team", whiskers=False, eyes=G):
-    """Head that looks along -Y; the origin is where it meets the neck. The jaw hangs on a bone
-    if `jaw` names one."""
     soft = kit.sculpt.kind_of(mat, "")
     with k.on(head), k.kind("head", join=True), k.at(s=s), k.fine():
         k.ball(.172, (0, -.03, .070), mat, s=(.98, 1.15, .86))
         k.tube([(0, -.06, .07), (0, -.28, .078), (0, -.48, .040), (0, -.66, .010)], [.150, .122, .094, .074], mat, 24)
         k.ball(.082, (0, -.665, .018), mat, s=(1.10, .74, .74))
         for sx in (1, -1):
-            k.tube([(sx * .075, .05, .165), (sx * .140, -.10, .185), (sx * .128, -.25, .150), (sx * .060, -.40, .105)], [.036, .046, .034, .012], mat, 14)  # brow
-            k.tube([(sx * .130, .06, .03), (sx * .160, -.09, .010), (sx * .118, -.28, -.005), (sx * .080, -.48, -.030)], [.046, .054, .036, .022], mat, 14)  # cheek
-            k.tube([(sx * .092, -.26, -.030), (sx * .086, -.48, -.052), (sx * .066, -.64, -.052), (0, -.735, -.034)], [.022, .023, .023, .024], A if mat != A else mat, 12)  # lip
+            k.tube([(sx * .075, .05, .165), (sx * .140, -.10, .185), (sx * .128, -.25, .150), (sx * .060, -.40, .105)], [.036, .046, .034, .012], mat, 14)
+            k.tube([(sx * .130, .06, .03), (sx * .160, -.09, .010), (sx * .118, -.28, -.005), (sx * .080, -.48, -.030)], [.046, .054, .036, .022], mat, 14)
+            k.tube([(sx * .092, -.26, -.030), (sx * .086, -.48, -.052), (sx * .066, -.64, -.052), (0, -.735, -.034)], [.022, .023, .023, .024], A if mat != A else mat, 12)
             k.ball(.036, (sx * .046, -.705, .052), mat)
             for i in range(6):
                 y = -.34 - i * .062
@@ -153,9 +139,9 @@ def dragon_head(k, s=1.0, mat=M, head="mhead", jaw=None, open_=16, horn=B, mane=
                     with k.along(p, p + Vector((sx * .05, .21, .06))):
                         k.torus(.052 - .020 * t, .0085, (0, 0, 0), horn)
                 k.tube([(sx * .135, .06, .10), (sx * .215, .20, .125), (sx * .250, .35, .200)], [.032, .024, .003], horn, 12)
-                for i in range(3):  # fins behind the cheek
+                for i in range(3):
                     k.tube([(sx * .135, .05 - i * .01, .040 - i * .055), (sx * (.225 + .02 * i), .17, .035 - i * .075), (sx * (.27 + .02 * i), .30, .055 - i * .10)], [.030, .021, .003], A if mat != A else L, 10)
-        if mane:  # hair behind the horns
+        if mane:
             with k.kind("cloth", (0, .1 * s, .1 * s), True):
                 for i in range(9):
                     a = math.radians(-20 + i * 27.5)
@@ -183,13 +169,11 @@ def dragon_head(k, s=1.0, mat=M, head="mhead", jaw=None, open_=16, horn=B, mane=
 
 @part_of("spike", True)
 def spike_(k, p, way, ln, r, mat=B, bend=(0, 0, 0)):
-    """A tooth, claw or thorn with a swollen root."""
     p, way = Vector(p), Vector(way).normalized()
     k.tube([p - way * r * .6, p + way * ln * .30 + Vector(bend) * .2, p + way * ln * .68 + Vector(bend) * .6, p + way * ln + Vector(bend)], [r * 1.12, r * .82, r * .42, .003], mat, 12)
 
 
 def fins(k, pts, sizes, mats, lean=.7, wide=.75):
-    """Plates that stand along a back: each a curved blade with a rib."""
     for i, (p, s) in enumerate(zip(pts, sizes)):
         p = Vector(p)
         with k.kind("spike"), k.at(p, rx=-18):
@@ -198,7 +182,6 @@ def fins(k, pts, sizes, mats, lean=.7, wide=.75):
 
 
 def belly(k, pts, rad, mat="Belly"):
-    """Overlapping scutes along the underside: pts are on the skin, rad the half width there."""
     with k.kind("body", join=True):
         for (p, r), (q, _) in zip(zip(pts, rad), zip(pts[1:] + [pts[-1] * 2 - pts[-2]], rad)):
             with k.along(p, q, (0, 0, -1)):
@@ -206,7 +189,6 @@ def belly(k, pts, rad, mat="Belly"):
 
 
 def dragon_leg(k, i, hip, foot, bone, r, mat=M, pole=1, size=1.0, hang="barrel", toes=3, fur="Team"):
-    """A heavy, clawed leg."""
     hip, j, heel, foot = quad_joints(k, i, hip, foot, bone, pole, size, hang)
     sx = 1 if hip.x > 0 else -1
     with k.on("q%d" % i), k.kind("legs", hip, True):
@@ -215,7 +197,7 @@ def dragon_leg(k, i, hip, foot, bone, r, mat=M, pole=1, size=1.0, hang="barrel",
     with k.on("q%db" % i), k.kind("legs", j, True):
         k.ball(r * .78, j, mat)
         k.tube([j, j.lerp(heel, .35), heel], [r * .74, r * .72, r * .46], mat, 20)
-        for q in (-1, 0, 1):  # hair at the elbow
+        for q in (-1, 0, 1):
             k.tube([j + Vector((q * r * .3, -pole * r * .3, .0)), j + Vector((q * r * .8, pole * r * 1.0, r * .5)), j + Vector((q * r * 1.0, pole * r * 2.1, r * .9))], [r * .40, r * .30, .003], fur, 10)
     with k.on("q%dc" % i), k.kind("legs", heel, True):
         k.tube([heel, foot + Vector((0, .04, .12)) * size, foot + Vector((0, -.05, .065)) * size], [r * .48, r * .48, r * .66], mat, 18)
@@ -229,8 +211,6 @@ def dragon_leg(k, i, hip, foot, bone, r, mat=M, pole=1, size=1.0, hang="barrel",
 
 
 def pinion(k, i, root, elbow, wrist, tips, tail, mat="Team", bone_=M, thick=.030, parent=None, size=1.0):
-    """A dragon's wing: arm, fingers and the skin between them. `tips` are the ends of the
-    fingers, `tail` is where the skin meets the body."""
     root, elbow, wrist, tail = (Vector(v) for v in (root, elbow, wrist, tail))
     tips = [Vector(t) for t in tips]
     name = "wing%d" % i
@@ -270,7 +250,6 @@ def pinion(k, i, root, elbow, wrist, tips, tail, mat="Team", bone_=M, thick=.030
 
 
 def drake(k, z, mat=M, slim=1.0, mane="Team", role=""):
-    """Riding dragon, 3.3 long; the saddle is at z + 1.16."""
     k.acts["body"] = "rider"
     k.bone("barrel", (0, .20, z + .92))
     back = [(0, 1.10, z + .88), (0, .62, z + .98), (0, .06, z + .92), (0, -.44, z + .98), (0, -.66, z + 1.06)]
@@ -300,7 +279,7 @@ def drake(k, z, mat=M, slim=1.0, mane="Team", role=""):
     k.acts.setdefault("writhe", {})["tail"] = 5
     with k.on("tail"), k.kind("body", join=True):
         k.tube(tail, [q * slim for q in (.20, .145, .105, .075, .035)], mat, 24)
-        for i in range(7):  # tuft
+        for i in range(7):
             a = math.tau * i / 7
             e = Vector(tail[-1])
             k.tube([e + Vector((0, 0, -.05)), e + Vector((math.cos(a) * .09, math.sin(a) * .09, .08)), e + Vector((math.cos(a) * .07 - .06, math.sin(a) * .07, .26 + .05 * (i % 2)))], [.034, .044, .003], mane, 10)
@@ -317,17 +296,14 @@ def drake(k, z, mat=M, slim=1.0, mane="Team", role=""):
     return z + 1.23
 
 
-# --- The warrior
-
 @part_of("head", True)
 def helm(k, base, role):
-    """Head at the origin, about .34 high: a sage's ivory mask or a warrior's helmet."""
     sage = base in ("bishop", "queen")
     with k.fine():
         k.ball(.150, (0, .005, .130), FACE if sage else SUIT, s=(.90, 1.0, 1.12))
         if sage:
-            k.tube([(0, -.118, .055), (0, -.128, .085)], [.052, .062], FACE, 16)  # chin
-            k.tube([(0, -.140, .185), (0, -.158, .150), (0, -.168, .122)], [.012, .015, .020], FACE, 10)  # nose
+            k.tube([(0, -.118, .055), (0, -.128, .085)], [.052, .062], FACE, 16)
+            k.tube([(0, -.140, .185), (0, -.158, .150), (0, -.168, .122)], [.012, .015, .020], FACE, 10)
             for sx in (1, -1):
                 k.tube([(sx * .024, -.146, .200), (sx * .062, -.142, .209), (sx * .106, -.110, .194)], [.009, .010, .006], FACE, 10)
                 k.ball(.040, (sx * .062, -.100, .122), FACE, s=(1, .9, 1.1))
@@ -335,12 +311,12 @@ def helm(k, base, role):
             with k.cut(kit.sculpt.kind_of(FACE, "")):
                 for sx in (1, -1):
                     k.ball(.026, (sx * .056, -.152, .166), "Dark", s=(1.25, 1, .52), r=(0, sx * -12, 0))
-        else:  # a snarling iron face
+        else:
             k.box((.215, .115, .120), (0, -.095, .060), L, (6, 0, 0), .030, (.94, .9))
             k.tube([(0, -.150, .165), (0, -.180, .140), (0, -.196, .108)], [.016, .021, .028], L, 12)
             for sx in (1, -1):
                 k.tube([(sx * .022, -.172, .108), (sx * .075, -.158, .090), (sx * .100, -.120, .045)], [.016, .022, .012], L, 10)
-                k.tube([(sx * .018, -.186, .078), (sx * .070, -.172, .072), (sx * .125, -.150, .090)], [.012, .016, .003], "Paper", 8)  # moustache
+                k.tube([(sx * .018, -.186, .078), (sx * .070, -.172, .072), (sx * .125, -.150, .090)], [.012, .016, .003], "Paper", 8)
                 spike_(k, (sx * .040, -.158, .030), (0, -.15, 1), .050, .011)
                 spike_(k, (sx * .018, -.162, .052), (0, -.1, -1), .032, .009)
                 k.ball(.018, (sx * .118, -.105, .060), A)
@@ -349,21 +325,21 @@ def helm(k, base, role):
     with k.kind("sac"):
         for sx in (1, -1):
             k.ball(.021, (sx * .057, -.128 if sage else -.134, .167), G, s=(1.35, .8, .6), r=(0, sx * -14, 0))
-    if base == "bishop":  # a wide woven hat under the mitre
+    if base == "bishop":
         k.lathe([(.360, .170), (.372, .182), (.300, .232), (.200, .285), (.110, .330), (.05, .345)], W, seg=48)
         for r_, zz in ((.330, .211), (.268, .252), (.205, .285), (.145, .315)):
             k.torus(r_, .0085, (0, 0, zz), W)
         k.torus(.366, .014, (0, 0, .178), A)
         for sx in (1, -1):
             k.tube([(sx * .150, -.03, .215), (sx * .135, -.10, .10), (sx * .04, -.150, .020)], .008, "Red", 8)
-        if role in ("supporter", "tanker"):  # beard
+        if role in ("supporter", "tanker"):
             with k.kind("cloth", join=True):
                 for q in (-2, -1, 0, 1, 2):
                     k.tube([(q * .024, -.135, .062), (q * .032, -.185, -.04), (q * .022, -.180, -.16 + abs(q) * .03), (q * .012 + .01, -.165, -.26 + abs(q) * .05)], [.022, .027, .020, .003], "Paper", 10)
         with k.at((0, 0, .350)):
             crest(k, base, "Team", .80, A)
         return
-    if base == "queen":  # hair put up with golden pins
+    if base == "queen":
         k.ball(.165, (0, .040, .165), "Horse", s=(.98, .96, 1.0))
         k.ball(.090, (0, .115, .300), "Horse", s=(1.1, .9, .9))
         for sx in (1, -1):
@@ -378,7 +354,6 @@ def helm(k, base, role):
         with k.at((0, .0, .335)):
             crest(k, base, "Team", .92, A)
         return
-    # Ridged bowl, peak, neck guard of laced plates
     k.lathe([(.176, .165), (.186, .200), (.170, .280), (.110, .335), (.03, .352)], L, seg=48)
     for i in range(12):
         a = math.tau * i / 12
@@ -394,7 +369,7 @@ def helm(k, base, role):
         for q in range(9):
             a = math.radians(-20 + 220 * q / 8)
             k.tube([(math.cos(a) * (r0 + .030), math.sin(a) * (r0 + .030), zz - .020), (math.cos(a) * (r0 + .046), math.sin(a) * (r0 + .046), zz - .070)], .0065, "Red", 6)
-    for sx in (1, -1):  # turned-back wings with a sign
+    for sx in (1, -1):
         k.tube([(sx * .185, -.085, .150), (sx * .235, -.110, .175), (sx * .262, -.075, .215)], [.040, .046, .022], A, 12)
         horn = [(sx * .070, -.165, .225), (sx * .165, -.195, .300), (sx * .235, -.165, .425), (sx * .205, -.120, .545 if base != "king" else .60)]
         k.tube(horn, [.026, .030, .024, .004], A, 14)
@@ -405,7 +380,6 @@ def helm(k, base, role):
 
 
 def lamellar(k, bands, squash=(1, .82, 1), n=22, lace="Red", at=(0, 0, 0)):
-    """Rings of narrow plates laced on top of each other: [(top radius, low radius, top z, low z, material)]."""
     with k.at(at, s=squash):
         for i, (r0, r1, z0, z1, mat) in enumerate(bands):
             k.lathe([(r0 - .030, z0), (r0, z0), (r1, z1 + .008), (r1, z1), (r1 - .030, z1)], mat, seg=48)
@@ -434,15 +408,15 @@ def cuirass(k, b):
             with k.at(s=(1.04, .80, 1)):
                 k.lathe([(.262 * w, .080 * h), (.268 * w, .100 * h), (.225 * w, .155 * h), (.150 * w, .185 * h)], L, seg=48)
                 k.torus(.267 * w, .012, (0, 0, .092 * h), A)
-            for sx in (1, -1):  # straps
+            for sx in (1, -1):
                 k.tube([(sx * .135 * w, -.185 * w, .10 * h), (sx * .150 * w, -.10 * w, .190 * h), (sx * .150 * w, .08 * w, .190 * h), (sx * .135 * w, .185 * w, .10 * h)], [.026, .030, .030, .026], "Leather", 12)
                 k.ball(.018, (sx * .138 * w, -.205 * w, .108 * h), A)
-        with k.kind("gear", join=True), k.at((0, -.226 * w, .055 * h), rx=-8, s=w):  # dragon mirror
+        with k.kind("gear", join=True), k.at((0, -.226 * w, .055 * h), rx=-8, s=w):
             k.lathe([(.094, 0), (.100, .010), (.094, .022), (.080, .018), (.03, .026)], A, (0, 0, 0), (90, 0, 0), 32)
             k.ball(.046, (0, -.022, 0), J, s=(1, .6, 1))
             pts = [(math.cos(a) * .070, -.028, math.sin(a) * .070) for a in (math.radians(q) for q in range(-40, 250, 29))]
             k.tube(pts, [.006, .010, .013, .014, .014, .014, .013, .012, .010, .015], A, 8)
-        with k.kind("torso", join=True), k.at((0, .01, .165 * h), s=(1.05, .92, 1)):  # collar
+        with k.kind("torso", join=True), k.at((0, .01, .165 * h), s=(1.05, .92, 1)):
             k.lathe([(.155 * w, -.02), (.172 * w, .02), (.150 * w, .070), (.130 * w, .070)], L, seg=36)
             k.torus(.150 * w, .010, (0, 0, .070), A)
     with k.on("head"), k.kind("body", join=True):
@@ -451,7 +425,6 @@ def cuirass(k, b):
 
 
 def sash(k, b, mat="Team"):
-    """A wide belt of twisted silk, knotted in front."""
     w, h = b.w, b.h
     with k.on("hips"), k.kind("cloth", join=True), k.at(b.waist - b.up * .035 * h, rx=b.lean * .6, s=(1.06, .86, 1)):
         for i in range(3):
@@ -462,7 +435,6 @@ def sash(k, b, mat="Team"):
 
 @part_of("shoulder")
 def sode(k, b, rows=4, s=1.0, alt=("Team", L)):
-    """Broad shoulder guards of laced rows. They hang on the arms."""
     w = b.w * s
     for i, sx in SIDES:
         p = b.sh[i]
@@ -490,18 +462,17 @@ def sode(k, b, rows=4, s=1.0, alt=("Team", L)):
 
 
 def legs(k, b):
-    """Wide trousers tied below the knee, splint greaves and turned-up boots."""
     w = b.w
     for (i, sx), (hip, knee, ankle) in zip(SIDES, leg_joints(k, b)):
         with k.on("leg%d" % i), k.kind("cloth", hip, True):
             k.tube([hip, hip.lerp(knee, .35), hip.lerp(knee, .8), knee], [.118 * w, .142 * w, .135 * w, .100 * w], D, 26)
-            for q in range(6):  # folds
+            for q in range(6):
                 a = math.tau * q / 6
                 with k.along(hip, knee) as ln:
                     k.tube([(math.cos(a) * .115 * w, math.sin(a) * .115 * w, .05), (math.cos(a + .2) * .142 * w, math.sin(a + .2) * .142 * w, ln * .45), (math.cos(a) * .112 * w, math.sin(a) * .112 * w, ln * .95)], [.014, .022, .014], D, 8)
         with k.on("shin%d" % i), k.kind("legs", knee, True), k.along(knee, ankle) as ln:
             k.cyl(.066 * w, .056 * w, ln, (0, 0, 0), SUIT, seg=20)
-            with k.at((0, -.052 * w, .0), rx=6):  # knee plate
+            with k.at((0, -.052 * w, .0), rx=6):
                 k.plate([(-.070, -.05), (0, -.085), (.070, -.05), (.078, .02), (0, .092), (-.078, .02)], .038, "Team", bevel=.012)
                 k.lathe([(.034, 0), (.026, .014), (.004, .024)], A, (0, -.018, 0), (90, 0, 0), 18)
             k.lathe([(.078 * w, .22 * ln), (.098 * w, .30 * ln), (.104 * w, .52 * ln), (.090 * w, .86 * ln), (.096 * w, .92 * ln), (.080 * w, .93 * ln)], L, seg=34)
@@ -520,7 +491,6 @@ def legs(k, b):
 
 
 def arm(k, b, i, hand, hint=None, rod=None, sleeve=False, claws=None, open_=False, s=1.0):
-    """Silk sleeve, splinted forearm and a gloved hand; sages have wide sleeves."""
     sh, e, hand = arm_joints(k, b, i, hand, hint)
     w = b.w * s
     silk_ = "Team" if sleeve else D
@@ -536,7 +506,7 @@ def arm(k, b, i, hand, hint=None, rod=None, sleeve=False, claws=None, open_=Fals
             with k.kind("arm", join=True):
                 k.cyl(.050 * w, .042 * w, ln, (0, 0, 0), SUIT, seg=18)
             with k.kind("cloth", join=True):
-                low = k.stack[-1].to_3x3().inverted() @ Vector((0, 0, -1))  # the bag hangs down
+                low = k.stack[-1].to_3x3().inverted() @ Vector((0, 0, -1))
                 low = Vector((low.x, low.y, 0))
                 low = low.normalized() if low.length > .2 else Vector((0, 1, 0))
                 rows = []
@@ -570,7 +540,6 @@ def arm(k, b, i, hand, hint=None, rod=None, sleeve=False, claws=None, open_=Fals
 
 
 def robe(k, b, z, base):
-    """A sage's gown: under-robe, open silk coat with a golden hem, a panel in front."""
     w, h = b.w, b.h
     top = b.hip.z + .07 * h
     k.chain("robe", [(0, b.hip.y, top), (0, .05, z + (top - z) * .5)], "hips")
@@ -606,7 +575,6 @@ def robe(k, b, z, base):
 
 
 def sage(k, b, base):
-    """Chest of a robed figure: crossed lapels, mantle and two rows of lacquer on the shoulders."""
     w, h = b.w, b.h
     coat = "Team" if base == "queen" else M
     with b.on_hips(), k.kind("body"):
@@ -615,7 +583,7 @@ def sage(k, b, base):
         k.tube([b.hip, b.waist, b.chest - b.up * .02 * h, b.chest + b.up * .10 * h, b.neck], [.155 * w, .148 * w, .205 * w, .215 * w, .095 * w], coat, 30)
     with b.on_chest():
         with k.kind("cloth", join=True):
-            for q, (mat, d) in enumerate((("Paper", 0), (A, .020))):  # lapels, right over left
+            for q, (mat, d) in enumerate((("Paper", 0), (A, .020))):
                 for sx in (-1, 1):
                     k.tube([(sx * .085 * w, .06 * w, .215 * h), (sx * .110 * w, -.09 * w, .175 * h), (sx * (.060 + d) * w, -.195 * w, .06 * h), (sx * -(.050 - d) * w, -.185 * w, -.085 * h)], [.022, .030, .030, .022], mat, 12)
         with k.kind("gear", join=True):
@@ -627,7 +595,6 @@ def sage(k, b, base):
 
 
 def warrior(k, z, base, role, **more):
-    """Armour or gown, and head; arms and shoulder guards come later."""
     robed = base in ("bishop", "queen")
     if robed:
         more = {"step": .03, "crouch": 0, "lean": 7 if role == "fighter" else 2, **more}
@@ -648,15 +615,11 @@ def warrior(k, z, base, role, **more):
 
 
 def finish(k, b, base, role):
-    """Shoulder guards last: they hang on the bones of the arms."""
     sode(k, b, 2 if base in ("bishop", "queen") else 4 if role == "tanker" else 3, 1.14 if role == "tanker" else 1.0)
 
 
-# --- Weapons
-
 @part_of("weapon", True)
 def bow(k, b, l, r, s=1.0, burning=True):
-    """A great bow in the left hand, its arrow on the string of the right."""
     l, r = Vector(l), Vector(r)
     aim = (l - r).normalized()
     up = Vector((0, 0, 1))
@@ -709,7 +672,6 @@ def quiver(k, b, x=.06):
 
 @part_of("weapon", True)
 def sword(k, p, ln, rx=0, ry=0, rz=0, s=1.0, name=None):
-    """Curved single-edged blade with a guard, along +z from the hand; the edge looks ahead."""
     with k.at(p, rx, ry, rz, s):
         k.tube([(0, .010, -.20), (0, 0, -.04), (0, 0, .09)], [.022, .026, .026], "Leather", 14)
         for i in range(5):
@@ -729,7 +691,6 @@ def sword(k, p, ln, rx=0, ry=0, rz=0, s=1.0, name=None):
 
 @part_of("weapon", True)
 def talons(k, p, w, s=1.0, rx=0, rz=0, glow=True):
-    """A gauntlet with a dragon's claws, reaching forward from the hand."""
     with k.at(p, rx, 0, rz, w * s):
         k.ball(.105, (0, .02, .03), L, s=(1.05, 1.15, .85))
         k.lathe([(.090, 0), (.104, .02), (.098, .05), (.080, .055)], A, (0, .13, .03), (90, 0, 0), 28)
@@ -743,7 +704,6 @@ def talons(k, p, w, s=1.0, rx=0, rz=0, glow=True):
 
 
 def staff(k, p, below, above, lean=(0, 0, 1), mat=W, r=.028):
-    """A pole through the right hand. Returns its top."""
     p, d = Vector(p), Vector(lean).normalized()
     a, top = p - d * below, p + d * above
     with k.on("hand0"), k.kind("weapon", p, True):
@@ -759,12 +719,11 @@ def staff(k, p, below, above, lean=(0, 0, 1), mat=W, r=.028):
 
 @part_of("weapon", True)
 def scale_shield(k, loc, r, rx=0, rz=0, mat="Team"):
-    """Round shield covered with great scales, a dragon's face in the middle."""
     with k.at(loc, rx, 0, rz):
         k.lathe([(.01, .060), (r * .55, .050), (r * .96, -.015), (r * .96, -.045), (r * .5, .0), (.01, .010)], L, (0, 0, 0), (90, 0, 0), 48)
         k.torus(r * .97, .030, (0, .028, 0), A, (90, 0, 0))
         size = .235 * r
-        for row in range(9):  # the lowest first, each row over the one below
+        for row in range(9):
             zz = (-.80 + row * .205) * r
             for i in range(-5, 6):
                 x = (i + .5 * (row % 2)) * size * 1.02
@@ -781,7 +740,6 @@ def scale_shield(k, loc, r, rx=0, rz=0, mat="Team"):
 
 @part_of("shoulder", True)
 def roof(k, z, rad, h, mat="Team", edge=A, eaves=True, tiles=9, top=.24):
-    """Curved temple roof with rows of tiles, ridges and turned-up corners."""
     n = 9
     prof = lambda t: (rad * (1 - (1 - top) * t), z + h * (.30 * t + .70 * t ** 2.1))
     lift = lambda q, t: .20 * rad * abs(q) ** 3.2 * (1 - t) ** 1.5
@@ -793,7 +751,7 @@ def roof(k, z, rad, h, mat="Team", edge=A, eaves=True, tiles=9, top=.24):
                 out, zz = prof(t)
                 rows.append([(out * q, -out, zz + lift(q, t)) for q in (v / 6 - 1 for v in range(13))])
             k.drape(rows, mat, .034 + .02 * rad)
-            for c in range(tiles):  # rows of round tiles
+            for c in range(tiles):
                 q = (c + .5) / tiles * 2 - 1
                 pts = []
                 for t in (0, .25, .5, .75, 1):
@@ -803,7 +761,7 @@ def roof(k, z, rad, h, mat="Team", edge=A, eaves=True, tiles=9, top=.24):
                 k.ball(.026 + .018 * rad, pts[0], edge)
             if eaves:
                 k.line([(rad * 1.0 * q, -rad * 1.0, z + lift(q, 0) - .030) for q in (v / 8 - 1 for v in range(17))], .014 + .010 * rad, edge)
-    for r in range(4):  # ridges with a curled end
+    for r in range(4):
         a = math.radians(45 + 90 * r)
         c, s = math.cos(a) * 1.4142, math.sin(a) * 1.4142
         pts = []
@@ -814,8 +772,6 @@ def roof(k, z, rad, h, mat="Team", edge=A, eaves=True, tiles=9, top=.24):
         d = Vector((c, s, 0)).normalized()
         k.tube(pts + [tip + d * .10 * rad + Vector((0, 0, .06 * rad)), tip + d * .12 * rad + Vector((0, 0, .20 * rad))], [.030 + .012 * rad] * 5 + [.026 + .010 * rad, .004], edge, 12)
 
-
-# --- One square
 
 def foot_hero(k, base, role):
     rad = {"pawn": .70, "bishop": .72, "queen": .76, "king": .80}[base]
@@ -831,7 +787,7 @@ def foot_hero(k, base, role):
 def supporter(k, b, base):
     w = b.w
     k.acts.update(attack="thrust", skill="raise")
-    if base == "bishop":  # Dragon Oracle: a small dragon circles the pearl
+    if base == "bishop":
         k.acts.update(attack="shove")
         r, l = b.hand(0, -.10, -.42, -.24), b.hand(1, -.10, -.42, -.24)
         for i, p in ((0, r), (1, l)):
@@ -851,7 +807,7 @@ def supporter(k, b, base):
             d = (pts[-1] - pts[-2]).normalized()
             with k.at(pts[-1], rz=math.degrees(math.atan2(d.x, -d.y)), s=.34):
                 dragon_head(k, 1, A, "pearl", None, 20, A, "Red")
-        with b.on_chest(), k.kind("gear", join=True):  # scrolls on the back
+        with b.on_chest(), k.kind("gear", join=True):
             for i in range(4):
                 zz = -.14 + i * .105
                 k.cyl(.044, .044, .46, (-.23, .27 * w, zz), "Paper" if i % 2 else "Team", (0, 90, 0), 24, .006)
@@ -861,7 +817,7 @@ def supporter(k, b, base):
                     k.ball(.026, (sx * .30, .27 * w, zz), A)
         return
     r, l = b.hand(0, .16, -.34, -.18), b.hand(1, .02, -.42, -.16)
-    if base == "queen":  # Jade Empress: halo and fan
+    if base == "queen":
         k.acts.update(attack="swing")
         r, l = b.hand(0, .16, -.36, -.04), b.hand(1, .10, -.40, -.16)
         arm(k, b, 0, r, None, None, True)
@@ -883,7 +839,7 @@ def supporter(k, b, base):
                         k.ball(.030, c + d * .42 * w + Vector((0, -.018, 0)), G if i % 4 else A)
                         spike_(k, c + d * .46 * w, d, .24, .042, J)
         with k.on("hand0"), k.kind("weapon", r, True), k.at(r + Vector((.01, -.03, .02)), rx=14, rz=8):
-            for i in range(11):  # fan of jade and paper
+            for i in range(11):
                 a = (i - 5) * 13
                 with k.at((0, -.004 * i, 0), 0, a):
                     k.plate([(-.010, .02), (.010, .02), (.045, .34), (.050, .42), (0, .455), (-.050, .42), (-.045, .34)], .013, "Team" if i % 2 else "Paper", bevel=.003)
@@ -898,7 +854,7 @@ def supporter(k, b, base):
             for sx in (1, -1):
                 silk(k, [b.chest + Vector((sx * .24, .16, .18)), b.chest + Vector((sx * .50, .30, .16)), b.chest + Vector((sx * .62, .22, -.14)), b.chest + Vector((sx * .56, .28, -.46)), b.chest + Vector((sx * .66, .20, -.74))], .060, J, side=(0, .4, 1))
         return
-    if base == "king":  # Emperor of Bonds: rings that tie the army together
+    if base == "king":
         arm(k, b, 0, r)
         arm(k, b, 1, l, None, None, False, None, True)
         top = staff(k, r, .82, 1.00)
@@ -927,7 +883,6 @@ def supporter(k, b, base):
             k.torus(.135, .016, l + Vector((0, -.08, .18)), J, (24, 0, 0))
             k.torus(.135, .010, l + Vector((0, -.08, .18)), A, (100, 20, 0))
         return
-    # Shrine Acolyte: lantern staff, bell and a little shrine on the back
     arm(k, b, 0, r)
     arm(k, b, 1, l)
     top = staff(k, r, .66, .84)
@@ -962,7 +917,7 @@ def supporter(k, b, base):
 
 def archer(k, b, base):
     w = b.w
-    if base == "bishop":  # Fire Sage: fire in both hands and behind him
+    if base == "bishop":
         k.acts.update(attack="shove", skill="raise")
         r, l = b.hand(0, .20, -.34, .10), b.hand(1, .16, -.40, -.08)
         for i, p in ((0, r), (1, l)):
@@ -983,7 +938,7 @@ def archer(k, b, base):
                         k.lathe([(.02, -.05), (.060, -.02), (.070, .02), (.045, .02)], A, p, seg=20)
                     flame(k, p, .60, 3)
         return
-    if base == "king":  # Emperor of Flame: a dragon cannon under the arm
+    if base == "king":
         k.acts.update(attack="shoot", skill="barrage", grip=1)
         r, l = b.hand(0, .04, -.16, -.26), b.hand(1, -.10, -.42, -.24)
         arm(k, b, 0, r, None, (0, .2, 1))
@@ -1004,7 +959,7 @@ def archer(k, b, base):
             with k.at(c, rx=-4, rz=-6):
                 flame(k, (0, -.74, -.10), .62, 3)
         with b.on_chest():
-            for i in range(5):  # chimneys of fire on the back
+            for i in range(5):
                 a = math.radians(30 + i * 30)
                 p = Vector((math.cos(a) * .34, .30, .10 + math.sin(a) * .26))
                 with k.kind("gear", join=True):
@@ -1012,7 +967,7 @@ def archer(k, b, base):
                     k.torus(.058, .012, p + Vector((math.cos(a) * .06, .02, .10)), L)
                 flame(k, p + Vector((math.cos(a) * .06, .02, .10)), .62, 3)
         return
-    r, l = b.hand(0, -.30, -.14, .02), b.hand(1, -.04, -.50, .04)  # Ember Archer
+    r, l = b.hand(0, -.30, -.14, .02), b.hand(1, -.04, -.50, .04)
     k.acts.update(attack="bow", skill="rain")
     arm(k, b, 0, r, (1, .3, .1), None, base == "queen")
     arm(k, b, 1, l, (-.3, .2, -.9), (0, 0, 1), base == "queen")
@@ -1023,7 +978,7 @@ def archer(k, b, base):
 def fighter(k, b, base):
     w = b.w
     k.acts.update(attack="claws", skill="whirl")
-    if base == "queen":  # Crimson Empress: two blades and a storm of silk
+    if base == "queen":
         k.acts.update(attack="cross")
         r, l = b.hand(0, .26, -.26, .10), b.hand(1, .22, -.34, -.14)
         arm(k, b, 0, r, None, (.45, -.3, 1), True)
@@ -1038,7 +993,7 @@ def fighter(k, b, base):
             for sx, up in ((1, .26), (-1, .06)):
                 silk(k, [b.waist + Vector((sx * .10, .18, .06)), b.waist + Vector((sx * .36, .42, up)), b.waist + Vector((sx * .62, .40, up + .26)), b.waist + Vector((sx * .60, .24, up + .56)), b.waist + Vector((sx * .72, .34, up + .80))], .075, side=(0, 1, .4))
         return
-    if base == "bishop":  # Monk of the Fang: the glaive is one long tooth
+    if base == "bishop":
         k.acts.update(attack="reap", skill="whirl", grip=1)
         r, l = b.hand(0, .06, -.40, .04), b.hand(1, -.02, -.32, -.28)
         d = (r - l).normalized()
@@ -1069,7 +1024,7 @@ def fighter(k, b, base):
         arm(k, b, i, p)
         with k.on("hand%d" % i):
             talons(k, p, w, 1.0 if base == "pawn" else 1.18, rx, (-1, 1)[i] * 6)
-    if base == "king":  # Emperor of Claws: a dragon's head on each shoulder
+    if base == "king":
         for i, sx in SIDES:
             s = b.sh[i]
             name = "guard%d" % i
@@ -1083,7 +1038,7 @@ def fighter(k, b, base):
                     spike_(k, p + Vector((0, .03, .06)), (0, .7, 1), .12, .024, A)
             with k.at(pts[-1] + Vector((0, -.01, .0)), rx=10, rz=sx * 12, s=.58):
                 dragon_head(k, 1, J, name + ".2", None, 24, A, "Red")
-    else:  # Claw Initiate: headband tails
+    else:
         n = b.neck + Vector((0, .17 * w, .20))
         with k.on("head"):
             for sx in (1, -1):
@@ -1093,7 +1048,7 @@ def fighter(k, b, base):
 def tanker(k, b, base):
     w = b.w
     k.acts.update(attack="smash", skill="shield")
-    if base == "bishop":  # Monk of the Scale: a temple bell for a shield
+    if base == "bishop":
         k.acts.update(attack="smash", skill="shield")
         r, l = b.hand(0, .12, -.34, -.10), b.hand(1, .02, -.36, -.12)
         arm(k, b, 0, r, None, None, True)
@@ -1121,7 +1076,7 @@ def tanker(k, b, base):
         with b.on_chest():
             beads(k, (0, -.01, .165 * b.h), .200 * w, .215 * w, 24, .032, W, J, .18, 0)
         return
-    if base == "queen":  # Golden Empress: five golden scales float around her
+    if base == "queen":
         k.acts.update(attack="shove", skill="shield")
         r, l = b.hand(0, .18, -.36, -.10), b.hand(1, .18, -.36, -.10)
         arm(k, b, 0, r, None, None, True, None, True)
@@ -1152,7 +1107,7 @@ def tanker(k, b, base):
     with k.on("hand1"):
         scale_shield(k, l + Vector((-.05, -.10, .02)), (.38 if base == "pawn" else .42) * w, 4, -10)
     top = staff(k, r, .44, .60)
-    with k.on("hand0"), k.kind("weapon", r, True):  # jade mace
+    with k.on("hand0"), k.kind("weapon", r, True):
         k.ball(.120 * w, top, J)
         for zz in (-.10, .10):
             k.torus(.075 * w, .018, top + Vector((0, 0, zz * w)), A)
@@ -1163,7 +1118,7 @@ def tanker(k, b, base):
                 d = Vector((math.cos(a + e * .01) * math.cos(q), math.sin(a + e * .01) * math.cos(q), math.sin(q)))
                 spike_(k, top + d * .11 * w, d, .085, .026, A)
         spike_(k, top + Vector((0, 0, .11 * w)), (0, 0, 1), .14, .032, A)
-    if base == "king":  # Emperor of Scales: scales down his whole back
+    if base == "king":
         for i in range(6):
             t = i / 5
             p = b.neck + Vector((0, .30 + .30 * t, -.04 - .92 * t))
@@ -1172,10 +1127,7 @@ def tanker(k, b, base):
                 k.ball(.030, (0, .03, .0), "Team")
 
 
-# --- Two squares long
-
 def rider(k, z, role):
-    """Rider from the hips up, his legs around the saddle at z."""
     w, h = .92, 1.02
     b = Body(k, z - .53 * h + .08, w, h, lean={"supporter": 2, "archer": 8, "fighter": 15, "tanker": 7}[role], twist=POSE[role]["twist"] * .7, root="barrel", raised=Vector((0, .10, 0)))
     k.acts["body"] = "rider"
@@ -1184,7 +1136,7 @@ def rider(k, z, role):
             k.box((.44, .62, .08), (0, b.hip.y + .05, z - .010), "Leather", bevel=.032)
             k.tube([(-.17, b.hip.y + .33, z + .06), (0, b.hip.y + .36, z + .17), (.17, b.hip.y + .33, z + .06)], [.030, .042, .030], A, 14)
             k.tube([(-.11, b.hip.y - .25, z + .04), (0, b.hip.y - .29, z + .13), (.11, b.hip.y - .25, z + .04)], [.026, .036, .026], A, 14)
-        with k.kind("cloth", join=True):  # saddle blanket
+        with k.kind("cloth", join=True):
             rows = [[(x * .43, b.hip.y + .05 + (i / 6 - .5) * .84, z - .040 - .50 * abs(x) ** 1.8) for x in (j / 8 - 1 for j in range(17))] for i in range(7)]
             k.drape(rows, "Team", .028)
             for row in (rows[0], rows[-1], [r[0] for r in rows], [r[-1] for r in rows]):
@@ -1223,7 +1175,7 @@ def knight(k, role):
         seat = drake(k, z, mat, slim, mane, role)
     b = rider(k, seat - (.05 if role == "supporter" else 0), role)
     k.acts.update({"supporter": dict(attack="thrust", skill="raise"), "archer": dict(attack="joust", skill="raise"), "fighter": dict(attack="swing", skill="whirl"), "tanker": dict(attack="smash", skill="shield")}[role])
-    if role == "supporter":  # Wind Rider: a cloud dragon with a mane of silk
+    if role == "supporter":
         r, l = b.hand(0, .14, -.32, .0), b.hand(1, .04, -.40, -.18)
         arm(k, b, 0, r)
         arm(k, b, 1, l, None, None, False, None, True)
@@ -1244,7 +1196,7 @@ def knight(k, role):
                 for sx in (1, -1):
                     y, zz = -.76 - i * .07, z + 1.26 + i * .11
                     silk(k, [(sx * .10, y, zz), (sx * .24, y + .20, zz + .08), (sx * .28, y + .42, zz - .04), (sx * .38, y + .60, zz + .04)], .036, "Paper" if i % 2 else "Team", side=(0, .3, 1))
-    elif role == "archer":  # Comet Lancer: the lance is a falling star
+    elif role == "archer":
         r, l = b.hand(0, .14, -.30, -.06), b.hand(1, .02, -.42, -.20)
         d = Vector((-.06, -1, .16)).normalized()
         arm(k, b, 0, r, None, d)
@@ -1261,7 +1213,7 @@ def knight(k, role):
                     k.tube([(math.cos(a) * .05, math.sin(a) * .05, 1.30), (math.cos(a) * .15, math.sin(a) * .15, 1.30), (math.cos(a) * .17, math.sin(a) * .17, 1.46)], [.024, .022, .003], A, 12)
             tip = r + d * .72
             back = -d
-            for q in range(5):  # tail of the comet
+            for q in range(5):
                 a = math.tau * q / 5
                 side = Vector((math.cos(a), 0, math.sin(a)))
                 name = "comet%d" % q
@@ -1275,13 +1227,13 @@ def knight(k, role):
         with k.on("barrel"):
             for sx in (1, -1):
                 flame(k, (sx * .20, .92, z + 1.10), .52, 3)
-        with b.on_chest(), k.kind("gear", join=True), k.at((0, .25, .08)):  # a star on the back
+        with b.on_chest(), k.kind("gear", join=True), k.at((0, .25, .08)):
             k.torus(.20, .018, (0, 0, 0), A, (90, 0, 0))
             for i in range(10):
                 a = math.tau * i / 10 + math.pi / 2
                 dd = Vector((math.cos(a), 0, math.sin(a)))
                 spike_(k, dd * (.03 if i % 2 == 0 else .20), dd, .36 if i % 2 == 0 else .10, .034 if i % 2 == 0 else .020, A)
-    elif role == "fighter":  # Drake Rider: glaive, wings and a roaring mount
+    elif role == "fighter":
         r, l = b.hand(0, .20, -.26, .06), b.hand(1, .02, -.42, -.18)
         d = Vector((.26, -.52, .82)).normalized()
         arm(k, b, 0, r, None, d)
@@ -1308,7 +1260,7 @@ def knight(k, role):
                     pinion(k, i, (sx * .20, .34, z + 1.16), (sx * .46, .62, z + 1.62), (sx * .52, .44, z + 2.16),
                            [(sx * .66, .56, z + 2.78), (sx * .74, 1.02, z + 2.50), (sx * .70, 1.36, z + 2.02), (sx * .58, 1.46, z + 1.56)], (sx * .24, .98, z + 1.14))
         k.acts["wings"] = 1.6
-    else:  # Jade Charger: a dragon in plate
+    else:
         r, l = b.hand(0, .14, -.34, -.10), b.hand(1, .02, -.40, -.18)
         arm(k, b, 0, r)
         arm(k, b, 1, l, None, (1, 0, 0))
@@ -1324,7 +1276,7 @@ def knight(k, role):
         with k.on("hand1"):
             scale_shield(k, l + Vector((-.10, -.10, .0)), .38, 4, -22)
         with k.on("barrel"):
-            for sx in (1, -1):  # rows of great plates on the flanks
+            for sx in (1, -1):
                 for row in range(3):
                     with k.kind("mount", join=True):
                         rows = [[(sx * (.385 + .035 * row + .034 * t + .02 * math.cos(c * 1.6)), .18 + (c / 8 - .5) * (1.20 + .12 * row), z + 1.12 - .17 * row - .21 * t - .025 * math.cos(c * 1.57) * t) for c in range(9)] for t in (0, .33, .66, 1)]
@@ -1340,10 +1292,7 @@ def knight(k, role):
     finish(k, b, "knight", role)
 
 
-# --- Towers
-
 def storey(k, z, half, h, wall="Team", windows=1):
-    """One floor of a temple: plaster, red pillars, beams and lit lattice windows."""
     with k.kind("torso", join=True):
         k.box((half * 2, half * 2, h), (0, 0, z + h / 2), wall, bevel=.014)
         with k.cut():
@@ -1389,7 +1338,6 @@ def stone_lantern(k, x, y, z, s=1.0):
 
 
 def wyrm(k, i, pts, rad, head, rz, mat=GREEN, reach=None, parent="root", s=.8):
-    """A dragon without legs that rises from the ground: chain, fins, head."""
     pts = [Vector(p) for p in pts]
     name = "wyrm%d" % i
     k.chain(name, pts[:-1], parent)
@@ -1415,7 +1363,6 @@ def wyrm(k, i, pts, rad, head, rz, mat=GREEN, reach=None, parent="root", s=.8):
 
 
 def temple(k):
-    """Temple Keeper: a shrine whose bell heals whoever hears it."""
     z = big_plinth(k, 2, 2)
     k.voxel, k.budget = .0125, 52000
     scenery(k, z, 0, 9, 1.70, 1.70)
@@ -1449,7 +1396,7 @@ def temple(k):
             for r in range(4):
                 with k.at((0, .06, 0), rz=90 * r):
                     k.box((1.80, .06, .13), (0, -.84, z + 1.19), W, bevel=.012)
-                    for i in range(5):  # brackets
+                    for i in range(5):
                         k.box((.10, .20, .06), ((i - 2) * .42, -.98, z + 1.34), A, bevel=.012)
         with k.at((0, .06, 0)):
             roof(k, z + 1.38, 1.30, .46, tiles=13, top=.40)
@@ -1475,12 +1422,11 @@ def temple(k):
         k.ball(.085, (0, -.04, z + .47), "Steel")
     for sx in (1, -1):
         stone_lantern(k, sx * 1.42, -1.42, z, .92)
-    for i, sx in SIDES:  # jade dragons on the back corners
+    for i, sx in SIDES:
         wyrm(k, i, [(sx * 1.10, 1.52, z + .02), (sx * 1.50, 1.42, z + .30), (sx * 1.58, 1.00, z + .68), (sx * 1.46, 1.22, z + 1.12), (sx * 1.50, .94, z + 1.56)], [.17, .165, .155, .135, .110], 14, sx * 8, GREEN, -math.pi / 2, s=.88)
 
 
 def flame_pagoda(k):
-    """Flame Pagoda: four slim storeys around one fire."""
     z = plinth(k, .78)
     scenery(k, z, .56, 6)
     k.voxel, k.budget = .0082, 30000
@@ -1516,7 +1462,6 @@ def flame_pagoda(k):
 
 
 def breaker(k):
-    """Drake Breaker: a stone golem two squares wide, with drakes for fists."""
     z = big_plinth(k, 2, 1)
     k.voxel, k.budget = .0105, 44000
     scenery(k, z, 0, 3, 1.70, .70)
@@ -1528,7 +1473,7 @@ def breaker(k):
     def stone_limb(a, c, r0, r1):
         with k.along(a, c) as ln:
             k.tube([(0, 0, 0), (0, 0, ln)], [r0 * .72, r1 * .72], "Rock", 12)
-            for q in range(3):  # boulders around it
+            for q in range(3):
                 t = (q + .5) / 3
                 rr = r0 + (r1 - r0) * t
                 k.box((rr * 1.9, rr * 1.9, ln / 3 * .96), (0, 0, ln * t), "Stone", (dice.uniform(-5, 5), dice.uniform(-5, 5), dice.uniform(-16, 16)), rr * .24, (dice.uniform(.90, 1.05), 1))
@@ -1565,18 +1510,18 @@ def breaker(k):
         with k.kind("torso", join=True), k.at(c, rx=b.lean):
             for x, y, zz, sx_, sy_, sz_ in ((-.32, -.02, .08, .60, .64, .52), (.32, -.02, .08, .60, .64, .52), (-.24, .0, -.28, .50, .56, .30), (.24, .0, -.28, .50, .56, .30), (0, .10, .20, .70, .50, .42)):
                 k.box((sx_, sy_, sz_), (x, y, zz), "Stone", (dice.uniform(-4, 4), dice.uniform(-4, 4), dice.uniform(-5, 5)), .085)
-            for sx in (1, -1):  # slabs of armour
+            for sx in (1, -1):
                 with k.at((sx * .32, -.345, .10), rx=-6, rz=sx * 8):
                     k.plate([(-.26, -.16), (-.10, -.25), (.22, -.20), (.27, .10), (.16, .21), (-.24, .18)], .07, "Team", bevel=.022)
                     k.line([(-.22, -.045, .13), (0, -.045, .155), (.17, -.045, .14)], .013, A)
             k.lathe([(.20, 0), (.215, .03), (.190, .07), (.140, .06)], A, (0, -.34, .04), (90, 0, 0), 40)
         with k.kind("sac"), k.at(c, rx=b.lean):
             k.ball(.135, (0, -.35, .04), G, s=(1, .7, 1))
-        with k.kind("sac"), k.at(c, rx=b.lean):  # molten joints
+        with k.kind("sac"), k.at(c, rx=b.lean):
             for x, zz in ((-.02, -.14), (.30, -.10), (-.30, -.10)):
                 k.box((.34, .50, .035), (x, -.03, zz), G, (0, 0, 0), .01)
     n = b.neck + Vector((0, -.02, .10))
-    with k.on("head"), k.at(n, s=1.0):  # gatehouse for a head
+    with k.on("head"), k.at(n, s=1.0):
         with k.kind("head", join=True):
             k.box((.62, .56, .16), (0, 0, -.02), "Stone", bevel=.04)
             k.box((.52, .48, .30), (0, 0, .18), "Team", bevel=.03)
@@ -1606,7 +1551,7 @@ def breaker(k):
             with k.kind("arm", sh, True):
                 k.box((.52, .54, .50), sh, "Stone", (0, sx * 10, 6), .13)
                 stone_limb(sh, el, .20, .18)
-            with k.at(sh, 0, sx * 6):  # shoulder guard of three overlapping plates
+            with k.at(sh, 0, sx * 6):
                 for r in (2, 1, 0):
                     with k.kind("shoulder", join=True):
                         rows = []
@@ -1630,7 +1575,6 @@ def breaker(k):
 
 
 def mountain(k):
-    """Mountain Guardian: a dragon turtle that carries its own mountain."""
     z = big_plinth(k, 2, 2)
     k.voxel, k.budget = .0135, 52000
     scenery(k, z, 0, 12, 1.70, 1.70)
@@ -1640,7 +1584,7 @@ def mountain(k):
     with k.on("barrel"):
         with k.kind("body", join=True):
             k.lathe([(.55, z + .36), (1.02, z + .44), (1.22, z + .62), (1.20, z + .80), (.8, z + 1.0)], GREEN, (0, .10, 0), seg=52)
-        with k.kind("torso", join=True):  # the shell
+        with k.kind("torso", join=True):
             k.lathe([(1.26, z + .66), (1.42, z + .74), (1.38, z + .86), (1.22, z + 1.08), (.90, z + 1.32), (.5, z + 1.44)], D, (0, .10, 0), seg=52)
         with k.kind("torso", join=True):
             for i in range(20):
@@ -1654,23 +1598,23 @@ def mountain(k):
                     k.plate([(-.80 * size, .62 * size), (.80 * size, .62 * size), (.92 * size, -.10 * size), (.44 * size, -.74 * size), (-.44 * size, -.74 * size), (-.92 * size, -.10 * size)], .10, ("Team", L)[(i + row) % 2], bevel=.030)
                     k.plate([(-.44 * size, .34 * size), (.44 * size, .34 * size), (.50 * size, -.06 * size), (.24 * size, -.42 * size), (-.24 * size, -.42 * size), (-.50 * size, -.06 * size)], .15, ("Team", L)[(i + row) % 2], bevel=.030)
         dice = random.Random(4)
-        with k.kind("shoulder", join=True):  # peaks
+        with k.kind("shoulder", join=True):
             for x, y, r, h in ((.0, .22, .64, 1.02), (.46, .46, .40, .70), (-.46, .42, .42, .78), (.34, -.20, .34, .52), (-.36, -.16, .34, .48)):
                 prof = [(r, 0), (r * .80, h * .22), (r * .60, h * .46), (r * .42, h * .66), (r * .22, h * .88), (r * .12, h)]
                 k.lathe(prof, "Rock", (x, y, z + 1.24), (0, 0, dice.uniform(0, 60)), 7)
-                for q in range(9):  # ledges
+                for q in range(9):
                     a, t = dice.uniform(0, 6.28), dice.uniform(.05, .75)
                     rr = r * (1 - .92 * t) * .95
                     k.box((r * .42, r * .34, h * .16), (x + math.cos(a) * rr, y + math.sin(a) * rr, z + 1.24 + h * t), "Rock", (dice.uniform(-16, 16), dice.uniform(-16, 16), math.degrees(a)), .03)
                 if h > .6:
                     k.lathe([(r * .33, h * .76), (r * .24, h * .88), (r * .14, h * 1.01), (.02, h * 1.03)], "Paper", (x, y, z + 1.24), seg=16)
-        with k.kind("shoulder", join=True):  # pines
+        with k.kind("shoulder", join=True):
             for x, y, s in ((.66, .04, 1.0), (-.68, .02, 1.1), (.08, -.46, .9), (.80, .30, .8), (-.76, .40, .8), (-.12, -.50, .7)):
                 zz = z + 1.30
                 k.cyl(.022 * s, .018 * s, .16 * s, (x, y, zz), W, seg=12)
                 for q in range(3):
                     k.lathe([(.02, 0), (.120 * s * (1 - .25 * q), .01), (.03 * s, .13 * s)], J, (x, y, zz + (.10 + q * .085) * s), seg=14)
-        with k.at((0, .22, z + 2.20)):  # fort on the peak
+        with k.at((0, .22, z + 2.20)):
             with k.kind("base", join=True):
                 k.box((.62, .62, .10), (0, 0, -.01), "Stone", bevel=.02)
             storey(k, .03, .24, .26)
@@ -1701,10 +1645,7 @@ def mountain(k):
         dragon_leg(k, i, hip, (sx * 1.26, .10 + end * 1.10 - .06, z), .34, .235, GREEN, -.2 if end < 0 else -.4, 1.5, toes=4, fur=GREEN)
 
 
-# --- The two-square empress
-
 def feathers(k, i, root, wrist):
-    """A wing of burning feathers from the shoulder over the wrist."""
     sx = (1, -1)[i]
     root, wrist = Vector(root), Vector(wrist)
     elbow = root.lerp(wrist, .5) + Vector((sx * -.02, .10, .16))
@@ -1733,7 +1674,6 @@ def feathers(k, i, root, wrist):
 
 
 def phoenix(k):
-    """Phoenix Empress: wings of fire two squares wide."""
     z = big_plinth(k, 2, 1)
     k.voxel, k.budget = .0092, 44000
     scenery(k, z, 0, 8, 1.70, .70)
@@ -1746,7 +1686,7 @@ def phoenix(k):
     for i, sx in SIDES:
         root = b.chest + Vector((sx * .10, .22, .14))
         feathers(k, i, root, root + Vector((sx * .98, .10, .50)))
-    for i in range(5):  # tail feathers
+    for i in range(5):
         x = (i - 2) * .20
         pts = [Vector((x * .4, .24, z + .76)), Vector((x * .8, .46, z + .60)), Vector((x * 1.25, .60, z + .34)), Vector((x * 1.5, .64, z + .13))]
         name = "plume%d" % i

@@ -1,4 +1,3 @@
-## Part B of docs/TEST_PLAN_SKILLS.md: does everything a sentence promises happen?
 extends EffectCase
 
 func tank(s: GameState, side: int, at: Vector2i) -> UnitState:
@@ -6,8 +5,6 @@ func tank(s: GameState, side: int, at: Vector2i) -> UnitState:
 	t.hp = 9
 	t.max_hp = 9
 	return t
-
-# --- B1 Iron -------------------------------------------------------------
 
 func test_b1_triage() -> void:
 	var s := duel()
@@ -74,8 +71,6 @@ func test_b1_research_steps() -> void:
 		seen.append([h.max_hp, SkillRules.power(s, h, "stim"), s.damage_of(h)])
 	eq(seen, [[4, 3, 2], [4, 3, 2], [5, 3, 2], [5, 3, 2], [5, 4, 2], [5, 4, 2], [5, 4, 3]], "at 0 2 3 6 7 11 12")
 
-# --- B2 Eldritch ---------------------------------------------------------
-
 func test_b2_spawns() -> void:
 	var s := duel(ELD)
 	var h := s.add_hero(0, "Queen", "Supporter", sq("c3"))
@@ -127,8 +122,6 @@ func test_b2_join() -> void:
 	helling(s, 0, sq("f4"))
 	use(s, a, "join")
 	eq(a.offsets.size(), 2, "only who stands next to it")
-
-# --- B3 Dragon -----------------------------------------------------------
 
 func test_b3_blessing() -> void:
 	var s := duel(DRG)
@@ -184,8 +177,6 @@ func test_b3_fire_breath() -> void:
 	eq(foes.map(func(t): return t.hp), [7, 7, 7, 9], "4 squares from its body")
 	pass_turns(s, 2)
 	yes(use(s, k, "fire_breath", sq("d4")), "every turn")
-
-# --- B4 Aether -----------------------------------------------------------
 
 func test_b4_salvage() -> void:
 	var s := duel(AET)
@@ -258,8 +249,6 @@ func test_b4_mech_parts_work() -> void:
 	eq(foes.map(func(t): return t.hp), [7, 8], "both")
 	yes(use(s, k, "salvage"), "salvage")
 	eq(s.players[0].mana, 1, "mana")
-
-# --- B5 Spells -----------------------------------------------------------
 
 func test_b5_common_spells() -> void:
 	var s := duel()
@@ -375,8 +364,6 @@ func test_b5_rebuild_needs_a_lost_part() -> void:
 	yes(use(s, k, "reconnect", sq("e2")), "a hero replaces it")
 	eq(k.lost, [], "then nothing is lost any more")
 
-# --- B6 Items and runes --------------------------------------------------
-
 func test_b6_damage_items() -> void:
 	for card in ["iron_sword", "rune_might"]:
 		var s := duel()
@@ -456,8 +443,6 @@ func test_b6_scrap_magnet_collects_when_its_hero_moves() -> void:
 	eq(h.scrap, 0, "Scrap next to it, without moving")
 	yes("moves" in GameData.cards.scrap_magnet.text, "and the card says so")
 
-# --- B7 Traps ------------------------------------------------------------
-
 func ambush(trap: String, faction := IRON) -> Array:
 	var s := duel(IRON, faction)
 	var by := s.add_hero(0, "Pawn", "Tanker", sq("d4"))
@@ -470,7 +455,6 @@ func ambush(trap: String, faction := IRON) -> Array:
 	return [s, by, mate, h]
 
 func test_b7_traps() -> void:
-	#             attacker HP of 5, HP of a piece next to both of 5, damage taken, infection, stunned
 	var want := {"spike_trap": [3, 5, 1, 0, 0], "minefield": [3, 3, 1, 0, 0], "backdraft": [4, 4, 1, 0, 0],
 		"spore_sac": [5, 5, 1, 2, 0], "counter_sigil": [5, 5, 0, 0, 0], "emp": [5, 5, 0, 0, 2]}
 	for trap in want:
@@ -494,8 +478,6 @@ func test_b7_traps_do_not_answer_cards_and_abilities() -> void:
 		h.slots = [trap]
 		use(s, a, "railgun", sq("d5"))
 		eq([a.hp, h.hp, h.slots], [3, 3, [trap]], trap)
-
-# --- B8 Rites and land ---------------------------------------------------
 
 func test_b8_rites_make_what_they_say() -> void:
 	var hp := {"Supporter": 3, "Archer": 3, "Fighter": 4, "Tanker": 5}
@@ -532,8 +514,6 @@ func test_b8_land() -> void:
 			pass_turns(s, 2)
 			eq([s.players[0].research, s.scrap.values().reduce(func(a, b): return a + b, 0)], [3 if f == IRON else 0, 3 if f == AET else 0], f + " with two")
 
-# --- B9 Always on --------------------------------------------------------
-
 func test_b9_supporter_mana() -> void:
 	for n in 3:
 		var s := duel()
@@ -565,7 +545,6 @@ func test_b9_charge_counts_a_killed_bodyguard() -> void:
 	eq(s.players[0].ap, 3, "a kill with its attack")
 
 func test_b9_killing_a_bodyguard_does_not_take_the_square() -> void:
-	# In passing, the square it strikes is empty, and the Pawn it passes is still there.
 	var s := duel()
 	var p := s.add_piece(0, "Pawn", sq("e5"))
 	var foe := s.add_piece(1, "Pawn", sq("d7"))
@@ -631,8 +610,6 @@ func test_b9_a_dead_piece_leaves_scrap() -> void:
 	yes("Hellings, Husks and Thralls" in Glossary.find("Scrap").text, "and who leaves none")
 
 func test_b9_mana_for_a_kill() -> void:
-	# Help: 1 at once for a chess piece or hero, 2 more next turn for losing one. Glossary: nothing for Hellings,
-	# Husks and Thralls, and none for losing a Virus host that returns.
 	for state in STATES:
 		if state in ["king", "hero king", "egg", "bare egg", "dragon", "dragoneye", "megamech", "flock"]:
 			continue
@@ -660,7 +637,6 @@ func test_b9_a_changed_piece_counts_as_lost() -> void:
 	no(s.can_act(t), "it has to wait a turn")
 
 func test_b9_items_and_hosts() -> void:
-	# A host that comes back is a new one: nothing it carried comes with it.
 	var s := duel(IRON, ELD)
 	var h := s.add_hero(1, "Rook", "Fighter", sq("d5"))
 	h.items = ["iron_sword"]

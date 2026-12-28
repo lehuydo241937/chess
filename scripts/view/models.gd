@@ -1,28 +1,20 @@
-## Loads the models of the game, puts their pictures on and finds what makes them move.
-## tools/blender/build.py makes each of them as <name>.glb (mesh, skeleton and the moves idle,
-## attack and skill) with three pictures beside it, see scr/shader/surface.gdshaderinc.
 class_name Models
 
 const LOOK := preload("res://scr/shader/piece.gdshader")
-## Files loaded at once. Every one takes a worker of the engine, and when all of them are
-## taken the game freezes as soon as it has a shader to compile.
 const AT_ONCE := 2
 const MAPS := ["albedo", "normal", "orm"]
-## Seconds into the moves "attack" and "skill" until the weapon lands and the spell leaves the
-## hand. The same numbers are in tools/blender/rig.py.
 const STRIKE := 0.34
 const CAST := 0.45
 
-static var _scenes := {}  ## path -> PackedScene whose mesh wears its look
-static var _looks := {}   ## path of the pictures -> ShaderMaterial
-static var _queue: Array = []   ## files that are still to be loaded
-static var _coming: Array = []  ## the ones that are being loaded in the background
-static var _wanted := {}  ## files of the models this match needs
-static var _held := {}  ## the ones that have arrived: nothing else keeps them yet
+static var _scenes := {}
+static var _looks := {}
+static var _queue: Array = []
+static var _coming: Array = []
+static var _wanted := {}
+static var _held := {}
 
 const DIR := "res://scr/model/character/"
-const COMMON := ["normal", "shards", "props"]  ## folders that every match needs
-## What a faction can bring into a match besides its heroes.
+const COMMON := ["normal", "shards", "props"]
 const SPECIAL := {
 	"Eldritch Pact": ["infection", "helling", "husk"],
 	"Dragon Soul": ["egg", "dragon", "dragoneye", "dragon_wings"],
@@ -39,14 +31,11 @@ static func make(path: String) -> Node3D:
 		_scenes[path] = scene
 	return _scenes[path].instantiate()
 
-## What is still on its way in the background is loaded a second time. Waiting for it would
-## freeze the game: the background needs this thread to hand pictures to the graphics card.
 static func _load(file: String) -> Resource:
 	if _held.has(file):
 		return _held[file]
 	return ResourceLoader.load(file, "", ResourceLoader.CACHE_MODE_IGNORE if file in _coming else ResourceLoader.CACHE_MODE_REUSE)
 
-## Shards have the pictures of the piece they were cut from.
 static func _look(path: String) -> ShaderMaterial:
 	var base := path.get_basename().replace("/shards/", "/normal/")
 	if not _looks.has(base):
@@ -57,8 +46,6 @@ static func _look(path: String) -> ShaderMaterial:
 		_looks[base] = m
 	return _looks[base]
 
-## Starts to load what a match between these factions can show, and lets go of the others.
-## Call poll() every frame until is_loading() says no; make() works at any time.
 static func prepare(factions: Array) -> void:
 	_wanted.clear()
 	for f in factions:
@@ -84,7 +71,6 @@ static func is_loading() -> bool:
 static func has(path: String) -> bool:
 	return _scenes.has(path)
 
-## Takes in what has arrived, one model at a time, and sends for more.
 static func poll() -> void:
 	while not _coming.is_empty() and ResourceLoader.load_threaded_get_status(_coming[0]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		var file: String = _coming.pop_front()
@@ -102,7 +88,6 @@ static func poll() -> void:
 static func players(n: Node) -> Array:
 	return n.find_children("*", "AnimationPlayer", true, false)
 
-## Lets a model breathe, starting at `phase` (0 to 1) of its idle move.
 static func breathe(n: Node, phase := 0.0) -> void:
 	for a: AnimationPlayer in players(n):
 		a.play("idle", 0.25)

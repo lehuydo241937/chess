@@ -1,6 +1,3 @@
-"""The pictures of the eight decks, each for one half of the screen where a match is set up.
-Units: 960 x 1080. The settings cover the right edge from y = 300 to 750, name and logos of
-the deck everything below 730. On the right half of the screen the picture is mirrored."""
 import math
 
 import numpy as np
@@ -15,18 +12,15 @@ def start(name, draft, seed):
 
 
 def around(s, x, y):
-    """How far every place is from (x, y), and in which direction."""
     return torch.sqrt((s.x - x) ** 2 + (s.y - y) ** 2), torch.atan2(s.y - y, s.x - x)
 
 
 def ring(s, x, y, r, wide):
-    """A circle drawn with a pair of compasses."""
     d, _ = around(s, x, y)
     return s.shape(((d - r).abs() < wide / 2).float(), .7, .6, 60)
 
 
 def ridge(s, pic, high, color, size=420, seed_sy=9, mist=None):
-    """Hills whose tops lie around y = high."""
     n = s.noise(size, 5, .55, sy=seed_sy)
     top = high - 80 * n - 26 * s.noise(90, 3, sy=seed_sy)
     pic = over(pic, color, step(-1.2, 1.2, s.y - top + 3 * s.noise(12, 2)))
@@ -36,7 +30,6 @@ def ridge(s, pic, high, color, size=420, seed_sy=9, mist=None):
 
 
 def tendril(s, pic, foot, lean, high, wide, color, light=None):
-    """Something that grows out of the ground and curls."""
     pts = []
     x, y, a = foot[0], foot[1], -math.pi / 2 + lean * .3
     for i in range(12):
@@ -49,10 +42,7 @@ def tendril(s, pic, foot, lean, high, wide, color, light=None):
     return pic
 
 
-# --- Iron Sovereignty
-
 def technology(draft):
-    """The Scholar of Ballistics before his own drawing: range rings, cross hairs and a gear."""
     s, fig = start("technology_advancing", draft, 71)
     look = {"paint": ALL_PAINT, "ink": "#0b1420", "rim": "#ffd08a", "shade": "#8492b4", "dark": .35, "glow": "#ff9a3c", "hairs": .18, "pattern": .35, "long": 26}
     x, y = 385, 335
@@ -69,7 +59,7 @@ def technology(draft):
         pic = over(pic, "#f0e3c4", ring(s, x, y, r, w) * .85)
     ticks = ((torch.cos(a * 72) > .93) & (d > 292) & (d < 306)) | ((torch.cos(a * 12) > .9985) & (d > 292) & (d < 336))
     pic = over(pic, "#f0e3c4", s.shape(ticks.float(), .6, .4) * .9)
-    for q in (0, math.pi / 2):  # cross hairs
+    for q in (0, math.pi / 2):
         c, w = math.cos(q), math.sin(q)
         for lo, hi in ((306, 900), (-900, -306)):
             pic = over(pic, "#f0e3c4", s.poly([(x + c * lo - w, y + w * lo - c), (x + c * lo + w, y + w * lo + c), (x + c * hi + w, y + w * hi + c), (x + c * hi - w, y + w * hi - c)], .7, .6) * .8)
@@ -81,7 +71,6 @@ def technology(draft):
 
 
 def stim(draft):
-    """The War Marshal, a heartbeat before the charge."""
     s, fig = start("stim_mania", draft, 72)
     look = {"paint": ALL_PAINT, "ink": "#1a0a12", "rim": "#ffc04a", "shade": "#9a7c98", "dark": .37, "glow": "#ff9a3c", "hairs": .20, "pattern": .35, "long": 28}
     x, y = 360, 330
@@ -93,7 +82,7 @@ def stim(draft):
     pic = over(pic, "#ea5a26", step(.02, .12, beam - .0016 * d + .55))
     pic = over(pic, "#ffb648", step(.02, .12, beam - .0042 * d + .75))
     pic = over(pic, "#ffe9a8", s.disc(x, y, 176, 9, 1.0))
-    pic = over(pic, "#2a0a14", step(1.02, 1.12, rays + .0006 * d) * step(260, 420, d))  # speed
+    pic = over(pic, "#2a0a14", step(1.02, 1.12, rays + .0006 * d) * step(260, 420, d))
     pic = spears(s, pic, "#5a1420", 13, 560, 700, 5, 5)
     pic = lay(pic, s.mist(280, 690, 1080), (.05, "#8a2a1c"), (.40, "#3a0f1a"))
     pic = put(pic, draw(s, fig, look))
@@ -103,10 +92,7 @@ def stim(draft):
     return paper(s, pic, "#f6dcae", dark=.40)
 
 
-# --- Eldritch Pact
-
 def spawner(draft):
-    """The Brood Mother under a sick moon."""
     s, fig = start("helling_spawner", draft, 73)
     look = {"paint": ALL_PAINT, "ink": "#12081c", "rim": {1: "#c8f05a", 2: "#ff9ac0"}, "shade": "#8a74b0", "dark": .41, "glow": "#b8f03a", "core": "#f4ffc0", "hairs": .20, "pattern": .4, "long": 28}
     x, y = 400, 250
@@ -130,7 +116,6 @@ def spawner(draft):
 
 
 def germ(s, pic, x, y, r, n, body, dark, turn=0.0):
-    """A ball with knobs all round, as under a microscope."""
     out = []
     for i in range(n):
         a = math.tau * i / n + turn
@@ -145,7 +130,6 @@ def germ(s, pic, x, y, r, n, body, dark, turn=0.0):
 
 
 def virus(draft):
-    """The Cult Reaper with a halo that is catching."""
     s, fig = start("the_virus", draft, 74)
     look = {"paint": ALL_PAINT, "ink": "#0d1210", "rim": "#f0f59a", "shade": "#75709c", "dark": .46, "glow": "#c8f05a", "core": "#fbffd0", "hairs": .20, "pattern": .4, "long": 28}
     x, y = 375, 285
@@ -165,8 +149,6 @@ def virus(draft):
     return paper(s, pic, "#ece6b8", .95, .42)
 
 
-# --- Dragon Soul
-
 def cloud(s, pic, cx, cy, q, dice, body="#fbeecb", line="#c06a48"):
     for _ in range(3):
         lift, ln, way = dice.uniform(-26, 34) * q, dice.uniform(150, 300) * q, dice.choice((-1, 1))
@@ -179,7 +161,6 @@ def cloud(s, pic, cx, cy, q, dice, body="#fbeecb", line="#c06a48"):
 
 
 def wings(draft):
-    """The dragon that was in the egg, on the last mountain in the morning."""
     s, fig = start("wings_and_claws", draft, 75)
     look = {"paint": ALL_PAINT, "ink": "#1c0d14", "rim": "#ffc46a", "shade": "#a35f6e", "dark": .40, "glow": "#ffd24a", "core": "#fff8d0", "shine": ("DragonGlow",), "hairs": .19, "pattern": .5, "long": 28}
     x, y = 430, 330
@@ -198,7 +179,7 @@ def wings(draft):
     rock = s.poly([(20, 1100), (60, 850), (130, 812), (300, 800), (520, 806), (700, 798), (790, 826), (850, 930), (900, 1100)], 3, 3)
     pic = over(pic, "#1d3a40", rock)
     pic = over(pic, "#4f8f84", rock * step(.30, .45, s.hairs(torch.ones_like(s.x), .5 + 0 * s.x, 40) - .010 * (s.y - 800)) * .8)
-    for ex, ey, r, turn in ((150, 838, 60, .3), (650, 846, 74, -.4), (320, 862, 40, .1), (760, 880, 36, .8)):  # what is left of the egg
+    for ex, ey, r, turn in ((150, 838, 60, .3), (650, 846, 74, -.4), (320, 862, 40, .1), (760, 880, 36, .8)):
         edge = [(ex + r * math.cos(b) * math.cos(turn) - r * .7 * math.sin(b) * math.sin(turn), ey + r * math.cos(b) * math.sin(turn) + r * .7 * math.sin(b) * math.cos(turn)) for b in np.linspace(0, math.pi, 12)]
         saw = [(edge[-1][0] + (edge[0][0] - edge[-1][0]) * t, edge[-1][1] + (edge[0][1] - edge[-1][1]) * t - (r * .30 if i % 2 else 0)) for i, t in enumerate(np.linspace(0, 1, 9))]
         m = s.poly([edge + saw], 1.2, 1.2)
@@ -212,7 +193,6 @@ def wings(draft):
 
 
 def eye(draft):
-    """The King of the Eye in a night that burns."""
     s, fig = start("the_eye_and_the_dragon_fist", draft, 76)
     look = {"paint": ALL_PAINT, "ink": "#14080f", "rim": "#ffb04a", "shade": "#a06c88", "dark": .34, "glow": "#ffb23a", "core": "#fff4c0", "shine": ("DragonGlow",), "hairs": .19, "pattern": .45, "long": 28}
     x, y = 330, 255
@@ -220,7 +200,7 @@ def eye(draft):
     pic = s.fade([(0, "#150e26"), (.45, "#3a1230"), (.80, "#7a1f24")], dry=.07)
     pic = over(pic, "#f0dcc0", drops(s, 120, (x, 100), 1000, 2.2) * step(420, 700, d))
     dice = np.random.default_rng(12)
-    for i, (r, c, wide) in enumerate(((352, "#7a1f24", 74), (330, "#c43a1e", 52), (312, "#f08a2a", 30), (302, "#ffd06a", 13))):  # one stroke round the eye
+    for i, (r, c, wide) in enumerate(((352, "#7a1f24", 74), (330, "#c43a1e", 52), (312, "#f08a2a", 30), (302, "#ffd06a", 13))):
         t0 = dice.uniform(-2.6, -2.2)
         pic = over(pic, c, s.stroke([(x + math.cos(t) * r * (1 + .03 * math.sin(3 * t + i)), y + math.sin(t) * r) for t in np.linspace(t0, t0 + 6.0, 26)], wide, .55, (.5, .1)))
     flame = warp(s.noise(170, 5, .55, sy=2.6), 60 * s.u * s.noise(120, 3), 0 * s.x) + .16 * s.hairs(.25 * s.noise(200, 2), torch.ones_like(s.x), 60, 1.1)
@@ -232,10 +212,7 @@ def eye(draft):
     return paper(s, pic, "#f6dcae", dark=.40)
 
 
-# --- Aether-Mech
-
 def crane(s, x, foot, high, way, q=1.0):
-    """A crane of the yard as polygons."""
     w = 13 * q
     top = foot - high
     out = [[(x - w, foot), (x + w, foot), (x + w * .6, top), (x - w * .6, top)], [(x - way * 90 * q, top + 6 * q), (x + way * 300 * q, top - 34 * q), (x + way * 300 * q, top - 24 * q), (x - way * 90 * q, top + 24 * q)], [(x - 5 * q, top), (x + 5 * q, top), (x + 2 * q, top - 74 * q), (x - 2 * q, top - 74 * q)]]
@@ -248,7 +225,6 @@ def crane(s, x, foot, high, way, q=1.0):
 
 
 def megamech(draft):
-    """The MegaMech rises over the yard it was built in."""
     s, fig = start("megamech_assembly", draft, 77)
     look = {"paint": {**ALL_PAINT, "Gold": "#d99a4a"}, "ink": "#10202a", "rim": "#fff0c0", "shade": "#8fa8b4", "dark": .38, "glow": "#7debff", "core": "#ffffff", "hairs": .17, "pattern": .3, "long": 24}
     x, y = 400, 330
@@ -278,7 +254,6 @@ def megamech(draft):
 
 
 def scrap(draft):
-    """The Prime Executor takes what she needs out of the air."""
     s, fig = start("scrap_evolution", draft, 78)
     look = {"paint": {**ALL_PAINT, "Gold": "#d99a4a"}, "ink": "#07161c", "rim": "#a8f6ff", "shade": "#7fa4b4", "dark": .34, "glow": "#7debff", "core": "#ffffff", "hairs": .18, "pattern": .3, "long": 24}
     x, y = 385, 330
@@ -290,7 +265,7 @@ def scrap(draft):
     field = 1.15 - d / 520 + .20 * whirl + .12 * s.noise(200, 3)
     pic = lay(pic, field, (.18, "#1b6a72"), (.44, "#2f9a9c"), (.68, "#7fd6cc"), (.86, "#eafbe4"))
     dice = np.random.default_rng(8)
-    for i in range(46):  # scrap in the whirl
+    for i in range(46):
         t, r = dice.uniform(0, math.tau), dice.uniform(230, 640)
         cx, cy, q = x + math.cos(t) * r, y + math.sin(t) * r * .9, dice.uniform(5, 17) * (r / 420)
         kind = dice.integers(0, 3)
@@ -308,8 +283,6 @@ def scrap(draft):
     pic = lay(pic, s.mist(240, 850, 1110), (.10, "#0a222c"), (.42, "#061318"))
     return paper(s, pic, "#dcebdc", dark=.38)
 
-
-# --- The line between the two halves.
 
 def split(draft):
     both = []

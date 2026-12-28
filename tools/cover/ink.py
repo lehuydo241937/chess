@@ -1,7 +1,3 @@
-"""Second half of the cover pictures: draws them by hand, so to speak. Shadows are laid in with
-a brush whose hairs follow the form, colours are few and flat, lines swell and tremble, and all
-of it sits on paper. Needs torch; the masks come from render.py.
-  python tools/cover/ink.py <picture>... [--draft] [--out folder]"""
 import copy
 import math
 import os
@@ -20,10 +16,7 @@ GPU = "cuda" if torch.cuda.is_available() else "cpu"
 torch.set_grad_enabled(False)
 
 
-# --- Tools of the trade. A mask is (h, w), a picture (3, h, w), both 0 to 1.
-
 def hexed(c):
-    """A colour like "#e2b04a" as light."""
     if not isinstance(c, str):
         return c
     return torch.tensor([int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)], device=GPU).view(3, 1, 1)
@@ -35,7 +28,6 @@ def step(a, b, x):
 
 
 def blur(x, r):
-    """Gaussian blur; wide ones on a smaller picture."""
     if r < .25:
         return x
     y = x.view(-1, 1, *x.shape[-2:])
@@ -54,7 +46,6 @@ def blur(x, r):
 
 
 def warp(x, dx, dy, mode="bilinear"):
-    """Reads the picture at places shifted by (dx, dy) pixels."""
     h, w = x.shape[-2:]
     ys, xs = torch.meshgrid(torch.arange(h, device=GPU, dtype=torch.float32), torch.arange(w, device=GPU, dtype=torch.float32), indexing="ij")
     grid = torch.stack([(xs + dx + .5) / w * 2 - 1, (ys + dy + .5) / h * 2 - 1], -1)[None]
@@ -62,20 +53,17 @@ def warp(x, dx, dy, mode="bilinear"):
 
 
 class Sheet:
-    """A piece of paper with a size and its own luck. `u` is one unit: a pixel at 1080 lines."""
-
     def __init__(self, w, h, seed=1, u=None):
         self.w, self.h, self.u = w, h, u or min(w, h) / 1080
         self.dice = torch.Generator(GPU).manual_seed(seed)
         ys, xs = torch.meshgrid(torch.arange(h, device=GPU, dtype=torch.float32), torch.arange(w, device=GPU, dtype=torch.float32), indexing="ij")
-        self.x, self.y = xs / self.u, ys / self.u  # in units
+        self.x, self.y = xs / self.u, ys / self.u
         self.W, self.H = w / self.u, h / self.u
 
     def grain(self):
         return torch.randn((self.h, self.w), device=GPU, generator=self.dice)
 
     def noise(self, size, octaves=4, rough=.5, sx=1.0, sy=1.0):
-        """Soft fractal noise around 0, about -1 to 1. `size` is the width of its blots."""
         out, amp, total = torch.zeros((self.h, self.w), device=GPU), 1.0, 0.0
         for i in range(octaves):
             s = size / 2 ** i
@@ -87,7 +75,6 @@ class Sheet:
         return (out / math.sqrt(total) * .55).clamp(-1.5, 1.5)
 
     def hairs(self, dx, dy, long=22, thin=.75):
-        """Streaks of a dry brush along the field (dx, dy), about -1 to 1."""
         u = self.u
         n = blur(self.grain(), thin * u)
         n = n / n.std()
@@ -106,12 +93,11 @@ class Sheet:
                 px, py, last = xs.clone(), ys.clone(), field
                 for _ in range(steps):
                     f = read(field, px, py)
-                    f = f * torch.sign((f * last).sum(0) + 1e-9)  # a line has no front
+                    f = f * torch.sign((f * last).sum(0) + 1e-9)
                     last = f
                     px, py = px + f[0] * pace * sign, py + f[1] * pace * sign
                     total += read(n[None], px, py)[0]
             return total
-        # Long streaks are made of short ones, or they would fall apart into dots.
         short = min(long, 14 * 1.5 * thin)
         n = drag(n, short, 14)
         if long > short * 1.4:
@@ -120,32 +106,26 @@ class Sheet:
         return (n / n.std() * .6).clamp(-1.6, 1.6)
 
     def mist(self, size, low, high, sx=2.8, dry=.13):
-        """Drifting smoke, laid in with a dry brush: a field that grows from y = low to high."""
         n = self.noise(size, 5, .55, sx=sx, sy=.8)
         n = warp(n, 50 * self.u * self.noise(180, 3), 34 * self.u * self.noise(180, 3))
         way = self.noise(240, 2)
-        above = step(0, -.45, (self.y - low) / (high - low))  # no wisps on faces
+        above = step(0, -.45, (self.y - low) / (high - low))
         return n + dry * self.hairs(torch.ones_like(n), .30 * way, 46, 1.0) * (.6 + .4 * n) + 1.6 * step(low, high, self.y) - 1.2 - 2 * above
 
     def tremble(self, x, much=1.2, size=26):
-        """A hand is never quite still."""
         return warp(x, self.noise(size, 3) * much * self.u, self.noise(size, 3) * much * self.u)
 
     def shape(self, m, r=1.6, much=1.0, size=30):
-        """Rounds the outline of a mask off, as a brush would, and keeps its edge crisp."""
         m = blur(m.float(), r * self.u)
         if much:
             m = self.tremble(m, much, size)
         return step(.5 - .30 / max(r, .6), .5 + .30 / max(r, .6), m)
 
 
-    # --- What a brush, a pen or a pair of compasses can do. All in units; all give masks.
-
     def full(self, color):
         return torch.ones((3, self.h, self.w), device=GPU) * hexed(color)
 
     def fade(self, stops, along=None, dry=.0):
-        """Colours running into each other from top to bottom: [(place, colour)]."""
         t = self.y / self.H if along is None else along
         if dry:
             t = t + dry * self.hairs(torch.ones_like(t), .05 * self.noise(300, 2), 70, .9)
@@ -162,7 +142,6 @@ class Sheet:
         return self.shape(torch.from_numpy(np.asarray(im).astype(np.float32) / 255).to(GPU), r, much)
 
     def disc(self, x, y, r, rough=3.0, dry=.0):
-        """A round sun; `dry` leaves the marks of the brush in it."""
         a = torch.atan2(self.y - y, self.x - x)
         d = torch.sqrt((self.x - x) ** 2 + (self.y - y) ** 2)
         d = d + rough * self.noise(90, 4)
@@ -172,7 +151,6 @@ class Sheet:
         return step(r + .8, r - .8, d)
 
     def stroke(self, pts, wide, dry=.35, thin=(.25, .1), rough=.12):
-        """One stroke of a flat brush through the points. It runs dry towards its end."""
         pts = np.array(pts, float)
         n = max(12, 9 * len(pts))
         t = np.linspace(0, len(pts) - 1.0001, n + 1)
@@ -214,7 +192,6 @@ class Sheet:
         return out
 
     def floor(self, horizon, vx, size, turn=0.0, shift=(0, 0)):
-        """A chessboard that runs to the horizon: (light squares, how near)."""
         z = 1 / (self.y - horizon).clamp(min=1e-3)
         gx, gz = (self.x - vx) * z * size, 900 * z * size
         c, q = math.cos(turn), math.sin(turn)
@@ -224,8 +201,6 @@ class Sheet:
         return self.shape(m, 1.0, .8) * (self.y > horizon), far
 
     def letters(self, text, x, y, tall, weight=800, space=.04, middle=True):
-        """Words, cut with a knife that has seen better days. `~` leaves room for the Pawn.
-        Gives the mask and where the Pawn belongs: (middle, foot, height)."""
         font = ImageFont.truetype(os.path.join(ROOT, "scr", "ui", "fonts", "Cinzel.ttf"), int(tall * self.u * 1.42))
         font.set_variation_by_axes([weight])
         im = Image.new("L", (self.w, self.h))
@@ -247,27 +222,20 @@ class Sheet:
 
 
 def lay(pic, field, *tones):
-    """Paints the places where the field is above each threshold: (threshold, colour)."""
     for t, c in tones:
         pic = over(pic, c, step(t - .012, t + .012, field))
     return pic
 
 
 def over(pic, color, mask):
-    """Paints with a colour (or a picture) through a mask."""
     return pic + (hexed(color) - pic) * mask
 
 
 def times(pic, color, mask):
-    """Glazes: what is below shines through."""
     return pic * (1 + (hexed(color) - 1) * mask)
 
 
-# --- The figures
-
 class Figure:
-    """The masks of one shot, as big as the sheet."""
-
     def __init__(self, name, sheet, place=None):
         d = np.load(os.path.join(CACHE, name + ".npz"))
         self.names = [str(n).strip() for n in d["names"]]
@@ -285,7 +253,6 @@ class Figure:
         self.far = torch.where(self.what > 0, self.far, torch.full_like(self.far, 1e3))
 
     def only(self, *who):
-        """The same shot with just some of its actors."""
         f = copy.copy(self)
         f.solid = self.solid * torch.isin(self.who, torch.tensor(who, device=GPU)).float()
         f.far = torch.where(f.solid > 0, self.far, torch.full_like(self.far, 1e3))
@@ -293,7 +260,6 @@ class Figure:
         return f
 
     def place(self, sheet, who, x, foot, high, turn=0.0):
-        """One actor taken out of the shot and set down elsewhere, `high` units tall."""
         ys, xs = torch.where(self.who == who)
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
         wide = high * float(x1 - x0) / float(y1 - y0)
@@ -304,7 +270,7 @@ class Figure:
         def got(m, how="nearest"):
             m = m[None] if m.dim() == 2 else m
             m = (m * (self.who == who))[..., y0:y1, x0:x1].float()
-            if how != "nearest":  # large pictures shrink without flicker
+            if how != "nearest":
                 k = max(1, int((y1 - y0) / (high * sheet.u)))
                 m = F.avg_pool2d(m[None], k, ceil_mode=True)[0] if k > 1 else m
             m = F.grid_sample(m[None], grid, mode=how, padding_mode="zeros", align_corners=False)[0]
@@ -318,27 +284,18 @@ class Figure:
         return f
 
     def centre(self, name):
-        """The middle of everything made of this material, in units, and its width."""
         ys, xs = torch.where((self.what == self.names.index(name) + 1) & (self.solid > 0))
         return float(xs.float().median()) / self.s.u, float(ys.float().median()) / self.s.u, float(xs.float().std()) * 3.4 / self.s.u
 
     def cut(self, who):
-        """The outline of one actor, cropped, for shadows and lettering."""
         m = (self.who == who).float()
         ys, xs = torch.where(m > 0)
         return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
 def draw(sheet, fig, look):
-    """The figure in ink and colour: (picture, mask). `look`:
-    paint  {material: colour}, "*" for the rest
-    ink    colour of the deepest shadows
-    rim    colour of the light along the edges
-    dark   how much of the figure lies in shadow, .3 a little, .6 most of it
-    glow   colour of what shines"""
     s, u = sheet, sheet.u
     solid = fig.solid
-    # Flat colours, one for each material, with rounded borders.
     table = look["paint"]
     colors = {}
     for i, n in enumerate(fig.names):
@@ -350,7 +307,6 @@ def draw(sheet, fig, look):
         flat += hexed(c) * m
         weight += m
     flat = flat / weight
-    # Light, without the smallest bumps, and the way the brush goes: out of the shadow.
     held = blur(solid, 1.8 * u) + 1e-4
     key = blur(fig.light[0] * solid, 1.8 * u) / held
     rim = blur(fig.light[1] * solid, 1.2 * u) / held
@@ -358,36 +314,32 @@ def draw(sheet, fig, look):
     broad = blur(key * .8 + sky * .4, 7 * u)
     gx = F.pad(broad[:, 2:] - broad[:, :-2], (1, 1))
     gy = F.pad(broad[2:] - broad[:-2], (0, 0, 1, 1))
-    lean = 2e-4  # where nothing changes, the brush goes down to the right
+    lean = 2e-4
     hairs = s.hairs(blur(gx, 4 * u) + lean, blur(gy, 4 * u) + lean * 1.3, look.get("long", 26))
     wild = s.noise(60, 3)
     t = look.get("dark", .42)
     much = look.get("hairs", .16)
     tone = key * .82 + sky * .22 + much * hairs * (.55 + .45 * wild) + .03 * wild
-    lit = step(t - .015, t + .015, tone)             # out of the ink
+    lit = step(t - .015, t + .015, tone)
     half = step(t + .22 - .02, t + .22 + .02, tone + much * .3 * hairs)
     high = step(.86 - .02, .86 + .02, key * .95 + sky * .06 + much * .5 * hairs)
-    # Patterns of the surface: scales, planks, weave.
     tint = fig.color.mean(0) * solid
     own = tint / (blur(tint, 6 * u) / (blur(solid, 6 * u) + 1e-4) + .02)
     pattern = step(1.0, .62, blur(own, .5 * u)) * solid * look.get("pattern", .5)
     ink = hexed(look["ink"])
     shade = flat * hexed(look.get("shade", "#8a86a8"))
-    pic = flat * .16 + ink * .84                      # the colour lives on in the ink
+    pic = flat * .16 + ink * .84
     pic = over(pic, shade, lit)
     pic = over(pic, flat, half)
     pic = over(pic, flat + (hexed(look.get("light", "#fff3dc")) - flat) * .42, high * look.get("high", .8))
     pic = times(pic, look["ink"], pattern * (.35 + .4 * lit))
-    # Paint dries darker along its edges and never quite even.
     edge = (half - blur(half, 3.0 * u)).clamp(0, 1) + (lit - blur(lit, 3.0 * u)).clamp(0, 1)
     pic = pic * (1 - .16 * edge * lit) * (1 + .07 * s.noise(90, 5) * lit)
-    # Light along the edges, in one flat colour.
     r = step(.40, .46, rim + .20 * hairs * (.5 + .5 * wild)) * (1 - half * .85)
     edge_light = look["rim"]
     if isinstance(edge_light, dict):
         edge_light = sum(hexed(c) * (fig.who == i).float() for i, c in edge_light.items())
     pic = over(pic, edge_light, r * look.get("rims", 1.0))
-    # Lines: where something ends, where it is made of something else, where it folds.
     far = fig.far
 
     def jump(x, reach=1):
@@ -404,11 +356,9 @@ def draw(sheet, fig, look):
     heavy = blur(ends, 1.25 * u) * 2.6 * swell
     fine = blur(parts, .8 * u) * 1.5 * swell + blur(folds, .7 * u) * 1.15 * swell
     line = step(.42, .62, s.tremble(torch.maximum(heavy, fine), .9, 34))
-    # In the ink the same lines are scratched out again.
     scratch = step(.50, .72, s.tremble(fine, .9, 34)) * (1 - lit) * (1 - r)
     pic = over(pic, look["ink"], line * torch.maximum(lit, r) * .96)
     pic = over(pic, flat * .55 + hexed(edge_light) * .10, scratch * look.get("scratch", .55))
-    # What shines by itself.
     if "glow" in look:
         lamp = (fig.glow > .25) | torch.isin(fig.what, torch.tensor([i + 1 for i, n in enumerate(fig.names) if n in look.get("shine", ())] or [999], device=GPU))
         lamp = lamp.float() * solid
@@ -417,17 +367,13 @@ def draw(sheet, fig, look):
         pic = over(pic, look["glow"], g)
         pic = over(pic, look.get("core", "#fff6d8"), core * g)
     mask = s.shape(solid, 1.1, .7, 34)
-    # The outline is drawn last, and it is the heaviest line.
     skin = step(.30, .55, blur(solid, 1.9 * u) * (1 - solid) * 1.5 * swell)
     whole = torch.maximum(mask, skin)
     pic = over(pic, look["ink"], (skin * (1 - mask)).clamp(0, 1))
     return pic, whole
 
 
-# --- Paper
-
 def paper(sheet, pic, tone="#f4e7cc", much=1.0, dark=.35):
-    """Fibres, tooth and age. Where little paint lies, more of the paper shows."""
     s = sheet
     tooth = blur(s.grain(), .7 * s.u)
     tooth = tooth / tooth.std()
@@ -441,7 +387,6 @@ def paper(sheet, pic, tone="#f4e7cc", much=1.0, dark=.35):
 
 
 def drops(sheet, count, near, far=900, big=9.0, way=None):
-    """Splatter around a point, thrown outwards. A mask."""
     s = sheet
     im = Image.new("L", (s.w, s.h))
     d = ImageDraw.Draw(im)

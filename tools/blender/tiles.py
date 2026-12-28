@@ -1,4 +1,3 @@
-"""Land tiles (2x2x2 blocks with their top at z=2), the rock they float on, and landmarks."""
 import aether
 import dragon
 import eldritch
@@ -12,8 +11,6 @@ SQUARE = ((1, 1), (-1, 1), (-1, -1), (1, -1))
 
 
 def block(k, engrave, side="TileSide", top=.98, z0=1.80):
-    """The core of a tile and the slab that takes the light or dark colour of the square;
-    engrave() draws the lines that are cut into it."""
     k.voxel, k.budget, k.pixels = .0100, 2600, 1024
     with k.kind("base", join=True):
         k.box((1.88, 1.88, z0 + .02), (0, 0, (z0 + .02) / 2), side, bevel=.03)
@@ -23,7 +20,6 @@ def block(k, engrave, side="TileSide", top=.98, z0=1.80):
 
 
 def ring_line(k, half, r, mat="TileTop", cut=.0, z=TOP):
-    """A closed line parallel to the edge, its corners cut off by `cut`."""
     pts = []
     for sx, sy in SQUARE:
         a, b = (sx * half, sy * (half - cut), z), (sx * (half - cut), sy * half, z)
@@ -32,14 +28,12 @@ def ring_line(k, half, r, mat="TileTop", cut=.0, z=TOP):
 
 
 def sides(k, fn):
-    """fn(i) builds one side in a frame that looks along -y."""
     for i in range(4):
         with k.at(rz=90 * i):
             fn(i)
 
 
 def courses(k, seed, rows=((.02, .56), (.60, .54), (1.18, .58)), mat="TileSide"):
-    """Hewn blocks in rows, every one a little different."""
     dice = random.Random(seed)
 
     def wall(i):
@@ -69,7 +63,7 @@ def iron(k):
         k.line([(-.84, 0, TOP), (.84, 0, TOP)], .026, "TileTop")
         k.line([(0, -.84, TOP), (0, .84, TOP)], .026, "TileTop")
     block(k, engrave, "IronDeep", .86)
-    with k.kind("base", join=True):  # riveted frame around the slab
+    with k.kind("base", join=True):
         for i in range(4):
             with k.at(rz=90 * i):
                 k.box((1.98, .150, .25), (0, -.915, 1.885), "IronMain", bevel=.026)
@@ -81,7 +75,7 @@ def iron(k):
                 k.cyl(.052, .042, .030, (.075, .075, .010), "Steel", seg=6)
 
     def wall(i):
-        for x in (-.86, -.30, .30, .86):  # girders
+        for x in (-.86, -.30, .30, .86):
             k.box((.115, .15, 1.68), (x, -.920, .86), "IronMain", bevel=.020)
             for q in range(5):
                 k.cyl(.030, .024, .024, (x, -.992, .22 + q * .29), "Steel", (90, 0, 0), 6)
@@ -101,7 +95,7 @@ def creep(k, level):
     courses(k, 5 + level)
     dice = random.Random(level * 7 + 1)
     with k.kind("sac", (0, 0, 0), True), k.skin("creep"):
-        for i in range(9 + level * 5):  # veins that come over the edge and look for the middle
+        for i in range(9 + level * 5):
             a = math.tau * (i + dice.uniform(-.25, .25)) / (9 + level * 5)
             c, s = math.cos(a), math.sin(a)
             f = .97 / max(abs(c), abs(s))
@@ -115,7 +109,7 @@ def creep(k, level):
                 p.z = TOP + .004
             r = dice.uniform(.050, .078) * (1 + .15 * level)
             k.tube(pts, [r * .25, r * .80, r * 1.15, r * .62, .010], ("EldMain", "EldFlesh", "EldAccent", "Slime")[i % 4], 14)
-        for sx, sy in SQUARE:  # corners grown over
+        for sx, sy in SQUARE:
             big = dice.uniform(.10, .15) * (1 + .22 * (level - 1))
             k.ball(big, (sx * .87, sy * .87, TOP - .05), "EldMain", s=(1.3, 1.3, .62))
             k.ball(big * .7, (sx * (.87 - big * 1.3), sy * .90, TOP - .030), "EldFlesh", s=(1.4, 1.1, .55))
@@ -139,8 +133,8 @@ def roost(k):
         k.torus(.800, .027, (0, 0, TOP), "TileTop", seg=80)
     block(k, engrave, "Stone")
     with k.kind("base", join=True), k.fine():
-        k.torus(.800, .015, (0, 0, TOP - .004), "DragonAccent", seg=80)  # inlaid gold
-        for sx, sy in SQUARE:  # a curl of cloud in every corner
+        k.torus(.800, .015, (0, 0, TOP - .004), "DragonAccent", seg=80)
+        for sx, sy in SQUARE:
             with k.at((sx * .80, sy * .80, TOP), rz=math.degrees(math.atan2(sy, sx)) - 45, s=1.0):
                 for turn, r0 in ((0, .115), (1, .115)):
                     pts = []
@@ -163,7 +157,6 @@ def roost(k):
         k.box((1.62, .06, .10), (0, -.955, 1.49), "DragonAccent", bevel=.018)
         for q in range(9):
             k.box((.080, .16, .11), (-.72 + q * .18, -.935, 1.40), "Lacquer", bevel=.014)
-        # a gold dragon scale between two waves
         with k.at((0, -.945, .76)):
             k.torus(.285, .024, (0, 0, 0), "DragonAccent", (90, 0, 0))
             k.lathe([(.27, 0), (.24, .024), (.02, .034)], "Lacquer", (0, .006, 0), (90, 0, 0), 48)
@@ -181,7 +174,7 @@ def roost(k):
 
 def scrapyard(k):
     def engrave():
-        r = .36  # hexagons
+        r = .36
         for i in range(-3, 4):
             for j in range(-3, 4):
                 x, y = i * r * 1.5, (j + .5 * (i % 2)) * r * 1.732
@@ -203,7 +196,7 @@ def scrapyard(k):
         for x in (-.88, .88):
             k.box((.16, .17, 1.76), (x, -.90, .90), "AetherMain", bevel=.026)
         k.box((1.62, .06, 1.10), (0, -.925, .82), "AetherAccent" if i % 2 else "AetherDeep", bevel=.022)
-        for x, r in ((-.66, .058), (-.46, .042), (.62, .068)):  # pipes
+        for x, r in ((-.66, .058), (-.46, .042), (.62, .068)):
             k.tube([(x, -.985, .06), (x, -.985, .80), (x + .02, -.985, 1.10), (x, -.985, 1.74)], r, "AetherMain" if r > .05 else "Steel", 20)
             for z in (.24, .70, 1.50):
                 k.torus(r * 1.18, .015, (x, -.985, z), "Steel" if r > .05 else "AetherMain")
@@ -223,7 +216,6 @@ def scrapyard(k):
 
 
 def island(k):
-    """Under every 8x8 squares: columns of basalt that hang into the void."""
     k.voxel, k.budget, k.pixels = .058, 16000, 2048
     dice = random.Random(5)
     with k.kind("base", join=True):
@@ -241,8 +233,6 @@ def island(k):
                 k.cyl(r * .52, r * .92, deep, (x, y, -.30 - deep), "Rock", (dice.uniform(-2.4, 2.4), dice.uniform(-2.4, 2.4), dice.uniform(-8, 8)), 6)
 
 
-# --- Landmarks: three high, on a rock of their own. They move a little.
-
 def footing(k, rad=1.28):
     k.voxel, k.budget, k.pixels = .0135, 22000, 1536
     k.acts["body"] = "rooted"
@@ -258,7 +248,6 @@ def footing(k, rad=1.28):
 
 
 def mark_iron(k):
-    """A forge that never goes out."""
     footing(k)
     with k.kind("body", join=True):
         k.box((1.44, 1.24, .20), (0, 0, .09), "Stone", bevel=.035)
@@ -269,7 +258,7 @@ def mark_iron(k):
                 k.cyl(.022, .017, .02, (sx * .60, sy * .50 - .105 + .004 * q, .36 + q * .20), "Steel", (90, 0, 0), 6)
         k.box((1.40, 1.20, .15), (0, 0, 1.14), "IronMain", bevel=.030)
         k.box((1.28, 1.08, .06), (0, 0, 1.23), "IronAccent", bevel=.016)
-    with k.kind("torso", join=True):  # mouth of the furnace
+    with k.kind("torso", join=True):
         k.torus(.275, .055, (0, -.545, .60), "IronAccent", (90, 0, 0))
         k.lathe([(.25, 0), (.24, .02), (.02, .03)], "IronGlow", (0, -.51, .60), (90, 0, 0), 40)
         for i in range(5):
@@ -299,7 +288,6 @@ def mark_iron(k):
 
 
 def mark_eldritch(k):
-    """A spire that has grown an eye."""
     footing(k)
     eldritch.creep(k, 0, 1.12, seed=4)
     pts = [Vector(p) for p in ((0, .10, -.05), (.10, .16, .85), (-.10, .08, 1.80), (.06, -.10, 2.55), (.16, -.40, 3.05))]
@@ -308,7 +296,7 @@ def mark_eldritch(k):
     with k.on("spire"):
         with k.kind("body", join=True):
             k.tube(pts, [.52, .36, .27, .15, .012], "EldMain", 34)
-            for i in range(5):  # cords that run up
+            for i in range(5):
                 a = math.tau * i / 5
                 k.tube([p + Vector((math.cos(a + q * .7), math.sin(a + q * .7), 0)) * r for q, (p, r) in enumerate(zip(pts, (.50, .35, .26, .15, .02)))], [.075, .060, .046, .030, .008], "EldFlesh" if i % 2 else "EldDeep", 14)
         line = curve(pts, [.52, .36, .27, .15, .012], 4)
@@ -326,7 +314,6 @@ def mark_eldritch(k):
 
 
 def mark_dragon(k):
-    """A gate, and a dragon that lives in it."""
     footing(k)
     dragon.scenery(k, 0, 1.05, 9)
     with k.kind("base", join=True):
@@ -345,7 +332,7 @@ def mark_dragon(k):
         k.box((.30, .14, .30), (0, 0, 2.24), "Lacquer", bevel=.02)
         k.box((.22, .17, .22), (0, 0, 2.24), "DragonAccent", bevel=.02)
         k.line([(q * 1.24, 0, 2.46 + .14 * abs(q) ** 2.6) for q in (i / 10 - 1 for i in range(21))], .095, "Lacquer", seg=20)
-    with k.kind("head", join=True):  # curved beam with tiles
+    with k.kind("head", join=True):
         rows = [[(q * 1.40, y, 2.60 + .17 * abs(q) ** 2.6 - 1.4 * y * y) for y in (-.24, -.16, -.08, 0, .08, .16, .24)] for q in (i / 14 - 1 for i in range(29))]
         k.drape(rows, "DragonDeep", .060)
         for i in range(0, 29, 2):
@@ -361,12 +348,11 @@ def mark_dragon(k):
 
 
 def mark_aether(k):
-    """A tower that catches lightning."""
     footing(k)
     with k.kind("body", join=True):
         k.lathe([(.66, 0), (.72, .05), (.70, .22), (.56, .30), (.50, .36)], "AetherDeep", seg=8)
         k.torus(.69, .032, (0, 0, .16), "AetherMain", seg=60)
-        for i in range(4):  # struts
+        for i in range(4):
             a = math.tau * (i + .5) / 4
             c, s = math.cos(a), math.sin(a)
             aether.piston(k, (c * .62, s * .62, .20), (c * .20, s * .20, 1.12), .062)

@@ -1,9 +1,7 @@
-## Hero abilities: who has which, what they can target and what they do.
 class_name SkillRules
 extends RefCounted
 
 const ROLE_SKILL := {"Supporter": "salvage", "Archer": "missiles", "Fighter": "rocket_dash", "Tanker": "magnet"}
-## These use up the piece's move for the turn.
 const USES_MOVE := ["research", "synthesize", "join"]
 
 static func ids(u: UnitState) -> Array:
@@ -44,11 +42,9 @@ static func power(s: GameState, u: UnitState, id: String) -> int:
 	var p := s.players[u.side]
 	return n + int(p.tier >= 2) + int(u.base == "Queen") + int(p.dragon_eye) + int(u.evolved)
 
-## It can be used again after this many turns. Bishops are faster.
 static func every(u: UnitState, id: String) -> int:
 	return maxi(1, int(GameData.skills[id].cooldown) - int(u.form == "hero" and u.base == "Bishop"))
 
-## Empty if the ability can be used right now, otherwise the reason it cannot.
 static func why_not(s: GameState, u: UnitState, id: String) -> String:
 	if u.side != s.turn:
 		return "Not your turn"
@@ -85,7 +81,6 @@ static func list(s: GameState, u: UnitState) -> Array:
 		out.append({"id": id, "name": d.name, "ap": int(d.ap), "every": every(u, id), "wait": int(u.cooldowns.get(id, 0)), "text": text.format({"p": n}), "why_not": why})
 	return out
 
-## The squares of those an ability without a target will really touch: [enemies, own pieces].
 static func touched(s: GameState, u: UnitState, id: String) -> Array:
 	var foes: Array = []
 	var own: Array = []
@@ -127,7 +122,7 @@ static func targets(s: GameState, u: UnitState, id: String) -> Array:
 				out.append(_closest_cell(s, u, t))
 		"ally":
 			for t in s.near(u, u.side, reach):
-				if not t.is_bare_king() or t.form == "egg":  # an egg without a shell hatches sooner too
+				if not t.is_bare_king() or t.form == "egg":
 					out.append(t.pos)
 		"ally_hurt":
 			for t in s.near(u, u.side, reach):
@@ -167,7 +162,6 @@ static func _closest_cell(s: GameState, u: UnitState, t: UnitState) -> Vector2i:
 			best = c
 	return best
 
-## Straight rays of cells in all eight directions, from every square the unit covers.
 static func _lines(s: GameState, u: UnitState, reach: int) -> Array:
 	var out: Array = []
 	for o in u.offsets:
@@ -190,8 +184,6 @@ static func _line_through(s: GameState, u: UnitState, reach: int, to: Vector2i) 
 			return line
 	return []
 
-## The enemies along a line, nearest first, as [unit, the square where the line meets it].
-## A piece covering several squares of the line is in it once.
 static func _in_line(s: GameState, u: UnitState, reach: int, to: Vector2i) -> Array:
 	var out: Array = []
 	for c in _line_through(s, u, reach, to):
@@ -200,7 +192,6 @@ static func _in_line(s: GameState, u: UnitState, reach: int, to: Vector2i) -> Ar
 			out.append([t, c])
 	return out
 
-## Hits one after the other: [[unit, square], ...]. It stops if the one who does it changes sides.
 static func _hit_all(s: GameState, u: UnitState, hits: Array, n: int) -> void:
 	var side := u.side
 	for h in hits:
@@ -228,7 +219,7 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 		"railgun":
 			_hit_all(s, u, _in_line(s, u, reach, to).filter(func(h): return not h[0].is_bare_king()).slice(0, 2), n)
 		"stim":
-			if u.base != "King":  # he has only one
+			if u.base != "King":
 				u.hp -= 1
 				s.ev({"e": "damage", "id": u.id, "n": 1, "at": u.pos})
 			u.next_bonus += n
@@ -292,7 +283,7 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 			for c in near:
 				if got < want:
 					var pile := s.take_scrap(c)
-					if got + pile > want:  # the rest of the pile stays
+					if got + pile > want:
 						s.add_scrap(c, got + pile - want)
 						pile = want - got
 					got += pile
@@ -326,7 +317,6 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 			s.ev({"e": "assemble", "id": u.id, "absorbed": [t.id]})
 	return true
 
-## Would `u` stand right next to `t` with its anchor on `at`?
 static func _touches(s: GameState, u: UnitState, at: Vector2i, t: UnitState) -> bool:
 	for o in u.offsets:
 		if s.unit_dist(t, at + o) <= 1:
@@ -336,7 +326,7 @@ static func _touches(s: GameState, u: UnitState, at: Vector2i, t: UnitState) -> 
 static func _push(s: GameState, u: UnitState, x: UnitState) -> void:
 	if x.base == "King" or x.offsets.size() > 1 or MoveFunctions.is_rooted(x):
 		return
-	var from := u.pos  # the nearest square of a large hero
+	var from := u.pos
 	for c in s.cells_of(u):
 		if (x.pos - c).length_squared() < (x.pos - from).length_squared():
 			from = c
@@ -367,15 +357,12 @@ static func _join(s: GameState, u: UnitState) -> void:
 	u.max_hp = u.hp
 	for c in cells:
 		s.grid[c] = u.id
-	# A flock whose members had not moved yet can still march this turn.
 	u.acted = others.any(func(t): return t.acted)
 	u.fresh = others.any(func(t): return t.fresh)
 	u.free_moves = 0 if u.acted else others.reduce(func(most, t): return maxi(most, t.free_moves), u.free_moves)
 	u.stunned = others.reduce(func(most, t): return maxi(most, t.stunned), u.stunned)
 	s.ev({"e": "join", "id": u.id, "absorbed": others.map(func(t): return t.id)})
 
-## The cheapest hero of each role that could be mounted: every part has the same HP,
-## so a pawn does the job as well as a queen.
 static func _crew(s: GameState, k: UnitState) -> Array:
 	var best := {}
 	for t in s.units.values():

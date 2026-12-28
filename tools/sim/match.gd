@@ -1,9 +1,3 @@
-## Computer vs computer, for balance checks. Plays every deck against every other deck
-## from both sides. Matches longer than <last turn> (40) go to whoever is ahead on points,
-## which favours decks that hold on to pieces: use a late last turn to see who takes the King.
-## With <games> above 0 a worker plays that many matches instead of watching the clock, so
-## long matches are not cut off. <deck> (0-7) keeps only the pairings with that deck.
-## godot --headless --path . -s tools/sim/match.gd -- <worker> <workers> <seconds> <seed> [last turn] [games] [deck]
 extends SceneTree
 func _initialize() -> void:
 	ComputerPlayer.parallel = false
@@ -26,7 +20,6 @@ func _initialize() -> void:
 	var played := 0
 	while played < games if games > 0 else Time.get_ticks_msec() - t0 < limit:
 		played += 1
-		# 7 shares no factor with the 48 pairings, so workers spread evenly over them.
 		var pair: Array = pairs[(g * 7) % pairs.size()]
 		var x: Array = decks[pair[0]]
 		var y: Array = decks[pair[1]]

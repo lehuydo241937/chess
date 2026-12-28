@@ -1,7 +1,6 @@
-## The server without the network: rooms, two players, one match.
 extends TestCase
 
-var box := {}  ## player -> what they were sent
+var box := {}
 var lobby: Lobby
 
 func _init() -> void:
@@ -16,7 +15,6 @@ func ask(who: int, want: String, more := {}) -> void:
 	m.merge(more, true)
 	lobby.hear(who, m)
 
-## Two players in a match. Gives them as [White, Black].
 func pair(more := {}, other := {}) -> Array:
 	ask(1, "open", more)
 	ask(2, "join", {"code": last(1).code, "faction": DRG, "style": "Wings and Claws"}.merged(other, true))
@@ -27,8 +25,6 @@ func act(who: int, a: Dictionary) -> void:
 
 func real() -> GameState:
 	return lobby.matches()[0]
-
-# --- Finding each other --------------------------------------------------
 
 func test_a_room_is_opened_and_joined_with_its_code() -> void:
 	ask(1, "open")
@@ -171,8 +167,6 @@ func test_the_server_can_be_full() -> void:
 	ask(1, "open")
 	eq(last(1), {"t": "no", "why": "full"}, "no more rooms")
 
-# --- Playing -------------------------------------------------------------
-
 func test_a_move_reaches_both() -> void:
 	var p := pair()
 	var pawn := real().unit_at(sq("e2"))
@@ -232,8 +226,6 @@ func test_a_whole_match_by_chance() -> void:
 	eq(Wire.open(last(p[0]).state).winner, s.winner, "both know who has won")
 	eq(lobby.matches(), [], "and the room is empty again")
 
-# --- Time, leaving and coming back ---------------------------------------
-
 func test_the_server_ends_a_turn_that_takes_too_long() -> void:
 	var p := pair({"time": 60})
 	lobby.tick(60.0 + Lobby.SLACK - 1.0)
@@ -275,7 +267,7 @@ func test_coming_back_before_the_server_has_noticed() -> void:
 	var p := pair()
 	lobby.hear(77, {"t": "back", "token": last(p[1]).token})
 	eq(last(77).t, "start", "let in")
-	lobby.leave(p[1])  # the old connection is found dead only now
+	lobby.leave(p[1])
 	no(last(p[0]).t == "away", "nobody is missing")
 	lobby.tick(Lobby.AWAY + 1.0)
 	eq(lobby.matches().size(), 1, "the match goes on")

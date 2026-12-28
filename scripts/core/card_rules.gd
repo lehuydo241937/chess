@@ -1,9 +1,6 @@
-## Cards: what they cost, where they can be played and what they do. Every card costs one action,
-## whatever it is played on; one that is worth more costs more mana.
 class_name CardRules
 extends RefCounted
 
-## The pieces a card has to be used near to ("from" in cards.json), in words.
 const NEAR := {"hero king": "your heroes or your King", "hero helling": "your heroes or Hellings"}
 
 static func cost(card: String, target: UnitState = null) -> int:
@@ -15,7 +12,6 @@ static func cost(card: String, target: UnitState = null) -> int:
 static func _act(card: String, to := Vector2i.ZERO, section := "") -> Dictionary:
 	return {"t": "card", "card": card, "to": to, "section": section}
 
-## Why the card would do nothing for this piece, or nothing it is meant for; empty if it helps.
 static func useless(u: UnitState, card: String) -> String:
 	match card:
 		"haste":
@@ -51,7 +47,6 @@ static func useless(u: UnitState, card: String) -> String:
 				return "It has only 1 HP"
 	return ""
 
-## Why the card cannot be played at all right now; empty if it can.
 static func why_not(s: GameState, card: String) -> String:
 	if not options(s, card).is_empty():
 		return ""
@@ -71,7 +66,6 @@ static func why_not(s: GameState, card: String) -> String:
 		"ally_item_body": "No piece has a free place", "ally_rune": "No piece has a free place", "section": "You have all the land there is",
 		"home_empty": "Your half is full"}.get(GameData.cards[card].target, "No piece to play it on")
 
-## Why it cannot be played on this piece; empty if it can.
 static func why_not_on(s: GameState, card: String, u: UnitState) -> String:
 	var side := s.turn
 	var p := s.players[side]
@@ -107,11 +101,9 @@ static func why_not_on(s: GameState, card: String, u: UnitState) -> String:
 		return "No free place on this piece" if u.form in ["normal", "hero"] else "This piece cannot carry anything"
 	return "Not on the King" if u.base == "King" else "Not on this piece"
 
-## "within 2 squares of your heroes or your King"
 static func _reach_text(card: String) -> String:
 	return "within %d squares of %s" % [int(GameData.cards[card].reach), NEAR[GameData.cards[card]["from"]]]
 
-## The own pieces a card with a range is used from.
 static func sources(s: GameState, card: String, side: int) -> Array:
 	var kinds: String = GameData.cards[card]["from"]
 	return s.units.values().filter(func(u): return u.side == side and (u.form in kinds or (u.base == "King" and "king" in kinds)))
@@ -119,7 +111,6 @@ static func sources(s: GameState, card: String, side: int) -> Array:
 static func _in_reach(s: GameState, u: UnitState, card: String, side: int) -> bool:
 	return not GameData.cards[card].has("reach") or sources(s, card, side).any(func(t): return s.units_dist(t, u) <= int(GameData.cards[card].reach))
 
-## Every way the active player can play this card right now, as ready-made actions.
 static func options(s: GameState, card: String) -> Array:
 	var side := s.turn
 	var p := s.players[side]
@@ -161,14 +152,12 @@ static func sections(s: GameState, side: int) -> Array:
 				out.append(key)
 	return out
 
-## Does a harmful card do anything to this piece?
 static func _can_suffer(u: UnitState, card: String) -> bool:
 	return u.can_be_infected() if card == "infest" else u.base != "King"
 
 static func _fits(s: GameState, u: UnitState, target: String, card: String, side: int) -> bool:
 	return _may(s, u, target, card, side) and (target == "enemy_body" or useless(u, card) == "")
 
-## Whether the piece is one of those the card is for.
 static func _may(s: GameState, u: UnitState, target: String, card: String, side: int) -> bool:
 	if target == "enemy_body":
 		return u.side != side and _can_suffer(u, card) and _in_reach(s, u, card, side)

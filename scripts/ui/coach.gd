@@ -1,5 +1,3 @@
-## Short hints beside the board for somebody who plays a faction for the first time. The first
-## match of all explains the basics turn by turn, a new faction only its plan.
 class_name Coach
 extends PanelContainer
 
@@ -33,7 +31,6 @@ func _init() -> void:
 	col.add_child(ok)
 	visible = false
 
-## `known`: the factions this person has played to the end before.
 func refresh(faction: String, turn: int, known: Array, person: bool) -> void:
 	var lines: Array = [PLAN.get(faction, "")]
 	if known.is_empty():
@@ -41,7 +38,7 @@ func refresh(faction: String, turn: int, known: Array, person: bool) -> void:
 	var line: String = lines[turn - 1] if turn <= lines.size() else ""
 	visible = person and not _closed and not faction in known and line != ""
 	if visible and _text.text != line:
-		_text.text = line  # the box hangs on its lower edge and grows upwards by itself
+		_text.text = line
 
 func dismiss() -> void:
 	_closed = true

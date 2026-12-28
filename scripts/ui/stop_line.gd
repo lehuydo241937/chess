@@ -1,4 +1,3 @@
-## A line with a button on it that can be dragged. It rests on one of a few stops.
 class_name StopLine
 extends Control
 
@@ -9,14 +8,14 @@ const SLIDE := 0.12
 const THICK := 10.0
 
 var at := 0
-var last := 0  ## the stops behind this one are dark: they are not for now
-var off := false:  ## it cannot be moved now
+var last := 0
+var off := false:
 	set(value):
 		off = value
 		mouse_default_cursor_shape = Control.CURSOR_ARROW if off else Control.CURSOR_POINTING_HAND
 var _names: Array
-var _place := 0.0  ## where the button is, 0 to 1
-var held := false  ## it follows the mouse
+var _place := 0.0
+var held := false
 var _tween: Tween
 
 func _init(names: Array) -> void:
@@ -38,7 +37,6 @@ func set_at(to: int) -> void:
 	if not held:
 		_glide()
 
-## The button is held over this part of the line, 0 to 1. The nearest stop counts.
 func drag_to(part: float) -> void:
 	if off:
 		return

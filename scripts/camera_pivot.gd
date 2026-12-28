@@ -1,5 +1,3 @@
-## Orbit camera. Middle or right mouse drags the view around, Shift drags it sideways,
-## the wheel zooms and Space puts it back behind the active player.
 class_name CameraPivot
 extends Node3D
 
@@ -11,22 +9,16 @@ extends Node3D
 @export_group("Clamping")
 @export var min_zoom: float = 0.35
 @export var max_zoom: float = 1.9
-## Degrees added to the resting height of the camera.
 @export var lowest_pitch: float = -24.0
 @export var highest_pitch: float = 44.0
 
-## Middle of the board, in world space.
 var home := Vector3(8, 2, 8)
 var home_zoom := 0.9
 var _home_yaw := -90.0
-## The view rests a little steeper than the scene's camera.
 const REST_PITCH := 7.0
-## Where the player's own edge of the board lies on the screen, 0 is the top and 1 the bottom.
-## Below it is room for the hand of cards.
 const FRONT := 0.822
 var _half_depth := 8.0
 
-## Close-up: 0 is the player's own view, 1 looks at `focus_at` only.
 var focus := 0.0
 var focus_at := Vector3.ZERO
 var focus_zoom := 0.3
@@ -58,13 +50,10 @@ func _process(delta: float) -> void:
 	_apply()
 
 func _apply() -> void:
-	# Yaw around the board, then pitch around the pivot's own z axis.
 	basis = Basis(Vector3.UP, deg_to_rad(_yaw + focus_turn * focus)) * Basis(Vector3.BACK, deg_to_rad(-lerpf(_pitch, FOCUS_PITCH, focus)))
-	# The resting view looks a little past the pivot; the close-up looks straight at its subject.
 	var close := camera.basis.z * _cam_rest.length() * focus_zoom + basis.inverse() * (focus_at - position)
 	camera.position = (_cam_rest * _zoom).lerp(close, focus) + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * 0.25
 
-## True while a drag is turning the view, so releasing the button is not a click.
 func was_dragged() -> bool:
 	return _moved > 6.0
 
@@ -93,7 +82,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("camera_reset"):
 		go_home()
 
-## Swings behind White (0) or Black (1).
 func look_from(side: int, at_once := false) -> void:
 	_home_yaw = -90.0 if side == 0 else 90.0
 	go_home(at_once)
@@ -102,7 +90,6 @@ func _rest() -> Vector3:
 	var near := Vector3(0, 0, -1 if _home_yaw < 0 else 1)
 	return home + near * _shift()
 
-## How far the pivot has to move towards the player to put their edge of the board at FRONT.
 func _shift() -> float:
 	var arm := _cam_rest * home_zoom
 	var up := atan2(arm.y, absf(arm.x)) + deg_to_rad(REST_PITCH)
@@ -115,7 +102,6 @@ func go_home(at_once := false) -> void:
 	_goal_zoom = home_zoom
 	if _tween != null:
 		_tween.kill()
-	# Take the short way round.
 	_yaw = _home_yaw + wrapf(_yaw - _home_yaw, -180.0, 180.0)
 	if at_once or Session.instant:
 		_yaw = _home_yaw
@@ -129,10 +115,8 @@ func go_home(at_once := false) -> void:
 	_tween.tween_property(self, "_yaw", _home_yaw, 0.8)
 	_tween.tween_property(self, "_pitch", REST_PITCH, 0.8)
 
-## Keeps the whole battlefield in view after new boards were added.
 func frame(area: Rect2) -> void:
 	home = Vector3(area.get_center().x, 2, area.get_center().y)
 	_half_depth = area.size.y / 2.0
-	# A wide screen has room to spare at the sides, so width needs less distance than depth.
 	home_zoom = clampf(maxf(area.size.x / 16.0 * 0.62, area.size.y / 16.0 * 0.66 + 0.24), 0.9, max_zoom)
 	go_home()

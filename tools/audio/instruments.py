@@ -1,5 +1,3 @@
-"""Instruments made of numbers: struck things, plucked and bowed strings, brass, voices, drums,
-and the hall they stand in. Everything is stereo, an array of shape (samples, 2)."""
 import numpy as np
 from scipy.signal import butter, fftconvolve, lfilter, sosfilt
 
@@ -9,7 +7,6 @@ rng = np.random.default_rng(7)
 
 
 def hz(note):
-    """'D4', 'Bb3', 'C#5' -> frequency"""
     step = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}[note[0]]
     step += note.count("#") - note[1:].count("b")
     return 440.0 * 2 ** ((step + 12 * (int(note[-1]) + 1) - 69) / 12)
@@ -20,7 +17,6 @@ def time(sec):
 
 
 def pan(y, where):
-    """where: -1 left, 1 right"""
     a = (where + 1) * np.pi / 4
     return np.stack([y * np.cos(a), y * np.sin(a)], 1) * 1.2
 
@@ -33,25 +29,20 @@ def band(y, lo=None, hi=None, order=2):
     return y
 
 
-# --- Things that are struck ------------------------------------------------
-
 def struck(modes, contact, sec, soft=0.0, crisp=0.0):
-    """modes: (frequency, loudness, how fast it dies). contact: milliseconds the two touch;
-    the shorter, the harder and brighter."""
     x = time(sec)
     y = sum(a * np.exp(-d * x) * np.sin(2 * np.pi * f * x) for f, a, d in modes)
     n = max(3, int(contact * SR / 1000))
     push = np.hanning(n + 2)[1:-1]
     y = np.convolve(y, push / push.sum())[:len(x)]
-    if crisp:  # two hard surfaces for a moment
+    if crisp:
         y += crisp * band(rng.standard_normal(len(x)), 1800, 9000) * np.exp(-x * 900)
-    if soft:  # the brush of cloth
+    if soft:
         y += soft * band(rng.standard_normal(len(x)), 150, 1100) * np.minimum(x / .004, 1) * np.exp(-x * 45)
     return y
 
 
 def drum(f, sec=1.6, slap=.5, deep=1.0, tight=3.2):
-    """A skin over a kettle. The pitch falls a little after the blow."""
     x = time(sec)
     y = np.zeros(len(x))
     for ratio, a, d in ((1, 1, 1), (1.59, .7, 1.7), (2.14, .5, 2.3), (2.30, .35, 2.6), (2.65, .3, 3.0), (3.16, .22, 3.8), (3.6, .15, 4.5)):
@@ -74,12 +65,9 @@ def anvil(f=1180, sec=1.6):
     return struck(modes, .25, sec) + .4 * struck([(310, .5, 40), (480, .4, 50)], 1, sec)
 
 
-# --- Strings that are plucked ----------------------------------------------
-
 def pluck(f, sec=3.0, bright=.55, ring=.996, at=.18):
-    """A string between two bridges (Karplus-Strong). at: where along the string it is plucked."""
     n = int(SR * sec)
-    whole = SR / f - 1.0  # the smoothing below delays by one sample
+    whole = SR / f - 1.0
     d = int(whole)
     part = whole - d
     push = np.zeros(n)
@@ -99,10 +87,7 @@ def pluck(f, sec=3.0, bright=.55, ring=.996, at=.18):
     return y * np.minimum(1, (n - np.arange(n)) / (.05 * SR))
 
 
-# --- Instruments that hold a note ------------------------------------------
-
 def cycle(f, loud, top=11000):
-    """One turn of a wave. loud(frequency, number) says how strong each overtone is."""
     n = np.arange(SIZE) / SIZE
     y = np.zeros(SIZE)
     for k in range(1, int(min(top / f, 90)) + 1):
@@ -114,7 +99,6 @@ _kept = {}
 
 
 def one_of(f, loud, name, players=4):
-    """A few waves for each note are enough for many players, and quicker."""
     if name is None:
         return cycle(f, loud)
     kept = _kept.setdefault((name, round(f, 2)), [])
@@ -125,14 +109,12 @@ def one_of(f, loud, name, players=4):
 
 
 def turn(wave, f):
-    """Runs through the wave as often as f (an array) says."""
     p = (np.cumsum(f) / SR + rng.uniform()) % 1 * SIZE
     i = p.astype(int)
     return wave[i] + (wave[i + 1] - wave[i]) * (p - i)
 
 
 def drift(n, speed, depth):
-    """A slow, aimless movement around 0."""
     k = max(4, int(n / SR * speed) + 3)
     return np.interp(np.linspace(0, k - 1, n), np.arange(k), rng.standard_normal(k)) * depth
 
@@ -142,7 +124,6 @@ def hump(f, middle, wide):
 
 
 def swell(n, rise, fall, hold=1.0, shape=1.5):
-    """Up, along and down. hold: how loud it still is when it ends."""
     x = np.arange(n) / SR
     end = n / SR
     up = np.clip(x / rise, 0, 1)
@@ -151,12 +132,11 @@ def swell(n, rise, fall, hold=1.0, shape=1.5):
 
 
 def section(f, sec, loud, players, rise, fall, where, spread=.5, vibrato=12, detune=5, soft=None, scoop=0, hold=1.0, name=None):
-    """Several players on one note, each a little different. soft: the overtones of a quiet note."""
     n = int(SR * (sec + fall))
     x = np.arange(n) / SR
     out = np.zeros((n, 2))
     off = rng.normal(0, detune, players)
-    off -= off.mean()  # each of them is a little off, all together are not
+    off -= off.mean()
     for p in range(players):
         late = int(rng.uniform(0, .035) * SR)
         cents = off[p] + drift(n, 3, 3) - scoop * np.exp(-x / .035)
@@ -173,7 +153,6 @@ def section(f, sec, loud, players, rise, fall, where, spread=.5, vibrato=12, det
 
 
 def body(f):
-    """What the wood of a violin or cello does to a string."""
     return .35 + hump(f, 280, .5) + .8 * hump(f, 480, .4) + .6 * hump(f, 1000, .6) + .7 * hump(f, 2600, .6)
 
 
@@ -182,7 +161,6 @@ def bowed(f, sec, where=0.0, players=9, rise=.22, fall=.4, dark=1.0, **k):
 
 
 def spiccato(f, where=0.0, sec=.16, players=7):
-    """A short, hard stroke of the bow."""
     y = section(f, sec, lambda h, n: body(h) / n ** .85 / (1 + (h / 6000) ** 3), players, .012, .10, where, .35, 0, 6, hold=.35, name="spiccato")
     n = int(.03 * SR)
     y[:n] += pan(band(rng.standard_normal(n), 700, 5000) * np.exp(-time(.03)[:n] * 120), where) * .5
@@ -211,8 +189,6 @@ def choir(f, sec, vowel="ah", where=0.0, players=12, rise=.5, fall=.7, **k):
 
 
 def solo(notes, beat, loud, overtones=26, glide=.07, vibrato=16, speed=5.4, octave=1.0, dip=.45, breath=0.0, grace=0.0, fall=.3):
-    """One player with the whole melody in one breath, from note to note without a gap.
-    notes: (name or None for a rest, beats). loud(frequency, number) as in cycle()."""
     n = int(SR * (sum(b for _, b in notes) * beat + fall + .2))
     pitch, env, at = np.zeros(n), np.zeros(n), 0.0
     last = next(hz(m) for m, _ in notes if m)
@@ -249,10 +225,7 @@ def voice_of(vowel):
     return lambda h, n: (.03 + sum(a * hump(h, m, w) for m, a, w in VOWELS[vowel])) / n ** .75
 
 
-# --- Eldritch ---------------------------------------------------------------
-
 def glass(f, sec, rise=.35, fall=.8):
-    """A wet finger on the rim of a glass."""
     n = int(SR * (sec + fall))
     x = np.arange(n) / SR
     y = sum(a * (np.sin(2 * np.pi * (f * q - b) * x) + np.sin(2 * np.pi * (f * q + b) * x)) for q, a, b in ((1, 1, .7), (2.004, .22, 1.3), (3.02, .10, 2.1), (4.8, .04, 2.6)))
@@ -266,7 +239,6 @@ def growl(f, sec, where=0.0, rise=.7, fall=.9):
 
 
 def whisper(sec):
-    """Somebody says something, nobody can say what."""
     n = int(SR * sec)
     y, at = np.zeros(n), 0
     while at < n - SR // 5:
@@ -292,10 +264,7 @@ def chitin():
     return struck([(f, 1, 260), (f * 1.62, .6, 330), (f * 2.3, .3, 420), (620, .4, 170)], .2, .06, crisp=1.0)
 
 
-# --- Dragon -----------------------------------------------------------------
-
 def bend(y, cents):
-    """Pulls at the string after it was plucked."""
     way = np.cumsum(2 ** (cents / 1200))
     return np.interp(way - way[0], np.arange(len(y)), y, right=0)
 
@@ -344,14 +313,11 @@ def temple_bell(f=294, sec=5.0):
     return struck([(f * q, a, d) for q, a, d in ((.5, .6, .8), (1, 1, 1.1), (1.19, .5, 1.6), (1.5, .4, 2), (2.0, .55, 2.3), (2.72, .3, 3.4), (3.76, .18, 5), (5.1, .1, 8))], .7, sec)
 
 
-# --- Aether -----------------------------------------------------------------
-
 def low_pass(cut, steep=4):
     return lambda h, n: 1 / n / (1 + (h / cut) ** steep)
 
 
 def odd(h, n):
-    """Hollow, like a clarinet or a cheap toy."""
     return (n % 2 + .12) / n ** .95 / (1 + (h / 3200) ** 4)
 
 
@@ -370,7 +336,6 @@ def pad(f, sec, where=0.0, bright=.5, rise=.8, fall=1.0):
 
 
 def buzz(f, sec=.17):
-    """A short note of a bass machine."""
     x = time(sec)
     way = np.full(len(x), f)
     return (turn(one_of(f, low_pass(1700), "buzz"), way) * np.exp(-x * 14) + .8 * turn(one_of(f, low_pass(260), "deep"), way)) * np.minimum(x / .003, 1) * np.clip((sec - x) / .03, 0, 1)
@@ -401,17 +366,14 @@ def servo(up=True):
     return turn(one_of(600, odd, "servo"), f) * swell(len(x), .03, .05) * (1 + .4 * np.sin(2 * np.pi * 62 * x))
 
 
-# --- The hall --------------------------------------------------------------
-
 def hall(sec=2.3, size=1.0):
-    """What a clap in it would sound like. High tones die sooner than low ones."""
     n = int(SR * sec * 1.3)
     x = np.arange(n) / SR
     out = np.zeros((n, 2))
     for lo, hi, part in ((None, 200, .95), (200, 500, 1.05), (500, 1200, 1.0), (1200, 2800, .8), (2800, 6000, .55), (6000, 12000, .32)):
         out += band(rng.standard_normal((n, 2)), lo, hi) * np.exp(-6.9 * x / (sec * part))[:, None]
     out *= np.clip(x / (.018 * size), 0, 1)[:, None] ** 2
-    for i in range(9):  # the walls nearby
+    for i in range(9):
         out[int(rng.uniform(.009, .07) * size * SR), i % 2] += rng.uniform(.4, 1) * 6
     return out / np.sqrt((out ** 2).sum(0).mean())
 
@@ -423,11 +385,7 @@ def in_hall(dry, clap, wet):
     return far
 
 
-# --- Putting it together ---------------------------------------------------
-
 class Track:
-    """Notes at their times, all with the same loudness."""
-
     def __init__(self, sec):
         self.y = np.zeros((int(SR * (sec + 6)), 2))
 
@@ -440,7 +398,6 @@ class Track:
         return self
 
     def level(self, db):
-        """Loudness of the parts that are not silent."""
         blocks = self.y[:len(self.y) // 4410 * 4410].reshape(-1, 4410, 2)
         p = (blocks ** 2).mean((1, 2))
         loud = np.sqrt(p[p > p.max() * .01].mean())
@@ -449,10 +406,9 @@ class Track:
 
 
 def master(y, db=-17.0):
-    """As loud as music in a game usually is, without a peak that breaks."""
     n = len(y)
-    y = band(np.concatenate([y[-SR:], y]), 32)[-n:]  # it is a loop: what comes before is its end
-    y = y + .5 * band(y, 2400, order=1)  # some air
+    y = band(np.concatenate([y[-SR:], y]), 32)[-n:]
+    y = y + .5 * band(y, 2400, order=1)
     y = y * 10 ** (db / 20) / np.sqrt((y ** 2).mean())
     top = .5
     over = np.abs(y) > top

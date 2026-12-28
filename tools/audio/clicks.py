@@ -1,6 +1,3 @@
-"""The sounds of buttons, switches and sliders. python tools/audio/clicks.py
-A button sounds like what it is drawn as: wood in the menu, and in a match the steel, flesh, lacquer
-or machine of the faction. Each sound comes in a few versions, so it is never quite the same."""
 import os
 import wave
 
@@ -10,7 +7,6 @@ import instruments as I
 from instruments import SR
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "scr", "audio")
-# A piece (the small, bright tones) meets a board (the low ones): (frequency, loudness, how fast it dies)
 MATTER = {
     "wood": dict(piece=((1120, 1, 120), (1980, .8, 170), (3150, .5, 240), (4600, .25, 320)),
                  board=((188, .8, 40), (292, 1, 48), (437, .8, 62), (615, .5, 75), (890, .35, 95)), contact=.4, soft=0, crisp=1.3),
@@ -23,10 +19,9 @@ MATTER = {
     "aether": dict(piece=((2900, .8, 150), (4650, .7, 200), (7050, .35, 260)),
                    board=((265, .9, 60), (505, .8, 78), (1180, .5, 100)), contact=.25, soft=0, crisp=.8),
 }
-#        pitch, board, hardness, loudness, second touch after, versions
 WAYS = {"tap": (1.0, .55, 1.0, .75, .034, 4), "heavy": (.74, 1.5, 1.5, 1.0, .062, 3),
         "back": (.82, .75, 1.6, .55, 0, 3), "notch": (1.32, .16, .6, .34, 0, 4),
-        "touch": (1.55, .04, 1.3, .13, 0, 5)}  # the mouse comes in: a fingertip, nothing more
+        "touch": (1.55, .04, 1.3, .13, 0, 5)}
 
 
 def touch(m, way, seed):
@@ -40,25 +35,24 @@ def touch(m, way, seed):
         return gain * I.struck(modes, m["contact"] * hard, .32, m["soft"], m["crisp"] * bright)
 
     y = once(1, 1)
-    if again:  # it settles
+    if again:
         i = int(again * r.uniform(.85, 1.15) * SR)
         y[i:] += once(.26, 1.3)[:len(y) - i]
     return y
 
 
 def more(matter, way, y):
-    """What wood and iron do not do."""
     r = I.rng
-    if matter == "eldritch":  # something wet lets go
+    if matter == "eldritch":
         f = {"tap": 330, "heavy": 190, "back": 260, "notch": 520, "touch": 640}[way] * r.uniform(.9, 1.12)
         d = I.drip(f)
         i = int(r.uniform(.012, .022) * SR)
         y[i:i + len(d)] += .9 * d[:len(y) - i]
-    if matter == "dragon":  # lacquer with a golden ring in it
+    if matter == "dragon":
         x = I.time(len(y) / SR + .01)[:len(y)]
         f = {"tap": 2790, "heavy": 2090, "back": 2350, "notch": 3520, "touch": 3730}[way] * r.uniform(.995, 1.005)
         y += np.abs(y).max() * {"heavy": .16, "touch": .30}.get(way, .11) * (np.sin(2 * np.pi * f * x) + .5 * np.sin(2 * np.pi * f * 2.76 * x)) * np.exp(-x * 17) * np.minimum(x / .002, 1)
-    if matter == "aether":  # a relay closes, and for a heavy one an arm moves
+    if matter == "aether":
         k = int(r.uniform(.011, .015) * SR)
         y[k:] += .55 * y[:-k]
         if way == "heavy":
@@ -68,7 +62,6 @@ def more(matter, way, y):
 
 
 def loudness(y):
-    """Small speakers and ears hear little of the low tones."""
     y = y[:int(.14 * SR)]
     return np.sqrt((I.band(y, 500, 7000) ** 2).mean() + .12 * (y ** 2).mean())
 
@@ -98,7 +91,7 @@ if __name__ == "__main__":
                 if wanted is None:
                     y *= loud * .7 / np.abs(y).max()
                     wanted = loudness(y)
-                else:  # as loud as the wooden one
+                else:
                     y *= min(wanted / loudness(y), .85 / np.abs(y).max())
                 save(f"ui/{matter}_{way}{i + 1}", y)
                 count += 1

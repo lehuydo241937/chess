@@ -1,9 +1,3 @@
-"""Tells Godot how to store the pictures of the models: compressed for the graphics card, with
-smaller versions for the distance. Run it after the Blender scripts have made new models:
-
-    python tools/import_settings.py
-
-Then open the project, or run Godot with --import. Pictures that have settings keep them."""
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent

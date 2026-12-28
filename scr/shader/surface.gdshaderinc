@@ -1,9 +1,3 @@
-// What every model of the game is made of. tools/blender/paint.py bakes the pictures:
-//   albedo  colour; alpha: where the colour of the side goes
-//   normal  the shape of the sculpt
-//   orm     ambient occlusion, roughness, metal; alpha: where it glows
-// The ring in the plinth is marked with both masks.
-
 uniform sampler2D albedo_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D orm_map : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -14,14 +8,13 @@ instance uniform float ring_power = 2.2;
 
 struct Surface {
 	vec3 color;
-	float shade; // ambient occlusion
+	float shade;
 	float rough;
 	float metal;
 	vec3 light;
 	vec3 bump;
 };
 
-// Masks are stored from 0.1 on, because WebP forgets colours where alpha is 0.
 float mask(float a) {
 	return clamp((a - 0.1) / 0.9, 0.0, 1.0);
 }

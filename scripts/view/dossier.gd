@@ -1,9 +1,3 @@
-## Everything a player may know about a piece, in words and with maps of the squares it is
-## about. The piece panel and the compendium only draw what is in here.
-##
-## {id, title, kind, faction, side, art, offsets, hp, max_hp, armor, shield, damage (-1: none),
-##  size ("4 squares" or ""), role, types: [HeroType], heroes: [{role, name, types, hp, damage, size, offsets, art, gift}],
-##  sections: [{name, entries: [{title, text, map, color, skill}]}]}
 class_name Dossier
 extends RefCounted
 
@@ -23,7 +17,6 @@ const SHOT := {
 	"queen_2_shot": "Shoots up to 2 squares in any direction and stays where it is.",
 	"knight_shot": "Shoots at the squares it could jump to and stays where it is.",
 }
-## What a hero King does for the whole army.
 const GIFT := {
 	"Supporter": "All other heroes of his side heal 1 HP each turn.",
 	"Archer": "His side draws 1 more card each turn.",
@@ -44,7 +37,7 @@ static func of(s: GameState, u: UnitState, viewer: int) -> Dictionary:
 		"size": GameData.squares_text(u.offsets) if u.form != "helling" else "", "heroes": _heroes(s, u), "sections": [],
 		"role": u.role if u.form == "hero" else "", "types": HeroType.of(u.faction, u.base, u.role) if u.form == "hero" else [],
 	}
-	if u.form == "megamech":  # its HP are those of its parts
+	if u.form == "megamech":
 		out.hp = u.parts.reduce(func(sum, p): return sum + p.hp, 0)
 		out.max_hp = u.parts.reduce(func(sum, p): return sum + p.max, 0)
 	for part in [["Right now", _state(s, u, viewer)], ["Moves", _moves(s, u)], ["Ability", _abilities(s, u)], ["Always on", _perks(s, u)], ["Carries", _gear(u, viewer)]]:
@@ -56,7 +49,6 @@ static func of(s: GameState, u: UnitState, viewer: int) -> Dictionary:
 				e.text = _from_outside(e.text)
 	return out
 
-## A text about "your" things, on the panel of a piece that is not yours.
 static func _from_outside(text: String) -> String:
 	return text.replace("Your pieces", "Its own pieces").replace("your own pieces", "its own pieces").replace("your pieces", "its own pieces").replace("your ", "its ")
 
@@ -69,7 +61,6 @@ static func _kind(u: UnitState) -> String:
 		"husk": return "Walking body"
 	return "King"
 
-## What a rite can make of a plain piece, with the numbers it would have now.
 static func _heroes(s: GameState, u: UnitState) -> Array:
 	var out: Array = []
 	if u.form == "normal" and GameData.pieces.get(u.faction, {}).has(u.base):
@@ -140,7 +131,7 @@ static func _perks(s: GameState, u: UnitState) -> Array:
 		if s.is_host(u):
 			out.append(_entry("Virus host", "Infects whoever kills it by 2, and whoever hurt it before by 1%s." % (". It returns once, 2 turns later" if u.lives > 0 else ""), {}, Look.SPORE))
 		if u.faction == "Aether-Mech":
-			var heals := u.base != "King"  # he has only 1 HP
+			var heals := u.base != "King"
 			if u.evolved:
 				out.append(_entry("Evolved", "+1 HP, +1 damage and +1 ability power. Scrap it steps on still heals it by 1." if heals else "+1 damage and +1 ability power.", {}, Color("53f0ff")))
 			else:

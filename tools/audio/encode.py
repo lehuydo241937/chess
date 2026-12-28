@@ -1,5 +1,3 @@
-"""Compresses the music for the game: build/music/*.wav -> scr/audio/music/*.ogg. Blender can do that:
-blender --background --factory-startup --python tools/audio/encode.py [-- folder ogg|mp3 bits]"""
 import glob
 import os
 import sys

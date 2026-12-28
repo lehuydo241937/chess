@@ -1,5 +1,3 @@
-"""The cover pictures: what is painted behind, before and around the figures.
-Units: a WIDE picture is 1920 x 1080, a TALL one 1080 x 1620."""
 import math
 
 import numpy as np
@@ -27,7 +25,6 @@ def put(pic, drawn):
 
 
 def pawn_shape(s, place):
-    """The outline of a Pawn as a letter."""
     x, foot, tall = place
     m = Figure("cast", Sheet(3600, 1200)).cut(5)
     h = int(tall * 1.16 * s.u)
@@ -42,7 +39,6 @@ def pawn_shape(s, place):
 
 
 def title(s, pic, y, color=IVORY, ink="#140d14", tall=None, x=None, small=None):
-    """CHESS over WAR, the Pawn standing in for the A."""
     x = x or s.W / 2
     tall = tall or 152
     a, _ = s.letters("CHESS", x, y, tall, 900, .06)
@@ -54,8 +50,6 @@ def title(s, pic, y, color=IVORY, ink="#140d14", tall=None, x=None, small=None):
     return over(pic, color, m)
 
 
-# --- Dragon Soul: it lies around the sun like around an egg.
-
 def dragon(draft, tall=False):
     s = sheet(tall, draft, 11)
     fig = Figure("dragon_tall" if tall else "dragon", s)
@@ -64,21 +58,19 @@ def dragon(draft, tall=False):
     x, y, r = (560, 690, 420) if tall else (1290, 480, 420)
     pic = times(pic, "#f6b27a", step(1.9, .9, torch.sqrt((s.x - x) ** 2 + (s.y - y) ** 2) / r) * .55)
     pic = over(pic, "#dd4a28", s.disc(x, y, r, 4, 1.0))
-    # Mountains in the mist, the nearer the darker.
     low = s.H
     for i, (h, c) in enumerate(((.30, "#d79a70"), (.20, "#a9606a"), (.10, "#5d3148"))):
         n = s.noise(520 - 120 * i, 5, .55, sy=9)
         ridge = low - low * h - 95 * n - 40 * s.noise(110, 3, sy=9)
         m = step(-1.2, 1.2, s.y - ridge + 3 * s.noise(12, 2))
         pic = over(pic, c, m * step(ridge + 520, ridge + 30, s.y + 40 * s.noise(300, 3)))
-    # Clouds, each curl one stroke.
     dice = np.random.default_rng(5)
     spots = [(150, 1290, 1.5), (930, 1390, 1.7), (820, 250, 1.0), (240, 420, .9), (478, 1368, 1.55)] if tall else [(925, 900, 1.4), (1690, 890, 1.6), (1190, 1005, 1.4), (1700, 170, 1.1), (860, 150, 1.0), (300, 985, 1.2)]
     back, front = spots[2:4] if tall else spots[3:5], [q for q in spots if q not in (spots[2:4] if tall else spots[3:5])]
 
     def clouds(pic, places):
         for cx, cy, q in places:
-            for _ in range(3):  # long tails
+            for _ in range(3):
                 a = dice.uniform(-26, 34) * q
                 ln = dice.uniform(150, 300) * q
                 d = dice.choice((-1, 1))
@@ -95,7 +87,7 @@ def dragon(draft, tall=False):
     ex, ey, ew = fig.only(1).centre("DragonGlow")
     pic = over(pic, "#1c0d14", s.poly([(ex + 3 + math.cos(a) * ew * .13, ey - 1 + math.sin(a) * ew * .44) for a in np.linspace(0, math.tau, 20)], 1.1, .5))
     pic = clouds(pic, front)
-    kx, ky = (400, 1560) if tall else (640, 1026)  # the rock on which their King stands
+    kx, ky = (400, 1560) if tall else (640, 1026)
     rock = s.poly([(kx - 210, s.H + 20), (kx - 170, ky + 22), (kx - 96, ky - 4), (kx + 60, ky - 10), (kx + 130, ky + 14), (kx + 190, s.H + 20)] if tall else [(kx - 300, s.H + 20), (kx - 240, ky + 14), (kx - 110, ky - 10), (kx + 70, ky - 14), (kx + 170, ky + 6), (kx + 260, s.H + 20)], 3, 3)
     pic = over(pic, "#1c0d14", rock)
     pic = over(pic, "#a2443a", rock * step(.35, .45, s.hairs(torch.ones_like(s.x), .5 + 0 * s.x, 40) - .012 * (s.y - ky)) * .8)
@@ -106,8 +98,6 @@ def dragon(draft, tall=False):
         pic = title(s, pic, 190, "#a3201a", "#f3dfb2")
     return paper(s, pic, "#f6e3b4", dark=.30)
 
-
-# --- Eldritch Pact: their King prays, and something looks.
 
 def eldritch(draft, tall=False):
     s = sheet(tall, draft, 23)
@@ -125,7 +115,6 @@ def eldritch(draft, tall=False):
     pic = over(pic, "#d9e6a0", drops(s, 170, (x, y - 100), 1300, 3.2) * step(.55, .2, field))
     eye = draw(s, fig.only(3), {**look, "dark": .40, "rim": "#d06a9a", "rims": .7})
     pic = put(pic, eye)
-    # Mist hangs before the eye and below it.
     pic = lay(pic, s.mist(300, y + 150, s.H), (.02, "#3c4a40"), (.16, "#34384a"), (.40, "#261a3a"))
     pic = put(pic, draw(s, fig.only(2), {**look, "dark": .56, "shade": "#6a5a98"}))
     pic = lay(pic, s.mist(260, s.H - 330, s.H + 60), (.05, "#33284e"), (.30, "#1d1230"))
@@ -137,17 +126,14 @@ def eldritch(draft, tall=False):
     return paper(s, pic, "#e8e0c0", .9, .42)
 
 
-# --- Iron Sovereignty: the banners go forward.
-
 def banner(s, pic, x, y, w, h, lean, pole, cloth, sign=None):
-    """A banner that hangs from a crossbeam: (x, y) is the top of its pole."""
     c, q = math.cos(lean), math.sin(lean)
     at = lambda a, b: (x + a * c - b * q, y + a * q + b * c)
     dice = np.random.default_rng(int(x * 7 + y))
     pic = over(pic, pole, s.poly([[at(-4, 0), at(4, 0), at(5, 1700), at(-5, 1700)], [at(-w * .62, 26), at(w * .62, 26), at(w * .62, 36), at(-w * .62, 36)], [at(0, -46), at(13, -10), at(0, 8), at(-13, -10)]], 1.2, .8))
     foot = []
     n = 9
-    for i in range(n + 1):  # torn at the lower edge
+    for i in range(n + 1):
         foot.append(at(w / 2 - w * i / n, h * (1 + (.12 if i % 2 else -.05) * dice.uniform(.5, 1.4))))
     m = s.poly([at(-w / 2, 36), at(w / 2, 36), at(w / 2 + 6, h * .5)] + foot + [at(-w / 2 - 6, h * .5)], 1.4, 1.6)
     folds = s.hairs(torch.full_like(s.x, -q), torch.full_like(s.x, c), 60, 1.5)
@@ -185,7 +171,6 @@ def iron(draft, tall=False):
     smoke = warp(smoke, 90 * s.u * s.noise(240, 3), 90 * s.u * s.noise(240, 3)) + .05 * s.hairs(torch.ones_like(s.x), .4 * s.noise(200, 3), 40)
     high = step(s.H * .62, 0, s.y)
     pic = lay(pic, smoke + 1.0 * high - .62, (.12, "#7c332c"), (.40, "#4a2230"), (.72, "#2c1a28"))
-    # Three ranks, darker as they come nearer.
     pic = spears(s, pic, "#a54a30", 26, s.H * .46, s.H * .60, 3, 3.5)
     for bx, by, bw, bh, l in ([(180, 640, 90, 210, -.05), (860, 600, 96, 220, .06)] if tall else [(840, 420, 80, 190, -.04), (1330, 380, 86, 200, .05), (1810, 430, 80, 190, .02), (520, 480, 70, 170, -.03)]):
         pic = banner(s, pic, bx, by, bw, bh, l, "#7a3230", "#a83c2c")
@@ -194,7 +179,7 @@ def iron(draft, tall=False):
     for bx, by, bw, bh, l in ([(60, 470, 150, 330, -.07), (1010, 520, 150, 330, .08)] if tall else [(690, 250, 140, 320, -.06), (1650, 170, 150, 340, .07)]):
         pic = banner(s, pic, bx, by, bw, bh, l, "#2c1a28", "#6f2428", "#e0a04a")
     pic = put(pic, draw(s, fig.only(2), {**look, "dark": .55, "shade": "#6a5a70"}))
-    stand = 1.5 * step(1290, 1400, s.y) if tall else 0  # they stand in it, not above it
+    stand = 1.5 * step(1290, 1400, s.y) if tall else 0
     pic = lay(pic, s.mist(260, s.H * (.78 if tall else .62), s.H) + stand, (.05, "#8a3a30"), (.45, "#4a2230"))
     pic = put(pic, draw(s, fig.only(1), look))
     stand = 1.5 * step(1420, 1500, s.y) if tall else 0
@@ -205,8 +190,6 @@ def iron(draft, tall=False):
         pic = title(s, pic, 190, IVORY, "#23141f")
     return paper(s, pic, "#f6dcae", dark=.42)
 
-
-# --- Aether-Mech: the clockwork behind the sky.
 
 def cog(s, x, y, r, teeth, spokes=6, turn=0.0, inner=.72):
     a = torch.atan2(s.y - y, s.x - x) + turn
@@ -230,7 +213,6 @@ def aether(draft, tall=False):
     pic = over(pic, "#c47a4a", cog(s, x + r * 1.05, y - r * .86, r * .42, 14, 5, .2, .66) * .9)
     pic = over(pic, "#c47a4a", cog(s, x - r * 1.18, y + r * .50, r * .36, 12, 5, .0, .66) * .75)
     pic = lay(pic, s.mist(380, s.H * .62, -s.H * .35, 3.2, .16), (.02, "#8cc4b0"), (.20, "#c9e0c0"))
-    # A city of chimneys and pylons.
     dice = np.random.default_rng(12)
     lift = .115 if tall else 0
     for h, c, w in ((.30 + lift, "#7fb0a0", 34), (.21 + lift, "#3f7f82", 46)):
@@ -250,7 +232,6 @@ def aether(draft, tall=False):
     pic = over(pic, "#205a62", ground)
     pic = over(pic, "#ecdcaa", light * ground)
     pic = over(pic, "#e6dcae", ground * step(3.0, 13.0, far))
-    # The sun stands low in front: shadows run back to the right.
     for who in (1, 2):
         part = fig.only(who).solid
         foot = float(torch.where(part > 0)[0].max()) / s.u - (26 if who == 1 else 6)
@@ -266,8 +247,6 @@ def aether(draft, tall=False):
     return paper(s, pic, "#f4ecca", dark=.32)
 
 
-# --- The war of all four.
-
 def war(draft, tall=False):
     s = sheet(tall, draft, 53)
     fig = Figure("war_tall" if tall else "war", s)
@@ -275,7 +254,6 @@ def war(draft, tall=False):
     x, y = (540, 900) if tall else (1290, 640)
     a = torch.atan2(s.y - y, s.x - x)
     d = torch.sqrt((s.x - x) ** 2 + (s.y - y) ** 2)
-    # Each faction has its own quarter of the sky.
     ring = lambda q: (torch.atan2(torch.sin(a - q), torch.cos(a - q))).abs()
     rays = s.hairs(torch.cos(a), torch.sin(a), 150, 1.8)
     pic = s.full("#2a2030")
@@ -305,8 +283,6 @@ def war(draft, tall=False):
     return paper(s, pic, "#f4e2ba", dark=.45)
 
 
-# --- One Pawn, four shadows.
-
 def pawn(draft, tall=False, named=False):
     s = sheet(tall, draft, 61)
     cast = Figure("cast", Sheet(3600, 1200))
@@ -317,7 +293,6 @@ def pawn(draft, tall=False, named=False):
     for who, way, c in ((4, 50, "#1f8f92"), (2, 17, "#6d3a86"), (3, -17, "#d0361f"), (1, -50, "#46597a")):
         m = cast.cut(who)
         t = math.radians(way)
-        # A shadow grows wider the further it falls.
         up = ((foot - 14 - s.y) * math.cos(t) + (s.x - x) * math.sin(t)) / long
         side = ((s.x - x) * math.cos(t) - (foot - 14 - s.y) * math.sin(t)) / long / (.42 + .75 * up.clamp(min=0))
         ratio = m.shape[1] / m.shape[0]
@@ -327,7 +302,6 @@ def pawn(draft, tall=False, named=False):
         dry = s.hairs(torch.full_like(s.x, math.sin(t)), torch.full_like(s.x, -math.cos(t)), 90, 1.3)
         body = got * step(-1.35 + 1.0 * up, -1.05 + 1.0 * up, dry + .5 * s.noise(200, 3))
         pic = times(pic, c, body * .94)
-    # The Pawn itself, bright, in ink.
     look = {"paint": {**COMMON, "Team normal": "#fbf3df", "Ring": "#fbf3df", "Gold": "#e0a83e", "*": "#fbf3df"}, "ink": "#17111a", "rim": "#fbf3df", "shade": "#b9a48e", "dark": .40, "hairs": .18, "pattern": .2, "long": 22, "rims": .25}
     pic = put(pic, draw(s, cast.place(s, 5, x, foot, high), look))
     pic = over(pic, "#17111a", drops(s, 60, (x, foot - 40), 620, 7) * step(foot - high, foot, s.y + 200))
@@ -338,10 +312,7 @@ def pawn(draft, tall=False, named=False):
     return paper(s, pic, "#f4e7c8", 1.1, .22)
 
 
-# --- Small things for the game: the name alone, and the icon.
-
 def logo(draft):
-    """The name on nothing: drawn on black and on white, the difference is what shows through."""
     both = []
     for ground in ("#000000", "#ffffff"):
         s = Sheet(1700, 940, 3, 1700 / 850)
@@ -367,7 +338,7 @@ def icon(draft):
     side = warp(m, -26 * s.u * torch.ones_like(m), torch.zeros_like(m)) + .22 * s.hairs(torch.ones_like(m), .1 * torch.ones_like(m), 30, 1.0)
     pic = over(pic, "#8a7484", m * step(.62, .5, side))
     pic = paper(s, pic, "#f4e2ba", 1.0, .2)
-    ix, iy = (s.x - x).abs(), (s.y - y).abs()  # rounded corners
+    ix, iy = (s.x - x).abs(), (s.y - y).abs()
     q = torch.sqrt((ix - 190).clamp(min=0) ** 2 + (iy - 190).clamp(min=0) ** 2)
     return torch.cat([pic.clamp(0, 1), step(75.5, 74.5, q)[None]])
 

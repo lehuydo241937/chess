@@ -1,4 +1,3 @@
-## What the screen promises before a click has to be what happens after it.
 extends ViewCase
 
 func aim(w: MatchMonitor, from: String, to: String) -> String:

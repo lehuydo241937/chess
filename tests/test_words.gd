@@ -1,14 +1,11 @@
-## The texts of the game: they use one word for one thing, and what they say is what happens.
 extends ViewCase
 
-## Words the test players stumbled over, and what is said instead.
 const BANNED := {
 	"AP": "action", "action point": "action", "Bolts": "mana", "Slime eggs": "mana", "Spark bulbs": "mana", "adjacent": "next to", "beside it": "next to",
 	"Lasting": "", "aura": "", "tier": "research", "Tier": "research", "capture": "kill", "Capturing": "kill", "ranks": "", "your plate": "your tag",
 	"structure": "building", "(s)": "", "recharge": "ready", "gear": "items", "buff": "",
 }
 
-## Everything a player can read outside of a match: [where, text]
 func all_texts() -> Array:
 	var out: Array = []
 	for f in [""] + GameData.FACTIONS:
@@ -58,8 +55,6 @@ func test_words_are_explained_where_they_are_used() -> void:
 	yes("Infection" in found, "infected: %s" % [found])
 	yes("When attacked" in found, "and when a trap goes off")
 	eq(Glossary.of_text("Draw 2 cards."), [], "nothing to explain")
-
-# --- Numbers in the texts are the numbers in the rules -------------------
 
 func test_words_say_what_the_rules_do() -> void:
 	var s := duel(ELD, IRON)
@@ -118,12 +113,9 @@ func test_castling_is_only_told_while_it_can_happen() -> void:
 	k.has_moved = true
 	no("castle" in entry(s, k, "Moves").text, "it has moved")
 
-# --- What has just happened ----------------------------------------------
-
 func last(w: MatchMonitor) -> Dictionary:
 	return w.history[-1]
 
-## The lines of the newest move as the player at the screen reads them.
 func told(w: MatchMonitor) -> Array:
 	w.ui.timeline.names = ["You", "Enemy"]
 	w.ui.timeline.point_at(Vector2(-99, -99))
@@ -218,8 +210,6 @@ func test_a_move_of_the_enemy_is_read_out_without_asking() -> void:
 	t.show_moves([e, mine], true)
 	eq(t.note(), "", "one's own moves need no telling")
 	t.free()
-
-# --- Before the click ----------------------------------------------------
 
 func test_the_mouse_tells_that_a_guard_will_step_in() -> void:
 	var w := open([IRON, DRG])
@@ -352,8 +342,6 @@ func test_a_chosen_ability_shows_only_real_targets() -> void:
 	eq(marks(w, "skill"), "d5", "only what can be hit")
 	close(w)
 
-# --- The tags ------------------------------------------------------------
-
 func test_mana_is_one_number_and_tells_the_next_turn() -> void:
 	var w := open([IRON, DRG])
 	var s := duel(IRON, DRG)
@@ -380,8 +368,6 @@ func test_every_sign_on_a_tag_has_its_own_words() -> void:
 	var iron: Array = Standing.of(duel(IRON, IRON), 0, true).items.filter(func(i): return i.kind == "sign")
 	no(iron[0].tip == iron[1].tip, "one goal, one text")
 
-# --- The end -------------------------------------------------------------
-
 func test_the_result_speaks_to_the_player() -> void:
 	for won in [true, false]:
 		var w := open([IRON, DRG], [false, true])
@@ -391,8 +377,6 @@ func test_the_result_speaks_to_the_player() -> void:
 		w.ui.show_result()
 		eq(w.ui.result_text(), "Victory" if won else "Defeat", "against the computer")
 		close(w)
-
-# --- The board and the pause menu ----------------------------------------
 
 func test_the_board_has_letters_and_numbers_for_its_reader() -> void:
 	var w := open([IRON, DRG])
@@ -416,8 +400,6 @@ func test_a_rite_shows_a_price_for_every_piece() -> void:
 	var v := CardView.new("rite_fighter", IRON)
 	eq(v.prices(), {"Pawn": 2, "Knight": 3, "Bishop": 3, "Rook": 4, "Queen": 5, "King": 9}, "as the rules have it")
 	v.free()
-
-# --- Warnings and reasons that are true ----------------------------------
 
 func test_the_king_warning_only_comes_when_he_could_really_die() -> void:
 	var s := duel(DRG, IRON)

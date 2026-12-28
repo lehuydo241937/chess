@@ -28,7 +28,6 @@ func no(cond, what: String) -> void:
 func v(x: int, y: int) -> Vector2i:
 	return Vector2i(x, y)
 
-## "e4" -> (4, 3)
 func sq(n: String) -> Vector2i:
 	return Vector2i(n.unicode_at(0) - 97, int(n.substr(1)) - 1)
 
@@ -39,7 +38,6 @@ func names(cells: Array) -> String:
 	out.sort()
 	return " ".join(out)
 
-## Two kings in the corners, everything else empty, White to act with plenty of mana.
 func duel(white := IRON, black := IRON) -> GameState:
 	var s := GameState.blank([white, black])
 	s.add_piece(0, "King", sq("a1"))
@@ -60,12 +58,10 @@ func go(s: GameState, a: String, b: String) -> bool:
 func use(s: GameState, u: UnitState, skill: String, to = null) -> bool:
 	return s.apply({"t": "skill", "id": u.id, "skill": skill, "to": u.pos if to == null else to})
 
-## Puts the card in the active player's hand and plays it.
 func play(s: GameState, card: String, to = null, section := "") -> bool:
 	s.players[s.turn].hand = s.players[s.turn].hand + [card]
 	return s.apply({"t": "card", "card": card, "to": to if to != null else Vector2i.ZERO, "section": section})
 
-## The squares this card could be played on right now.
 func targets(s: GameState, card: String) -> String:
 	return names(CardRules.options(s, card).map(func(a): return a.to))
 
@@ -73,7 +69,6 @@ func pass_turns(s: GameState, n: int) -> void:
 	for i in n:
 		s.apply({"t": "end"})
 
-## A Helling that is ready to move.
 func helling(s: GameState, side: int, pos: Vector2i) -> UnitState:
 	var u := s.spawn_helling(side, pos)
 	u.acted = false

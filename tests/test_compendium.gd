@@ -1,4 +1,3 @@
-## The compendium, the rules and the choice of time in the menu.
 extends ViewCase
 
 func open_menu() -> MainMenu:
@@ -62,7 +61,6 @@ func test_a_card_about_squares_shows_a_map() -> void:
 	eq(c.find_children("*", "AreaMap", true, false).filter(func(m): return not m.is_queued_for_deletion()).size(), 0, "none where there is nothing to show")
 	c.free()
 
-## A hero in the book belongs to the reader: its attacks hit enemies.
 func test_the_book_tells_of_your_own_heroes() -> void:
 	var c := Compendium.new()
 	tree().root.add_child(c)

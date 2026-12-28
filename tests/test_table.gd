@@ -1,4 +1,3 @@
-## What lies around the board: the tags of both players, hand, deck, pause.
 extends ViewCase
 
 func frames(n := 3) -> void:
@@ -16,8 +15,6 @@ func pips(s: GameState, side := 0) -> Array:
 
 func lit(list: Array) -> int:
 	return list.filter(func(i): return i.lit).size()
-
-# --- What a faction is working on, in pictures ----------------------------
 
 func test_iron_shows_research_as_a_way_to_three_rewards() -> void:
 	var s := duel(IRON, DRG)
@@ -81,8 +78,6 @@ func test_every_standing_can_be_read_in_words_too() -> void:
 			if i.has("art"):
 				yes(ResourceLoader.exists(i.art), i.art)
 
-# --- The tag of a player --------------------------------------------------
-
 func test_the_tag_has_no_words() -> void:
 	var w := open([IRON, DRG], [false, true])
 	for side in 2:
@@ -122,8 +117,6 @@ func test_the_hand_is_dim_while_the_computer_plays() -> void:
 	yes(w.ui.hand_light() < lit_up - 0.2, "%s, then %s" % [lit_up, w.ui.hand_light()])
 	close(w)
 
-# --- The hand leaves the board alone --------------------------------------
-
 func test_the_hand_does_not_cover_the_players_own_pieces() -> void:
 	var w := open([IRON, DRG])
 	var root := tree().root
@@ -144,8 +137,6 @@ func test_the_hand_does_not_cover_the_players_own_pieces() -> void:
 	root.size = before
 	await frames(2)
 	close(w)
-
-# --- The deck -------------------------------------------------------------
 
 func test_a_click_on_the_deck_shows_what_is_left_in_it() -> void:
 	var w := open([IRON, DRG])
@@ -197,8 +188,6 @@ func test_the_clock_runs_on_while_the_deck_is_read() -> void:
 	eq(w.time_left(), then, "a real pause stops it")
 	Session.turn_time = 0
 	close(w)
-
-# --- Pause ----------------------------------------------------------------
 
 func test_only_the_pause_sign_is_left_in_the_corner() -> void:
 	var w := open([IRON, DRG])

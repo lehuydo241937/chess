@@ -1,7 +1,3 @@
-"""Renders the transparent pictures of the cards from the objects in items.py, with the same
-sculpting and painting as the models. The pictures of the units come from the game itself, see
-tools/portraits.gd.
-blender --background --threads 8 --factory-startup --python tools/blender/portraits.py -- [--only a,b] [--part 0/4]"""
 import math
 import os
 import sys
@@ -9,15 +5,15 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import bpy  # noqa: E402
-import items  # noqa: E402
-import kit  # noqa: E402
-import paint  # noqa: E402
-from mathutils import Matrix, Vector  # noqa: E402
+import bpy
+import items
+import kit
+import paint
+from mathutils import Matrix, Vector
 
 SIZE = 320
-TURN = -26  # degrees the object is turned to show its side
-RISE = 16  # degrees the camera looks down
+TURN = -26
+RISE = 16
 
 args = sys.argv[sys.argv.index("--") + 1:]
 opt = {a: args[i + 1] if i + 1 < len(args) else "" for i, a in enumerate(args) if a.startswith("--")}
@@ -69,7 +65,7 @@ for key in keys:
     k = kit.Kit()
     items.ALL[key](k)
     high, low, info = k.build(key, kit.THEME)
-    ground = min(v.co.z for v in high.data.vertices)  # nothing sinks into the floor
+    ground = min(v.co.z for v in high.data.vertices)
     high.data.transform(Matrix.Translation((0, 0, -ground)))
     paint.occlusion(high)
     paint.dress(high, k.mats, kit.THEME)
@@ -81,7 +77,6 @@ for key in keys:
     pts = [inv @ (high.matrix_world @ Vector(c)) for c in ([v.co for v in high.data.vertices][::7])]
     lo, hi = ([f(p[i] for p in pts) for i in (0, 1)] for f in (min, max))
     size = max(hi[0] - lo[0], hi[1] - lo[1]) * 1.05
-    # The lamps are made for an object two units high.
     high.matrix_world = Matrix.Scale(2.1 / size, 4) @ high.matrix_world
     cam.data.ortho_scale = 2.1
     cam.location = inv.transposed() @ Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0)) * (2.1 / size) + d * 20

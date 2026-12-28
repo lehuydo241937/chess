@@ -1,4 +1,3 @@
-## A switch with two ends. The name of what is on stands inside, where the button is not.
 class_name Switch
 extends Control
 
@@ -6,15 +5,15 @@ signal switched(to: int)
 
 const SLIDE := 0.16
 
-var on := 0  ## 0 left, 1 right
-var off := false:  ## it cannot be moved now
+var on := 0
+var off := false:
 	set(value):
 		off = value
 		mouse_default_cursor_shape = Control.CURSOR_ARROW if off else Control.CURSOR_POINTING_HAND
 var _names: Array
-var _fill: Array   ## colour of the inside, for each end
-var _letters: Array  ## colour of the name, for each end
-var _place := 0.0  ## where the button is, 0 to 1
+var _fill: Array
+var _letters: Array
+var _place := 0.0
 var _tween: Tween
 
 func _init(names: Array, fill: Array, letters: Array) -> void:
@@ -67,6 +66,6 @@ func _draw() -> void:
 	var free := size.x - size.y
 	var left := 0.0 if on == 1 else size.y
 	var letters: Color = _letters[on]
-	letters.a = absf(_place - (1 - on))  # it comes in with the button
+	letters.a = absf(_place - (1 - on))
 	draw_string(font, Vector2(left, size.y / 2 + 8), text(), HORIZONTAL_ALIGNMENT_CENTER, free, 22, letters)
 	MatchConfig.draw_button(self, lerpf(size.y / 2, size.x - size.y / 2, _place))

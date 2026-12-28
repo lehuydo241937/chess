@@ -1,5 +1,3 @@
-"""Objects shown on the cards. Only rendered to pictures by portraits.py, never loaded in the
-game. About two units high, the front is -y."""
 import aether
 import dragon
 import eldritch
@@ -15,13 +13,11 @@ def hoop(k, r, mat, thick=.045, z=0):
 
 
 def arrow(w, h, stem=.36):
-    """An arrow that points up, `w` wide and `h` high, centred."""
     q = w * stem / 2
     return [(-q, -h / 2), (q, -h / 2), (q, h * .10), (w / 2, h * .10), (0, h / 2), (-w / 2, h * .10), (-q, h * .10)]
 
 
 def flat(outline, f):
-    """The same outline, smaller or larger."""
     return [(x * f, z * f) for x, z in outline]
 
 
@@ -30,10 +26,7 @@ def studs(k, places, mat="Gold", r=.032, y=-.1):
         k.ball(r, (x, y, z), mat, s=(1, .7, 1))
 
 
-# --- For everyone -----------------------------------------------------------
-
 def blown(profile, times=3):
-    """Glass has no edges: cuts the corners of a profile until it is round."""
     for _ in range(times):
         cut = [((3 * a[0] + b[0]) / 4, (3 * a[1] + b[1]) / 4, (a[0] + 3 * b[0]) / 4, (a[1] + 3 * b[1]) / 4) for a, b in zip(profile, profile[1:])]
         profile = profile[:1] + [q for c in cut for q in (c[:2], c[2:])] + profile[-1:]
@@ -225,7 +218,6 @@ def boot(k, x, y=0.0):
 
 
 def feathered(k, sx, at, size, rows=6, mat="Ivory"):
-    """A small wing that points outwards and up."""
     with k.at(at, 0, 0, 0 if sx > 0 else 180, size):
         k.tube([(0, 0, 0), (.18, 0, .20), (.44, 0, .40)], [.055, .050, .020], "Gold", 16)
         for row, (n, ln, y, w) in enumerate(((rows, .62, .0, .085), (rows - 1, .36, -.035, .070))):
@@ -372,8 +364,6 @@ def royal_switch(k):
             k.lathe([(.12, -.10), (.004, .14)], "AetherGlow", seg=24)
 
 
-# --- Iron Sovereignty -------------------------------------------------------
-
 def blueprints(k):
     rows = [[(x / 14 * 1.56 - .78, -.02 - .05 * math.sin(math.pi * x / 14), .52 - 1.04 * i / 6) for x in range(15)] for i in range(7)]
     k.drape(rows, "AetherMain", .03)
@@ -424,7 +414,7 @@ def conscription(k):
     for x, y, s in ((-.60, .34, .82), (.60, .34, .82), (0, -.20, 1.06)):
         with k.at((x, y, -.92), s=s):
             pawn(k, "IronMain")
-            with k.at((0, 0, 1.13)):  # a helmet with a badge
+            with k.at((0, 0, 1.13)):
                 k.shell(.315, -4, 88, thick=.045, mat="IronDeep", s=(1, 1.08, 1))
                 k.torus(.325, .032, (0, 0, -.02), "Gold", s=(1, 1.10, 1))
                 k.ball(.050, (0, -.33, .12), "Red", s=(1, .6, 1))
@@ -473,8 +463,6 @@ def minefield(k):
     mine(k, .64, .36, .88)
 
 
-# --- Eldritch Pact ----------------------------------------------------------
-
 def infest(k):
     eldritch.sac(k, (0, 0, 0), .40, s=(1, 1, 1))
     for i in range(14):
@@ -503,7 +491,6 @@ def dark_rebirth(k):
     eldritch.creep(k, -.86, .88, seed=5)
     with k.at((0, 0, -.88)):
         k.lathe([(.50, 0), (.40, .14), (.26, .30), (.20, .44)], "EldMain", seg=32)
-    # a hand of bone that comes out of the ground
     k.tube([(.10, .04, -.66), (.12, .02, -.30), (.05, 0, .06)], [.10, .085, .10], "Bone", 18)
     k.tube([(-.02, .06, -.66), (-.03, .04, -.30), (-.02, .02, .06)], [.085, .070, .085], "Bone", 18)
     with k.carve():
@@ -555,8 +542,6 @@ def spore_sac(k):
         k.tube([(math.cos(a) * .16, math.sin(a) * .16, .86), (math.cos(a) * .26, math.sin(a) * .26, 1.02), (math.cos(a) * .40, math.sin(a) * .40, 1.02)], [.050, .036, .004], "EldAccent", 12)
     k.ball(.10, (.02, 0, 1.02), "EldGlow")
 
-
-# --- Dragon Soul ------------------------------------------------------------
 
 def egg_shape(k, mats):
     k.voxel = .0072
@@ -652,8 +637,6 @@ def backdraft(k):
     dragon.flame(k, (0, 0, -.74), 1.75, 5, 1.2)
 
 
-# --- Aether-Mech ------------------------------------------------------------
-
 def scrap_drop(k):
     with k.at((0, 0, -.66), s=1.85):
         special.scrap(k)
@@ -735,6 +718,5 @@ ALL = {n: globals()[n] for n in """mend haste aegis insight war_cry recall rune_
 winged_boots longscope war_banner vampire_fang thorn_mail spike_trap counter_sigil royal_switch blueprints overdrive conscription jump_jets minefield
 infest brood_surge dark_rebirth parasite_crown spore_sac egg_wings egg_eye incubate wyrmfire dragonscale backdraft scrap_drop rebuild overclock
 scrap_magnet emp""".split()}
-# How things age: polished, forged, slimy, weathered or oily.
 THEMES = {n: t for t, names in {"iron": "blueprints overdrive conscription jump_jets minefield", "eldritch": "infest brood_surge dark_rebirth parasite_crown spore_sac",
           "dragon": "egg_wings egg_eye incubate wyrmfire dragonscale backdraft", "aether": "scrap_drop rebuild overclock scrap_magnet emp"}.items() for n in names.split()}

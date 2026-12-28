@@ -1,4 +1,3 @@
-## Names the hero while its transformation scene runs.
 class_name TitleCard
 extends Control
 

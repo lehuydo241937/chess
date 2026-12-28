@@ -1,10 +1,7 @@
-## Takes the pictures of the units and lands for the cards and panels, with the models and the
-## look of the game. Needs a window:
-##   godot --path . -s tools/portraits.gd -- [part of a name] [folder]
 extends SceneTree
 
-const ROOM := 900    ## pixels the picture is taken with
-const SIZE := 320    ## and what is left of them
+const ROOM := 900
+const SIZE := 320
 const BASES := ["Pawn", "Rook", "Knight", "Bishop", "Queen", "King"]
 const ROLES := ["Supporter", "Archer", "Fighter", "Tanker"]
 
@@ -36,10 +33,9 @@ func _run() -> void:
 	print("PORTRAITS ", taken)
 	quit()
 
-## [name, how to make the model, degrees it is turned]
 func _jobs() -> Array:
 	var all := []
-	var factions: Dictionary = load("res://scripts/ui/look.gd").FACTIONS  # needs the autoloads, so not by its class name
+	var factions: Dictionary = load("res://scripts/ui/look.gd").FACTIONS
 	for f in factions:
 		for b in BASES:
 			for r in ROLES:

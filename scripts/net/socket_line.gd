@@ -1,8 +1,7 @@
-## The real line to the server: a WebSocket.
 class_name SocketLine
 extends RefCounted
 
-const ALIVE := 10.0  ## seconds between two signs of life
+const ALIVE := 10.0
 
 var _socket := WebSocketPeer.new()
 

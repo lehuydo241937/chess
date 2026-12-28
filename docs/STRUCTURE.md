@@ -81,6 +81,42 @@ each player what that player may know. The answer holds the events and the new s
 | `Sound` | `scripts/sound.gd` | `Sound.press("tap", button)` for buttons, `Sound.act(unit, "step")` and `Sound.cast("roar")` for pieces, `Sound.side(faction, "turn")` for a whole side, `Sound.play("card")` for the rest, `Sound.want({...})` for the layers of the music |
 | `Online` | `scripts/net/connection.gd` | the line to the server |
 
+### Actions and messages
+
+`GameState.apply(action)` takes one of these, and nothing else:
+
+```
+{"t": "move",  "id", "to"}
+{"t": "skill", "id", "skill", "to"}
+{"t": "card",  "card", "to", "section"}
+{"t": "end"}
+```
+
+Between a player and `Lobby`, which knows players only as numbers and nothing about the network:
+
+| From a player | To a player |
+|---|---|
+| `play {want: open, join or any; code, faction, style, time, strict, version}` | `wait {code}` |
+| `change {faction, style, time}` | `start {side, token, factions, styles, time, left, state, again}` |
+| `do {a: action}` | `did {action, events, state, left}`, `refused {state, left}` |
+| `quit` | `over {winner, why}`, `away {left}`, `here` |
+| `back {token}` | `no {why, time}` |
+
+`time` is the turn length a player wants, or `ANY`. In a room with a code its host decides. Somebody who
+joins with another wish is told, if they are `strict`, and can ask again with that time.
+
+### Easy to get wrong
+
+- `GameState.copy()` shares its pieces with the original until an action changes them. It is only safe
+  while the original stays as it is. Arrays and dictionaries in `UnitState` are replaced, never changed in place.
+- A new field of `UnitState` has to be added to its `copy()`. The network sends every field by itself.
+- `PROTOCOL` in `wire.gd` goes up when the messages or the rules in the scripts change. Changes in the
+  data files are noticed without it.
+- `Session.file` is `""` in tests, so that they never touch the save of the player.
+- Masks in `_albedo` pictures are stored from 0.1 on, because WebP forgets colours where alpha is 0.
+- `tools/sim/fast.cpp` sorts like Godot's `Array.sort_custom` and copies its `hash()`, because the order
+  of equal moves decides what the computer plays.
+
 ## Data
 
 | File | Holds |
@@ -176,6 +212,20 @@ The sounds of a match are played on recordings of real instruments, `tools/audio
 The names are put together in the code (`"%s_%s_%s.png"`), so searching for a file name often
 finds nothing although the file is used.
 
+### Units in the scripts that make pictures and models
+
+- **Models** (`kit.py`): z up, one board square is 2 x 2, a piece stands on z = 0 and faces -y. The
+  materials `Team` and `Ring` are coloured by the game for White and Black. All bones rest without a
+  rotation. `attack` strikes after `STRIKE` seconds, `skill` takes effect after `CAST` (`rig.py`).
+- **Baked pictures** (`paint.py`): `_albedo` has the place for the colour of the side in its alpha,
+  `_orm` holds shadow, roughness and metal, and in its alpha what glows.
+- **Interface** (`interface.py`): seen from the front, x right, z up, -y towards the eye. 1 unit is 100
+  pixels in the game and 200 in the picture; small things are built larger.
+- **Covers** (`pictures.py`, `shots.py`): WIDE is 1920 x 1080, TALL 1080 x 1620. Most shots look along +y
+  with a long lens, so x and z are places in the picture: 14.4 x 8.1 around (0, 0) in WIDE, 6 x 9 in TALL.
+- **Pictures of the decks** (`decks.py`): 960 x 1080, one half of the screen. The settings cover the right
+  edge from y = 300 to 750, name and logos everything below 730. The right half shows the picture mirrored.
+
 ### Buttons look and sound alike
 
 `Dress.of(control)` tells what something is drawn as: the nearest theme or `faction` mark above it
@@ -217,6 +267,31 @@ blender --background --factory-startup --python tools/audio/encode.py
   for tests of the rules and of the real match scene; `silent_line.gd` stands in for the network.
 - `tools/sim/` lets the computer play against itself: `match.gd` in the real game, `balance.py`
   with the fast copy of the rules in `fast.cpp`, and `check.gd` compares the two.
+
+```
+godot --headless --path . -s tools/sim/match.gd -- <worker> <workers> <seconds> <seed> [last turn] [games] [deck]
+godot --headless --path . -s tools/sim/check.gd -- <think 0 or 1> <trace file>...
+fast <config> play  <games per pairing> <seed> <level> <threads> [deck]
+fast <config> trace <pairing> <seed> <level>
+fast <config> wild  <pairing> <seed> <steps>
+```
+
+`trace` writes out every step of one match, `wild` the same with random actions; `balance.py check` hands
+both to `check.gd`. Matches of `match.gd` that are longer than `last turn` (40) go to whoever is ahead on points,
+which favours decks that hold on to their pieces.
+
+`tools/comments.py` finds comments in the code. There should be none: what has to be explained stands here.
+
+## Pictures for the dev log
+
+`tools/film.gd` plays small scenes with a mouse of its own and takes pictures of them, best in the finished
+build. It has one function for each scene; a new update gets new ones. The captured picture has no mouse
+pointer, so the script draws one. `tools/gif.py` makes a GIF of the films. Run it from an empty folder:
+
+```
+godot --audio-driver Dummy --main-pack <project>/build/itch/ChessWar.exe -s <project>/tools/film.gd -- <folder> undo
+python tools/gif.py <folder>/undo docs/devlog/vX.Y.Z/undo.gif --wide 760
+```
 
 ## A fresh copy
 

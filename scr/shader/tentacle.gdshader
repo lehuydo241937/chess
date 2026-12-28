@@ -1,13 +1,12 @@
-// Bends the straight tentacle. It leans towards its local +z.
 shader_type spatial;
 
 #include "surface.gdshaderinc"
 #include "part.gdshaderinc"
 
 uniform vec4 glow : source_color = vec4(1.0);
-instance uniform float rise = 0.0; // 0 under the ground, 1 all the way out
-instance uniform float curl = 0.0; // total bend in radians
-instance uniform float wave = 0.0; // running time plus a phase
+instance uniform float rise = 0.0;
+instance uniform float curl = 0.0;
+instance uniform float wave = 0.0;
 
 const float TALL = 3.0;
 

@@ -291,7 +291,6 @@ func test_enlarged_boards_fill_the_screen_without_leaving_it() -> void:
 	await tree().process_frame
 	var screen := tree().root.get_visible_rect()
 	yes(absf(screen.size.aspect() - 16.0 / 9.0) < 0.01, "a wide window: %s" % screen.size)
-	# Name, area of land, least share of the screen's width it should take.
 	for shape in [["one board", Rect2(0, 0, 16, 16), 0.45], ["two side by side", Rect2(0, 0, 32, 16), 0.72], ["one behind", Rect2(0, 0, 16, 32), 0.3], ["four", Rect2(0, 0, 32, 32), 0.5]]:
 		for side in 2:
 			w.camera.frame(shape[1])
@@ -436,8 +435,6 @@ func test_pointing_with_a_rite_shows_the_hero_and_its_squares() -> void:
 	w.point_at_square(sq("h1"))
 	eq(marks(w, "hover"), "", "gone when pointing elsewhere")
 	close(w)
-
-# --- What the test players found -----------------------------------------
 
 func figures(w: MatchMonitor) -> int:
 	return w._pieces_node.get_children().reduce(func(n, side): return n + side.get_children().filter(func(p): return not p.is_queued_for_deletion()).size(), 0)

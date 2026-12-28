@@ -1,4 +1,3 @@
-## What the end of a match has opened: the cover of the faction, its sign and its name.
 class_name UnlockView
 extends PanelContainer
 

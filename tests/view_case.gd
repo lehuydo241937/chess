@@ -1,11 +1,9 @@
-## Helpers for tests that run the real match scene without a window.
 class_name ViewCase
 extends TestCase
 
 func tree() -> SceneTree:
 	return Engine.get_main_loop()
 
-## The match scene with animations switched off. `computer` says who is played by it.
 func open(factions: Array, computer := [false, false], match_seed := 5) -> MatchMonitor:
 	Session.instant = true
 	Session.factions = factions
@@ -21,7 +19,6 @@ func open(factions: Array, computer := [false, false], match_seed := 5) -> Match
 func close(w: Node) -> void:
 	w.free()
 
-## Replaces the match with a hand-made position.
 func set_up(w: MatchMonitor, s: GameState) -> void:
 	s.events.clear()
 	w.load_state(s)
@@ -29,7 +26,6 @@ func set_up(w: MatchMonitor, s: GameState) -> void:
 func marks(w: MatchMonitor, kind: String) -> String:
 	return names(w.board.marked(kind))
 
-## Everything on screen that disagrees with the rules engine.
 func mismatches(w: MatchMonitor) -> String:
 	var bad: Array[String] = []
 	var s := w.state
@@ -54,7 +50,6 @@ func mismatches(w: MatchMonitor) -> String:
 		bad.append("scrap is wrong")
 	return ", ".join(bad)
 
-## The line with this title in what `side` 0 reads about a piece.
 func entry(s: GameState, u: UnitState, title: String) -> Dictionary:
 	for part in Dossier.of(s, u, 0).sections:
 		for e in part.entries:

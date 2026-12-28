@@ -1,15 +1,13 @@
-// Bends the straight dragon along its flight: in from afar, around the piece from the feet to
-// the head, over it and down into its chest. The model's z is the distance along the body.
 shader_type spatial;
 
 #include "surface.gdshaderinc"
 #include "part.gdshaderinc"
 
 uniform vec4 glow : source_color = vec4(1.0);
-uniform float at = -20.0; // how far the neck has come; 0 is where the coil begins
+uniform float at = -20.0;
 uniform float radius = 1.15;
 uniform float top = 2.0;
-uniform float coil = 10.0; // length of the way around the piece
+uniform float coil = 10.0;
 uniform float dive = 3.4;
 uniform float girth = 1.0;
 

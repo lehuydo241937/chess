@@ -1,5 +1,3 @@
-## A few names side by side, one of which is on. All of them can be read, so nobody has to
-## try what else there is.
 class_name ChoiceBar
 extends Control
 
@@ -10,9 +8,9 @@ const RIM := 4.0
 
 var on := 0
 var _names: Array
-var _fill: Array   ## colour behind each name while it is on
-var _place := 0.0  ## where the light tile is, counted in names
-var _over := -1    ## the mouse is on this one
+var _fill: Array
+var _place := 0.0
+var _over := -1
 var _tween: Tween
 
 func _init(names: Array, fill: Array, wide: float) -> void:

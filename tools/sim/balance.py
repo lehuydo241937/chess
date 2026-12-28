@@ -1,15 +1,3 @@
-"""Win rates of the eight decks, from thousands of matches between computer players.
-
-fast.cpp plays the matches. It needs a C++ compiler once: put `zig` on the PATH or name one
-in the variable CXX, for example CXX="zig c++". The numbers of the game are read from
-data/*.json, scripts/piece_config.json and the constants in scripts/core, so a changed
-number counts at once; a changed rule has to be changed in fast.cpp as well.
-
-  python tools/sim/balance.py                      all decks, 100 matches per pairing and side
-  python tools/sim/balance.py --games 400 --level 2
-  python tools/sim/balance.py --set card.infest.cost=2 --set "deck.The Virus.infest=2"
-  python tools/sim/balance.py check                is fast.cpp still the same game?
-"""
 import argparse
 import json
 import math
@@ -23,6 +11,18 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+ABOUT = """Win rates of the eight decks, from thousands of matches between computer players.
+
+fast.cpp plays the matches. It needs a C++ compiler once: put `zig` on the PATH or name one
+in the variable CXX, for example CXX="zig c++". The numbers of the game are read from
+data/*.json, scripts/piece_config.json and the constants in scripts/core, so a changed
+number counts at once; a changed rule has to be changed in fast.cpp as well.
+
+  python tools/sim/balance.py                      all decks, 100 matches per pairing and side
+  python tools/sim/balance.py --games 400 --level 2
+  python tools/sim/balance.py --set card.infest.cost=2 --set "deck.The Virus.infest=2"
+  python tools/sim/balance.py check                is fast.cpp still the same game?
+"""
 ROOT = HERE.parents[1]
 BUILD = Path(tempfile.gettempdir()) / "chess-war-sim"
 EXE = BUILD / "fast.exe"
@@ -40,7 +40,6 @@ def build():
 
 
 def constants():
-    """Numbers that live in the scripts: [name in fast.cpp, file, pattern]."""
     state = (ROOT / "scripts/core/game_state.gd").read_text(encoding="utf-8")
     out = {}
     for name, key in {"ap": "AP_PER_TURN", "first_ap": "FIRST_TURN_AP", "mana_growth_cap": "MANA_GROWTH_CAP", "mana_cap": "MANA_CAP",
@@ -53,7 +52,6 @@ def constants():
 
 
 def game(changes=()):
-    """Everything fast.cpp needs, with changes such as card.infest.cost=2 made to it."""
     cards = json.loads((ROOT / "data/cards.json").read_text(encoding="utf-8"))
     skills = json.loads((ROOT / "data/skills.json").read_text(encoding="utf-8"))
     pieces = json.loads((ROOT / "scripts/piece_config.json").read_text(encoding="utf-8"))
@@ -68,7 +66,7 @@ def game(changes=()):
             cards["rite_cost"][rest[0]] = value
         elif kind == "skill":
             skills[rest[0]][rest[1]] = value
-        elif kind == "hero":  # hero.<faction>.<base or *>.<role>.<hp or damage>
+        elif kind == "hero":
             for base in pieces[rest[0]]:
                 if rest[1] in ("*", base) and base != "King":
                     pieces[rest[0]][base][rest[2]][rest[3]] = value
@@ -111,7 +109,6 @@ def write(changes=()):
 
 
 def play(changes=(), games=100, level=1, seed=1, threads=None, only=-1):
-    """[(first deck, second deck, first won, second won, drawn, turns)] and the names of the decks."""
     path, names = write(changes)
     threads = threads or max(1, (os.cpu_count() or 4) - 6)
     out = subprocess.run([str(EXE), str(path), "play", str(games), str(seed), str(level), str(threads), str(only)],
@@ -123,7 +120,6 @@ def play(changes=(), games=100, level=1, seed=1, threads=None, only=-1):
 
 
 def rates(rows, n=8):
-    """Win rate of each deck; a draw is half a win, and every opponent and side counts the same."""
     parts = [[] for _ in range(n)]
     for a, b, won, lost, drawn, _ in rows:
         total = won + lost + drawn
@@ -148,21 +144,18 @@ def report(rows, names):
 
 
 def replay(godot, think, files):
-    """What the real game says about these matches. Now and then a Godot hangs while it starts, so there is a second try."""
     for _ in range(2):
         p = subprocess.Popen([godot, "--headless", "--path", str(ROOT), "-s", "tools/sim/check.gd", "--", think, *files],
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
         try:
             return p.communicate(timeout=600)[0]
         except subprocess.TimeoutExpired:
-            # The console program of Godot only starts the real one, which has to go as well.
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)] if os.name == "nt" else ["kill", str(p.pid)], capture_output=True)
             p.communicate()
     return ""
 
 
 def check(godot, wild, thought):
-    """Plays matches with fast.cpp and replays them in the real game."""
     path, _ = write()
     folder = BUILD / "traces"
     folder.mkdir(exist_ok=True)
@@ -206,7 +199,7 @@ def check(godot, wild, thought):
 
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(description=ABOUT, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("what", nargs="?", default="play", choices=["play", "check"])
     p.add_argument("--games", type=int, default=100, help="matches per pairing and side (56 of these)")
     p.add_argument("--level", type=int, default=1, help="0 Easy, 1 Normal, 2 Hard")

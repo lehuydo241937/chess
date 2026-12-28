@@ -1,10 +1,7 @@
-"""The plain chess set: turned and carved wood with brass inlays. Every piece is made of three
-stacked sections, so it can bow, lunge and turn its head without losing its shape."""
 from hero import *
 
 
 def rounds(k, z, r, lines, mat="Team"):
-    """A turned moulding: lines are (radius, height) relative to r and z."""
     k.lathe([(r * a, z + b) for a, b in lines], mat, seg=64)
 
 
@@ -13,7 +10,6 @@ def brass(k, r, z, thick=.014):
 
 
 def foot(k, rad, body, tall=.30):
-    """Plinth and the fluted skirt every piece grows out of. Returns the height of its ground."""
     h = plinth(k, rad)
     k.budget = 15000
     k.bone("hull", (0, 0, h))
@@ -23,7 +19,7 @@ def foot(k, rad, body, tall=.30):
         k.lathe([(rad * .66, h + .10), (rad * .69, h + .125), (rad * .655, h + .165), (rad * .57, h + .205), (body * 1.20, h + .27), (body * 1.06, h + tall + .04), (body * .8, h + tall + .05)], seg=64)
         with k.cut():
             n = 14
-            for i in range(n):  # flutes
+            for i in range(n):
                 a = math.tau * i / n
                 k.tube([(math.cos(a) * q, math.sin(a) * q, z) for q, z in ((rad * .720, h + .125), (rad * .690, h + .165), (rad * .61, h + .212), (body * 1.27, h + .272))], [.018, .040, .036, .010], "Team", 10)
     with k.on("hull"), k.kind("body", join=True):
@@ -45,7 +41,6 @@ def foot(k, rad, body, tall=.30):
 
 
 def stem(k, h, profile, reeds=0, z0=0, z1=0):
-    """The turned column, with reeds between two heights."""
     with k.kind("body", join=True):
         k.lathe([(r, h + z) for r, z in profile], seg=64)
         if reeds:
@@ -62,7 +57,6 @@ def stem(k, h, profile, reeds=0, z0=0, z1=0):
 
 
 def collar(k, z, r, trim=True, beads=0):
-    """Rings around the neck, one of them brass."""
     with k.kind("body", join=True):
         k.lathe([(r * .60, z - .075), (r * .72, z - .055), (r * .94, z - .015), (r * 1.03, z + .012), (r * 1.03, z + .036), (r * .95, z + .058), (r * .80, z + .062)], seg=64)
         k.lathe([(r * .60, z + .05), (r * .79, z + .066), (r * .82, z + .090), (r * .72, z + .112), (r * .55, z + .115)], seg=64)
@@ -96,18 +90,18 @@ def rook(k):
     with k.on("stem"):
         with k.kind("body", join=True):
             k.lathe([(.34, h + .30), (.385, h + .33), (.365, h + .40), (.350, h + 1.02), (.375, h + 1.10), (.40, h + 1.13)], seg=64)
-            for row in range(5):  # courses of cut stone
+            for row in range(5):
                 z, n = h + .455 + row * .125, 11
                 r = .357 - row * .003
                 for j in range(n):
                     a = math.tau * (j + .5 * (row % 2)) / n
                     k.box((math.tau * r / n * .84, .070, .098), (math.cos(a) * r * 1.0, math.sin(a) * r * 1.0, z), "Team", (0, 0, math.degrees(a) + 90), .012)
-            with k.cut():  # the gate and arrow slits
+            with k.cut():
                 k.plate([(-.075, 0), (.075, 0), (.075, .17), (.053, .215), (0, .242), (-.053, .215), (-.075, .17)], .14, "Dark", (0, -.385, h + .385))
                 for a in (60, 180, 300):
                     with k.at(rz=a):
                         k.box((.046, .18, .19), (0, -.36, h + .83), "Dark", bevel=0)
-        with k.kind("body", join=True):  # portcullis
+        with k.kind("body", join=True):
             for x in (-.045, 0, .045):
                 k.cyl(.009, .009, .215, (x, -.338, h + .385), "Gold", seg=8)
             for z in (.05, .11, .17):
@@ -116,7 +110,7 @@ def rook(k):
     with k.on("top"):
         with k.kind("head", join=True):
             k.lathe([(.34, h + 1.23), (.40, h + 1.27), (.475, h + 1.35), (.500, h + 1.40), (.500, h + 1.55), (.36, h + 1.55)], seg=64)
-            for i in range(14):  # corbels
+            for i in range(14):
                 a = math.tau * (i + .5) / 14
                 k.box((.060, .10, .085), (math.cos(a) * .455, math.sin(a) * .455, h + 1.345), "Team", (0, 0, math.degrees(a) + 90), .014)
             for i in range(7):
@@ -133,34 +127,32 @@ def rook(k):
 
 
 def crest_line(t):
-    """Along the back of the horse's neck, from the withers (0) to between the ears (1)."""
     pts = [Vector(p) for p in ((0, .40, .06), (0, .45, .30), (0, .445, .56), (0, .365, .84), (0, .215, 1.08), (0, .02, 1.245), (0, -.10, 1.27))]
     fine_ = curve(pts, [1] * len(pts), 8)[0]
     return fine_[min(int(t * (len(fine_) - 1)), len(fine_) - 1)]
 
 
 def knight_head(k):
-    """Horse's head on an arched neck, about 1.45 tall, standing on the origin, looking along -Y."""
     with k.on("neck"), k.kind("body", join=True), k.carve():
         k.tube([(0, .02, -.04), (0, .05, .20), (0, .10, .46), (0, .10, .74), (0, .03, .98), (0, -.06, 1.10)], [.31, .285, .240, .195, .165, .15], "Team", 32)
         k.tube([(0, .17, -.02), (0, .23, .24), (0, .255, .52), (0, .205, .80), (0, .085, 1.03), (0, -.05, 1.15)], [.23, .205, .175, .145, .125, .11], "Team", 28)
         k.tube([(0, -.19, .0), (0, -.15, .22), (0, -.09, .48), (0, -.06, .74), (0, -.09, .94)], [.205, .185, .160, .135, .12], "Team", 28)
         for sx in (1, -1):
-            k.ball(.17, (sx * .125, -.22, .09), s=(.9, .95, 1.25))  # chest
+            k.ball(.17, (sx * .125, -.22, .09), s=(.9, .95, 1.25))
             k.ball(.17, (sx * .185, .08, .06), s=(.8, 1.3, 1.1))
-            k.tube([(sx * .215, -.06, .10), (sx * .195, -.03, .40), (sx * .150, -.03, .70), (sx * .110, -.10, .94)], [.070, .062, .052, .035], "Team", 14)  # the long muscle
+            k.tube([(sx * .215, -.06, .10), (sx * .195, -.03, .40), (sx * .150, -.03, .70), (sx * .110, -.10, .94)], [.070, .062, .052, .035], "Team", 14)
     with k.on("mhead"), k.kind("head", join=True), k.carve():
         k.ball(.182, (0, -.10, 1.095), s=(.90, 1.18, .95))
         k.tube([(0, -.12, 1.10), (0, -.33, .985), (0, -.52, .850), (0, -.655, .765)], [.150, .118, .092, .086], "Team", 28)
         k.tube([(0, -.12, 1.225), (0, -.32, 1.085), (0, -.52, .935), (0, -.665, .820)], [.050, .046, .038, .030], "Team", 14)
         k.ball(.056, (0, -.625, .670), s=(1.1, 1.05, .8))
         for sx in (1, -1):
-            k.ball(.145, (sx * .078, -.155, .985), s=(.60, 1.02, 1.05))  # cheek
+            k.ball(.145, (sx * .078, -.155, .985), s=(.60, 1.02, 1.05))
             k.tube([(sx * .070, -.20, .880), (sx * .060, -.35, .795), (sx * .040, -.50, .705), (sx * .022, -.61, .668)], [.066, .052, .042, .036], "Team", 14)
             k.tube([(sx * .125, -.27, 1.045), (sx * .105, -.37, .960), (sx * .078, -.47, .880)], [.026, .022, .012], "Team", 12)
             k.ball(.044, (sx * .053, -.690, .785), s=(.85, 1.1, 1.15))
             k.tube([(sx * .070, .005, 1.200), (sx * .096, .010, 1.290), (sx * .100, -.004, 1.370), (sx * .080, -.030, 1.450)], [.044, .050, .036, .006], "Team", 14)
-            k.tube([(sx * .096, -.150, 1.165), (sx * .142, -.205, 1.165), (sx * .152, -.270, 1.120)], [.026, .030, .016], "Team", 12)  # brow
+            k.tube([(sx * .096, -.150, 1.165), (sx * .142, -.205, 1.165), (sx * .152, -.270, 1.120)], [.026, .030, .016], "Team", 12)
             k.tube([(sx * .148, -.185, 1.075), (sx * .152, -.235, 1.062), (sx * .138, -.285, 1.075)], [.010, .015, .008], "Team", 10)
         with k.cut("soft"):
             for sx in (1, -1):
@@ -172,7 +164,7 @@ def knight_head(k):
         for sx in (1, -1):
             k.ball(.034, (sx * .137, -.232, 1.112), "Dark")
             k.ball(.008, (sx * .166, -.243, 1.124), "Gold")
-    for sx in (1, -1):  # mane: combed locks on both sides of a crest
+    for sx in (1, -1):
         for i in range(9):
             t = .03 + i * .098
             p, q = crest_line(t), crest_line(min(1, t + .06))
@@ -185,9 +177,9 @@ def knight_head(k):
         with k.on("neck" if t < .72 else "mhead"), k.kind("body", join=True), k.along(p - d * .02, p + d, (0, 1, .3)):
             k.plate([(.02, -.05), (-.045, -.03), (-.075, .035), (-.055, .105), (.02, .07)], .040, "Team", (0, -.015, 0), (0, 0, 90), .010)
     with k.on("mhead"), k.kind("head", join=True):
-        for x, ln in ((0, 1), (.040, .8), (-.040, .85)):  # forelock
+        for x, ln in ((0, 1), (.040, .8), (-.040, .85)):
             k.tube([(x * .4, .0, 1.265), (x, -.115, 1.262), (x * 1.5, -.215, 1.185), (x * 1.7, -.225 - .085 * ln, 1.115 - .04 * ln)], [.024, .034, .028, .005], "Team", 12)
-    with k.on("mhead"), k.kind("gear", join=True):  # bridle
+    with k.on("mhead"), k.kind("gear", join=True):
         way = Vector((0, -.80, -.60))
         with k.along((0, -.475, .868), Vector((0, -.475, .868)) + way, (0, -.6, .8)):
             k.torus(.104, .0125, (0, .034, 0), "Gold", s=(1, 1.36, 1))
@@ -241,7 +233,7 @@ def bishop(k):
             brass(k, .286, h + 1.50, .013)
             k.lathe([(.040, h + 2.135), (.052, h + 2.150), (.040, h + 2.170), (.030, h + 2.180)], "Gold", seg=30)
             k.ball(.066, (0, 0, h + 2.235), "Gold")
-            with k.facing((0, -.313, h + 1.665), (0, -1, .10)):  # a cross on the mitre
+            with k.facing((0, -.313, h + 1.665), (0, -1, .10)):
                 k.plate([(-.014, -.10), (.014, -.10), (.014, .020), (.055, .020), (.055, .048), (.014, .048), (.014, .10), (-.014, .10), (-.014, .048), (-.055, .048), (-.055, .020), (-.014, .020)], .026, "Gold", bevel=.004)
 
 
@@ -261,7 +253,7 @@ def queen(k):
         with k.kind("head", join=True):
             k.lathe([(.16, z - .02), (.20, z + .01), (.215, z + .08), (.265, z + .20), (.345, z + .36), (.395, z + .455), (.405, z + .50), (.34, z + .51)], seg=64)
             n = 9
-            for i in range(n):  # points of the coronet
+            for i in range(n):
                 a = math.tau * (i + .5) / n
                 with k.at((math.cos(a) * .372, math.sin(a) * .372, z + .47), 0, 15, math.degrees(a)):
                     k.plate([(-.112, -.02), (.112, -.02), (.080, .055), (.030, .135), (0, .205), (-.030, .135), (-.080, .055)], .060, "Team", (0, 0, 0), (0, 0, 90), .014)
@@ -302,7 +294,7 @@ def king(k):
             for i in range(10):
                 a = math.tau * (i + .5) / 10
                 k.ball(.026, (math.cos(a) * .425, math.sin(a) * .425, z + .520), "Red" if i % 2 else "Gold")
-            for i in range(4):  # arches over the cap
+            for i in range(4):
                 a = math.tau * (i + .5) / 4
                 k.tube([(math.cos(a) * q, math.sin(a) * q, zz) for q, zz in ((.415, z + .57), (.385, z + .665), (.25, z + .745), (.05, z + .785))], [.020, .024, .022, .020], "Gold", 12)
         with k.kind("head", join=True):

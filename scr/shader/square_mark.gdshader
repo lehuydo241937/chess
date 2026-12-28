@@ -1,4 +1,3 @@
-// The glow on a square. shape: 0 step here, 1 attack, 2 target, 3 selected, 4 last move, 5 pointer
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, shadows_disabled, depth_draw_never;
 

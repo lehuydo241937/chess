@@ -1,9 +1,6 @@
-## Part D of docs/TEST_PLAN_SKILLS.md: is it shown correctly?
 extends EffectCase
 
 const C := preload("res://tests/test_effects_c.gd")
-
-# --- D1 The words at the pointer -----------------------------------------
 
 func test_d1_the_pointer_tells_what_a_blow_does() -> void:
 	for blow in C.BLOWS + [["attack", [IRON, "Archer"], 1], ["infest", "", 0], ["spore_burst", [ELD, "Archer"], 0]]:
@@ -49,7 +46,6 @@ func test_d1_the_pointer_tells_what_a_blow_does() -> void:
 					yes("part" in told, what)
 
 func test_d1_the_pointer_tells_about_who_does_it() -> void:
-	# What a visible thing does to the attacker: Thorn Mail, a dying Virus host.
 	var s := duel()
 	var by := s.add_hero(0, "Pawn", "Archer", sq("d4"))
 	s.add_piece(1, "Rook", sq("d5")).items = ["thorn_mail"]
@@ -61,9 +57,6 @@ func test_d1_the_pointer_tells_about_who_does_it() -> void:
 	told = foretold(s, {"t": "move", "id": by.id, "to": sq("d5")})
 	yes("infected 2 of 5" in told, "Virus host: " + told)
 
-# --- D3 The warning about the King ---------------------------------------
-
-## Can `side` kill the King with up to `left` attacks? Tries every order.
 func can_kill(s: GameState, side: int, left: int) -> bool:
 	if s.winner == side:
 		return true
@@ -128,8 +121,6 @@ func test_d3_the_king_warning_is_right() -> void:
 				eq(warned, real, "%s, shield %d, scales %d, parts %s" % [made, k.shield, k.armor, k.parts.map(func(p): return [p.hp, p.trap])])
 	yes(alarms > 60, "enough dangerous positions: %d" % alarms)
 	eq(wrong, 0, "wrong warnings of 700")
-
-# --- D4 The panel --------------------------------------------------------
 
 func test_d4_the_panel_tells_the_state() -> void:
 	var s := duel()

@@ -1,16 +1,12 @@
-## What goes over the network: a match as one player may know it, in plain data, and back.
-## The server and the game both use this file, so they always speak the same language.
 class_name Wire
 extends RefCounted
 
-## Goes up when the messages or the rules in the scripts change. Changes in the data files are noticed by themselves.
 const PROTOCOL := 1
 const FILES := ["res://data/cards.json", "res://data/skills.json", "res://scripts/piece_config.json"]
-const LARGEST := 4 << 20  ## bytes: no message unpacks to more than this
+const LARGEST := 4 << 20
 
 static var _version := ""
 
-## The same on both ends if they play by the same rules.
 static func version() -> String:
 	if _version == "":
 		var all := str(PROTOCOL)
@@ -19,26 +15,18 @@ static func version() -> String:
 		_version = all.sha256_text().left(12)
 	return _version
 
-# --- Bytes ---------------------------------------------------------------
-
-## From the server, which has much to tell.
 static func pack(m: Dictionary) -> PackedByteArray:
 	return var_to_bytes(m).compress(FileAccess.COMPRESSION_DEFLATE)
 
 static func unpack(bytes: PackedByteArray) -> Dictionary:
 	return read(bytes.decompress_dynamic(LARGEST, FileAccess.COMPRESSION_DEFLATE)) if not bytes.is_empty() else {}
 
-## Plain bytes, as the players send them. Nonsense gives {}.
 static func read(bytes: PackedByteArray) -> Dictionary:
 	if bytes.size() < 8 or bytes.decode_u32(0) & 0xff != TYPE_DICTIONARY:
 		return {}
 	var m = bytes_to_var(bytes)
 	return m if m is Dictionary else {}
 
-# --- A match -------------------------------------------------------------
-
-## The match as `side` may know it. Of the enemy's cards and traps only the number is told,
-## and nothing about what comes next: not the dice, not the order of their own deck.
 static func view(s: GameState, side: int) -> Dictionary:
 	var units := {}
 	var hidden := 0
@@ -82,12 +70,9 @@ static func _filled(o: Object, d: Dictionary) -> Object:
 		o.set(what, d[what])
 	return o
 
-# --- What has happened ---------------------------------------------------
-
 static func _is_secret(card: String) -> bool:
 	return GameData.cards[card].type == "Trap"
 
-## The events as `side` may see them. A card without a name lies face down.
 static func told(events: Array, side: int) -> Array:
 	var out: Array = []
 	for e in events:
@@ -97,19 +82,15 @@ static func told(events: Array, side: int) -> Array:
 					continue
 			"card":
 				if e.side != side and _is_secret(e.card):
-					# What follows it is only the trap that is set, and where.
 					return out + [{"e": "card", "side": e.side, "card": "", "id": 0, "to": Vector2i.ZERO}]
 		out.append(e)
 	return out
 
-## An action of `by` as `side` may see it.
 static func told_action(a: Dictionary, by: int, side: int) -> Dictionary:
 	if a.t == "card" and by != side and _is_secret(a.card):
 		return {"t": "card", "card": "", "to": Vector2i.ZERO, "section": ""}
 	return a
 
-## An action that came over the network, with nothing in it but what belongs there; {} if it
-## is none. Whether it is allowed is for the rules to say.
 static func clean(a: Variant) -> Dictionary:
 	if not a is Dictionary or not a.get("t") is String:
 		return {}

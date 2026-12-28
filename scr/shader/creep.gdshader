@@ -1,4 +1,3 @@
-// The ground under an Eldritch transformation: living creep, or a circle with an eye.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, cull_disabled;
 
@@ -8,7 +7,7 @@ uniform vec4 glow : source_color = vec4(1.0);
 uniform bool ritual = false;
 uniform float open = 0.0;
 uniform float turned = 0.0;
-uniform float lid = 0.0; // how far the eye is open
+uniform float lid = 0.0;
 
 float band(float r, float at, float wide) {
 	return smoothstep(wide, wide * 0.4, abs(r - at));
@@ -29,7 +28,6 @@ void fragment() {
 		color += glow.rgb * smoothstep(0.10, 0.0, edge - r) * 0.5;
 	} else {
 		r /= max(open, 0.001);
-		// Two rings with signs between them, turning against each other.
 		float cell = (a / 6.2832 + 0.5) * 18.0 + turned * 1.2;
 		vec2 q = vec2(fract(cell) - 0.5, (r - 0.855) / 0.105);
 		float id = floor(mod(cell, 18.0));
@@ -40,7 +38,6 @@ void fragment() {
 		float s = 1.2566;
 		float star = r * cos(mod(b, s) - s * 0.5);
 		v += band(star, 0.52, 0.016) + band(r * cos(mod(b * 1.0 + 0.6283, s) - s * 0.5), 0.36, 0.014);
-		// The way down, and what looks up from it.
 		float hole = smoothstep(0.66, 0.50, r);
 		float swirl = 0.5 + 0.5 * sin(a * 4.0 + r * 16.0 - turned * 9.0);
 		float eye = smoothstep(0.03, -0.03, abs(p.y / max(open, 0.001)) - 0.40 * lid * (1.0 - pow(abs(p.x / max(open, 0.001)) / 0.56, 2.0)));

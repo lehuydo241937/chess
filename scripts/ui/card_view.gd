@@ -1,11 +1,8 @@
-## One playing card. Drawn at full size and scaled down while it sits in the hand.
 class_name CardView
 extends Control
 
 const SIZE := Vector2(240, 344)
-## The opening for the picture in the frame.
 const WINDOW := Rect2(13, 13, 214, 154)
-## Height of the pieces with their prices on a rite.
 const PRICE_ROW := 36.0
 
 var card := ""
@@ -14,7 +11,6 @@ var playable := true:
 	set(value):
 		playable = value
 		_dim()
-## Being read: shown clearly even if it cannot be played.
 var lifted := false:
 	set(value):
 		lifted = value
@@ -24,9 +20,9 @@ var chosen := false:
 		chosen = value
 		_glow()
 
-var _back := Panel.new()     ## shadow, and light around a chosen card
-var _face := Control.new()   ## everything that turns over
-var _cover: TextureRect      ## its back, while it is face down
+var _back := Panel.new()
+var _face := Control.new()
+var _cover: TextureRect
 var _shade: Panel
 
 func _init(card_id := "", card_faction := "", face_down := false) -> void:
@@ -150,7 +146,6 @@ func _fill_front() -> void:
 	_shade.visible = false
 	_face.add_child(_shade)
 
-## What a rite costs for each piece: name -> mana.
 func prices() -> Dictionary:
 	var out := {}
 	for base in ["Pawn", "Knight", "Bishop", "Rook", "Queen", "King"]:
@@ -183,7 +178,6 @@ func _price_row() -> Control:
 		row.add_child(pair)
 	return row
 
-## Comes face down and turns over.
 func turn_over() -> void:
 	if Session.instant:
 		return
@@ -194,7 +188,6 @@ func turn_over() -> void:
 	t.tween_callback(_cover.queue_free)
 	t.tween_property(_face, "scale:x", 1.0, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 
-## A lifted card keeps the strip below it, or it would drop and jump at the screen's edge.
 func _has_point(at: Vector2) -> bool:
 	return Rect2(Vector2.ZERO, SIZE).grow_side(SIDE_BOTTOM, 40.0 if lifted else 0.0).has_point(at)
 

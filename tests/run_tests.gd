@@ -1,12 +1,10 @@
-## Headless test runner.
-## godot --headless --path . -s tests/run_tests.gd -- [file_name_filter]
 extends SceneTree
 
 func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	root.get_node("Session").file = ""  # the save belongs to the player
+	root.get_node("Session").file = ""
 	var filter := ""
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:

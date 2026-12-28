@@ -1,10 +1,8 @@
 extends ViewCase
-## Pieces breathe while they stand, and fight and cast with their whole body.
 
 func playing(p: ChessPiece) -> Array:
 	return p.players().map(func(a: AnimationPlayer): return str(a.current_animation))
 
-## Waits until the piece does `what`; false if it does not within a second.
 func does(p: ChessPiece, what: String) -> bool:
 	var from := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - from < 1000:

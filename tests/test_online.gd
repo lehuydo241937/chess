@@ -1,5 +1,3 @@
-## Playing over the network, as the player sees it. The line to the server is a pretended one,
-## the server at its other end is real.
 extends ViewCase
 
 class Line extends RefCounted:
@@ -25,7 +23,7 @@ const FRIEND := 500
 var lobby := Lobby.new()
 var lines: Array[Line] = []
 var reachable := true
-var friend := {}   ## the last thing the other player was sent
+var friend := {}
 var token := ""
 
 func _init() -> void:
@@ -70,7 +68,6 @@ func end() -> void:
 func befriend(more := {}) -> void:
 	lobby.hear(FRIEND, {"t": "play", "want": "open", "version": Wire.version(), "faction": DRG, "style": "Wings and Claws", "time": 60}.merged(more, true))
 
-## A match against the friend, on screen. `side` is what the player at the screen gets.
 func start(side: int, time := 60) -> MatchMonitor:
 	for i in 60:
 		befriend({"time": time})
@@ -94,8 +91,6 @@ func real() -> GameState:
 
 func texts(c: Node) -> Array:
 	return c.find_children("*", "Label", true, false).filter(func(l): return l.is_visible_in_tree()).map(func(l): return l.text)
-
-# --- Getting there -------------------------------------------------------
 
 func test_opening_a_room_gives_a_code() -> void:
 	Online.play("open", IRON, "Technology Advancing", 120)
@@ -140,8 +135,6 @@ func test_leaving_the_room_closes_it() -> void:
 	befriend({"want": "join", "code": code})
 	eq(friend.why, "code", "nobody can come any more")
 	end()
-
-# --- The match on screen -------------------------------------------------
 
 func test_the_match_comes_from_the_server() -> void:
 	for side in 2:
@@ -232,7 +225,7 @@ func test_a_whole_match_on_screen() -> void:
 
 func test_what_the_server_refuses_is_taken_back() -> void:
 	var w := start(0)
-	real().players[0].ap = 0  # the server knows better
+	real().players[0].ap = 0
 	w.click_cell(sq("e2"))
 	w.click_cell(sq("e4"))
 	pump(w)
@@ -240,8 +233,6 @@ func test_what_the_server_refuses_is_taken_back() -> void:
 	eq([w.busy, w.state.players[0].ap], [false, 0], "the match as the server has it")
 	close(w)
 	end()
-
-# --- Time ----------------------------------------------------------------
 
 func test_the_clock_belongs_to_the_room() -> void:
 	Session.turn_time = 180
@@ -266,8 +257,6 @@ func test_the_clock_belongs_to_the_room() -> void:
 	Session.turn_time = 0
 	close(w)
 	end()
-
-# --- Leaving -------------------------------------------------------------
 
 func test_giving_up_asks_first() -> void:
 	var w := start(0)
@@ -366,8 +355,6 @@ func test_a_match_that_is_no_longer_there() -> void:
 	close(w)
 	end()
 
-# --- The screen before it ------------------------------------------------
-
 func open_setup() -> SetupView:
 	Session.computer = [false, true]
 	Session.factions = [IRON, DRG]
@@ -395,7 +382,6 @@ func test_two_people_play_here_or_online() -> void:
 	v.menu.free()
 	end()
 
-## The version for strangers is built without the address of the server.
 func test_without_a_server_nobody_is_asked_to_play_online() -> void:
 	Connection.place = "res://data/there_is_none.json"
 	eq(Connection.address(), "", "no address")

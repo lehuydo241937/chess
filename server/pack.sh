@@ -1,5 +1,4 @@
 #!/bin/sh
-# Puts together what the server needs, in build/server: the rules, the data and the files of this folder.
 set -e
 cd "$(dirname "$0")/.."
 OUT=build/server

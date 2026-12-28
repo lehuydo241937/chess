@@ -1,10 +1,3 @@
-"""The players: what every sound of the pieces and of the match is made with.
-
-Only recordings of instruments (recordings/, see its README) are used: cut, damped with the hand,
-played faster or slower, and put into small rhythms. Nothing is computed and no echo is added.
-Each side is a small group of players: plain chess pieces are woodblocks and a wooden box, Iron has
-anvils, brake drums, a rope snare and a slapstick, the Pact scrapes and rattles, dragons bring the
-gongs, cymbals and drums of an opera, Aether is wound up."""
 import os
 import sys
 import wave
@@ -23,7 +16,6 @@ _kept = {}
 
 
 def seed(name, i):
-    """The same sound comes out every time, whichever others are made with it."""
     global rng
     rng = np.random.default_rng(sum(ord(c) * (j + 3) for j, c in enumerate(name)) * 10 + i)
 
@@ -36,8 +28,6 @@ def rec(name):
 
 
 def hit(name, hold=.09, speed=1.0, to=None, start=0.0, fall=None, rise=0.0):
-    """One stroke. After `hold` seconds a hand lies on the instrument. speed: 1 as recorded, slower is
-    lower. to: the speed at the end. start: from where in the recording."""
     y = rec(name)[int(start * SR):]
     fall = fall or max(.012, hold * .22)
     n = int((hold + 6 * fall) * SR)
@@ -54,7 +44,6 @@ def hit(name, hold=.09, speed=1.0, to=None, start=0.0, fall=None, rise=0.0):
 
 
 def play(*notes):
-    """(when, stroke, how loud). Nobody plays exactly on time or equally loud."""
     notes = [(max(0, t + (rng.uniform(-.004, .004) if t else 0)), y, g * rng.uniform(.88, 1.1)) for t, y, g in notes]
     out = np.zeros(max(int(t * SR) + len(y) for t, y, _ in notes) + 1)
     for t, y, g in notes:
@@ -64,7 +53,6 @@ def play(*notes):
 
 
 def drop(names, at=0.0, gap=.13, ratio=.72, count=7, loud=.8, less=.76, hold=.05, speed=1.0):
-    """Something falls and bounces until it lies still."""
     notes = []
     for i in range(count):
         notes.append((at, hit(names[i % len(names)], hold, speed * rng.uniform(.93, 1.08)), loud * less ** i))
@@ -109,14 +97,11 @@ TINE = {n: f"Mbira6_Normal_MainSpirit_{n}_vl3_rr2" for n in ("B2_k8", "C#3_k7", 
 TING = ["triangle1_hit_mp_muted2", "triangle1_hit_mp_muted3"]
 
 
-# --- Into a file -------------------------------------------------------------
-
 def band(y, low, high=None):
     return sosfilt(butter(2, low if high is None else (low, high), "high" if high is None else "band", fs=SR, output="sos"), y)
 
 
 def loudness(y):
-    """The loudest tenth of a second, as the ear weighs it."""
     w = band(y, 90) + .7 * band(y, 1800, 9000)
     k = int(.1 * SR)
     p = np.convolve(np.pad(w ** 2, (0, k)), np.ones(k) / k, "valid")
@@ -124,7 +109,6 @@ def loudness(y):
 
 
 def save(name, y, db):
-    """As loud as the others, but never pressed flat: a stroke keeps its edge."""
     y = band(y, 45)
     y *= min(10 ** ((db - loudness(y)) / 20), .92 / np.abs(y).max())
     y = y[:np.nonzero(np.abs(y) > .0015)[0][-1] + 1]
@@ -138,7 +122,6 @@ def save(name, y, db):
 
 
 def all_of(make, jobs):
-    """Makes all sounds, or those whose name has one of the words of the command line in it. make(job) gives name, sound, loudness."""
     os.makedirs(OUT, exist_ok=True)
     jobs = [j for j in jobs if len(sys.argv) == 1 or any(a in "_".join(map(str, j)) for a in sys.argv[1:])]
     with ProcessPoolExecutor(min(8, len(jobs))) as p:

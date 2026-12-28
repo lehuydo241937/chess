@@ -1,6 +1,5 @@
 extends TestCase
 
-## Lets the computer play until the turn passes. Returns what it did.
 func play_turn(s: GameState, level: int) -> Array:
 	var side := s.turn
 	var did: Array = []
@@ -24,7 +23,6 @@ func test_takes_the_king_when_it_can() -> void:
 		eq(s.winner, 0, "level %d" % level)
 
 func test_clears_a_guard_to_reach_the_king() -> void:
-	# The archer shoots the pawn off g7 without moving in, which opens the diagonal.
 	var s := duel()
 	s.add_piece(0, "Bishop", sq("c3"))
 	s.add_piece(1, "Pawn", sq("g7"))

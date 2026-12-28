@@ -1,19 +1,15 @@
-## The tag of one player, without a word on it: the emblem of the faction, actions, what the
-## faction is working towards, and mana set into the rim. Pointing at a part explains it.
 class_name SidePlate
 extends Control
 
 const SIZE := Vector2(384, 134)
-const FAR := 0.78       ## how large the tag of the other player is
+const FAR := 0.78
 const WAITING := Color(0.62, 0.62, 0.70)
 
 var side := 0
-## At the bottom of the screen and large, or at the top and small.
 var near := true:
 	set(value):
 		near = value
 		_shape()
-## This player is playing now.
 var current := false
 
 var _skin := ""
@@ -21,9 +17,9 @@ var _ap := 0
 var _ap_of := 0
 var _mana := 0
 var _next := 0
-var _traps := 0  ## hidden ones of an enemy: that they exist is known, not where
-var _plain := 0  ## what comes next turn without anything special
-var _extra: Array[String] = []  ## and what is added to it
+var _traps := 0
+var _plain := 0
+var _extra: Array[String] = []
 var _computer := false
 var _time := 0.0
 var _view := StandingView.new()
@@ -43,7 +39,6 @@ func _z() -> float:
 func _shape() -> void:
 	custom_minimum_size = SIZE * _z()
 	size = custom_minimum_size
-	# Mana lies on the edge that looks towards the board.
 	var lift := 8.0 * _z()
 	_rim.size = Vector2(size.x - 52.0 * _z(), 40.0)
 	_rim.position = Vector2(26.0 * _z(), (lift if near else size.y - lift) - 20.0)
@@ -52,7 +47,6 @@ func _shape() -> void:
 	_view.size = Vector2(SIZE.x - 126 - 24, 40) * _z()
 	queue_redraw()
 
-## `mine`: this is the tag of the player on screen.
 func refresh(s: GameState, computer: bool, mine := true) -> void:
 	var p := s.players[side]
 	var over := s.winner != -1 or s.is_draw
@@ -94,7 +88,7 @@ func _stone(i: int) -> Rect2:
 func _draw() -> void:
 	if _skin == "":
 		return
-	if current:  # a light behind the tag of whoever is playing
+	if current:
 		var light := StyleBoxFlat.new()
 		light.bg_color = Color.TRANSPARENT
 		light.set_corner_radius_all(6)
@@ -110,10 +104,8 @@ func _draw() -> void:
 		draw_texture_rect(Dress.picture(Dress.NONE, "ap" if i < _ap else "ap_empty"), _stone(i), false)
 	_draw_count()
 
-## Where that number stands.
 var _count := Rect2()
 
-## The mana once more as a number, small, at the end of the row.
 func _draw_count() -> void:
 	var font := Look.title_font()
 	var tall := int(24 * _z())
@@ -144,14 +136,11 @@ func mana_tip() -> String:
 func emblem_tip() -> String:
 	return "%s, %s%s.%s" % [_skin, Look.SIDE_NAME[side], ", played by the computer" if _computer else "", "\nHidden traps: %d." % _traps if _traps > 0 else ""]
 
-# --- For the tests -------------------------------------------------------
-
 func mana_shown() -> Array:
 	return [_rim.full, _rim.total]
 
 func mana_picture() -> String:
 	return Dress.path(_rim.faction, "mana")
 
-## The middle of the row of mana, on screen.
 func rim_middle() -> Vector2:
 	return _rim.global_position + _rim.size / 2.0

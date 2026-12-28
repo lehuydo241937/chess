@@ -1,7 +1,5 @@
-## What is sent between the server and the players: only what each of them may know.
 extends TestCase
 
-## A match in the middle of things, played by chance.
 func midgame(factions := [ELD, AET], steps := 160, dice := 3) -> GameState:
 	var s := GameState.new_match(factions, [GameData.styles(factions[0])[0], GameData.styles(factions[1])[0]], dice)
 	var r := RandomNumberGenerator.new()
@@ -13,7 +11,7 @@ func midgame(factions := [ELD, AET], steps := 160, dice := 3) -> GameState:
 			s.apply({"t": "end"})
 		else:
 			s.apply(all[r.randi() % all.size()])
-		if s.winner != -1:  # one step back: a match that still goes on
+		if s.winner != -1:
 			before.events.clear()
 			return before
 	s.events.clear()

@@ -1,7 +1,3 @@
-## Replays matches written out by fast.cpp in the real game and compares every step: the
-## legal actions, the judgement of the computer player and the whole state afterwards.
-## With "think" it also asks the real computer player what it would have done (slow).
-## godot --headless --path . -s tools/sim/check.gd -- <think 0/1> <trace file>...
 extends SceneTree
 
 func _initialize() -> void:

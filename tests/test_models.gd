@@ -1,6 +1,4 @@
 extends ViewCase
-## Checks the exported models themselves: size, pictures, moves and the data the
-## transformation scene needs to take a model apart.
 
 const DIR := "res://scr/model/character/"
 const SPECIAL := ["egg", "dragon", "dragoneye", "mech_core", "mech_tanker", "mech_fighter", "mech_archer", "mech_supporter", "helling", "husk"]
@@ -69,7 +67,6 @@ const ALIVE := ["special/egg", "special/dragon", "special/dragoneye", "special/d
 const LAND := ["tile_plain", "tile_iron", "tile_eldritch", "tile_eldritch2", "tile_dragon", "tile_aether", "island_full"]
 const MARKS := ["mark_iron", "mark_eldritch", "mark_dragon", "mark_aether"]
 
-## Everything that stands on the board and breathes.
 func _living() -> Array:
 	var files := _heroes().map(func(h): return GameData.hero(h[0], h[1], h[2]).model)
 	files.append_array(CHESS.map(func(n): return DIR + "normal/%s.glb" % n))
@@ -129,7 +126,7 @@ func test_a_match_gets_its_heroes_ready_beforehand() -> void:
 
 func test_a_hero_can_come_on_stage_while_the_others_still_load() -> void:
 	Models.prepare([])
-	for i in 6:  # a race: once is not enough
+	for i in 6:
 		Models.prepare(["Iron Sovereignty", "Eldritch Pact"])
 		for role in ["supporter", "archer", "fighter"]:
 			var from := Time.get_ticks_msec()
@@ -140,8 +137,6 @@ func test_a_hero_can_come_on_stage_while_the_others_still_load() -> void:
 		Models.prepare([])
 
 func test_loading_leaves_the_workers_of_the_engine_free() -> void:
-	# With a hundred files at once every worker is taken, and the first new effect on screen
-	# waits for one forever.
 	Models.prepare([])
 	Models.prepare(["Iron Sovereignty", "Eldritch Pact"])
 	var most := 0
@@ -184,7 +179,6 @@ func test_every_model_stands_strikes_and_casts() -> void:
 				yes(move.length >= {"idle": 2.0, "attack": Models.STRIKE + 0.2, "skill": Models.CAST + 0.2}[what], "%s: %s is %.2f long" % [name, what, move.length])
 		m.free()
 
-## What the parts of a hero are, as {kind: how many}.
 func _kinds(file: String) -> Dictionary:
 	var n := {}
 	for m: Mesh in _meshes(file):
@@ -216,7 +210,6 @@ func test_warriors_carry_what_their_scene_puts_on() -> void:
 				var file: String = GameData.hero(f, b, r).model
 				var n := _kinds(file)
 				for kind in ["head", "torso", "shoulder", "arm", "weapon"]:
-					# The sages of the dragons wear robes, and some throw nothing but fire.
 					var instead: String = {"torso": "cloth", "weapon": "sac"}.get(kind, "")
 					yes(n.has(kind) or (f == "Dragon Soul" and n.has(instead)), "%s has a %s: %s" % [file.trim_prefix(DIR), kind, n])
 	for r in ["Supporter", "Archer", "Fighter", "Tanker"]:

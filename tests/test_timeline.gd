@@ -1,4 +1,3 @@
-## The points at the top of the screen: the last ten moves, the number of the turn and the clock.
 extends ViewCase
 
 func move(w: MatchMonitor, a: String, b: String) -> void:
@@ -130,8 +129,6 @@ func test_a_new_position_forgets_the_old_moves() -> void:
 	eq(w.history.size(), 0, "moves")
 	close(w)
 
-# --- The clock -----------------------------------------------------------
-
 func timed(seconds: int, computer := [false, false]) -> MatchMonitor:
 	var w := open([IRON, DRG], computer)
 	Session.turn_time = seconds
@@ -196,8 +193,6 @@ func test_the_line_wears_the_look_of_whoever_plays() -> void:
 	w.ui.close_curtain()
 	eq(w.ui.timeline.faction, AET, "Black")
 	close(w)
-
-# --- The beam ------------------------------------------------------------
 
 func test_the_light_turns_from_yellow_to_orange_to_red() -> void:
 	eq(Timeline.stage(1.0), "calm", "at the start")

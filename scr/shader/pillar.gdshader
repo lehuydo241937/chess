@@ -1,4 +1,3 @@
-// Column of light, fading out towards the top.
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_disabled;
 

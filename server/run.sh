@@ -1,6 +1,4 @@
 #!/bin/sh
-# Build and (re)start the Chess War server. It only listens on this machine: `tailscale funnel` brings it to the internet.
-# A restart ends the matches that are being played.
 set -e
 cd "$(dirname "$0")"
 docker build -q -t chess-war . >/dev/null

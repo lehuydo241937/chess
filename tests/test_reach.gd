@@ -1,9 +1,7 @@
-## The small maps in the piece panel must say the same as the rules.
 extends TestCase
 
 const R := 6
 
-## An empty field much larger than a board, with the Kings far away.
 func field(faction: String) -> GameState:
 	var s := GameState.blank([faction, IRON])
 	for x in range(-14, 22):
@@ -18,7 +16,6 @@ func cells_of_kind(map: Dictionary, kinds: Array) -> Array:
 	out.sort()
 	return out
 
-## Every ability with the shapes of all pieces that have it: [state, unit, ability]
 func users() -> Array:
 	var out: Array = []
 	var seen := {}
@@ -49,7 +46,6 @@ func users() -> Array:
 			out.append([s, u, id])
 	return out
 
-## The squares around `u` where a piece makes the ability usable or a target of it.
 func found_by_trying(s: GameState, u: UnitState, id: String, foe: bool) -> Array:
 	var out: Array = []
 	for x in range(-R, R + 2):

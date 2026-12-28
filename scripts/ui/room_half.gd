@@ -1,5 +1,3 @@
-## The right half of the setup screen when the other player sits somewhere else: a friend with
-## the code of a room. While somebody is looked for, it shows how that goes.
 class_name RoomHalf
 extends Control
 
@@ -8,14 +6,14 @@ const WIDE := 440.0
 var menu: MainMenu
 var _col := VBoxContainer.new()
 var _code := LineEdit.new()
-var _shown := []  ## what the column was built for
+var _shown := []
 
 func _init(m: MainMenu) -> void:
 	menu = m
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	anchor_left = 0.5
-	var shade := ColorRect.new()  # the cover of the menu is behind it
+	var shade := ColorRect.new()
 	shade.color = Color(0.03, 0.03, 0.07, 0.72)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -24,7 +22,7 @@ func _init(m: MainMenu) -> void:
 	_col.set_anchors_preset(Control.PRESET_CENTER)
 	_col.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_col.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_col.offset_left = 150  # the settings reach into this half
+	_col.offset_left = 150
 	_col.offset_right = 150
 	_col.add_theme_constant_override("separation", 18)
 	add_child(_col)
@@ -48,8 +46,6 @@ func _notification(what: int) -> void:
 func code_field() -> LineEdit:
 	return _code
 
-# --- What can be done ----------------------------------------------------
-
 func open_room() -> void:
 	menu.play_online("open")
 
@@ -60,15 +56,12 @@ func join() -> void:
 func stop() -> void:
 	Online.leave()
 
-## The turn length of the host is fine after all.
 func agree() -> void:
 	menu.accept_clash()
 
 func decline() -> void:
 	Online.clash = {}
 	refresh()
-
-# --- Showing -------------------------------------------------------------
 
 func refresh() -> void:
 	var now := [Online.stage, Online.code, Online.problem, Online.clash, menu.turn_time()]

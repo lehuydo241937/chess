@@ -1,22 +1,17 @@
-## Title screen and match setup, in front of the drawn covers.
 class_name MainMenu
 extends Control
 
-## The name of the game, drawn by tools/cover like the covers.
 const LOGO := "res://scr/ui/cover/logo.png"
 
 enum {PVE, LOCAL, ONLINE}
 const MODE_NAME := ["PVE", "Local PVP", "Online PVP"]
 const LEVEL_NAME := ComputerPlayer.LEVELS
 const LEVEL_NOTE := ["many mistakes", "few mistakes", "thinks ahead"]
-## What can be chosen as the time for one turn, in seconds, from short to long.
-## The last one is for playing online: whatever the other player wants.
 const ANY := Lobby.ANY
 const TIMES := [60, 120, 180, 0, ANY]
 const TIME_NAME := ["Blitz", "Standard", "Long", "Endless", "Any"]
 const TIME_NOTE := ["1 minute", "2 minutes", "3 minutes", "no limit", "all are fine"]
 
-## The menu begins with the setup and not with the title. Only once.
 static var opens_setup := false
 
 var _cover := Cover.new()
@@ -28,7 +23,7 @@ var _faction: Array = Session.factions.duplicate()
 var _style: Array = Session.styles.duplicate()
 var _level := 1
 var _time := 120
-var _any_time := false  ## online instead of _time
+var _any_time := false
 
 func _ready() -> void:
 	_level = Session.level
@@ -51,8 +46,6 @@ func _ready() -> void:
 
 func cover() -> Cover:
 	return _cover
-
-# --- Pages ---------------------------------------------------------------
 
 func _show_page(p: Control) -> void:
 	if _page != null:
@@ -120,13 +113,10 @@ func _centered(panel: Control) -> Control:
 func _quit() -> void:
 	get_tree().quit()
 
-# --- Match setup ---------------------------------------------------------
-
 func open_setup() -> void:
 	_check_choices()
 	_show_page(SetupView.new(self))
 
-## The setup, while it is open.
 func setup() -> SetupView:
 	return _page as SetupView
 
@@ -134,7 +124,6 @@ func _refresh() -> void:
 	if setup() != null:
 		setup().refresh()
 
-## Against the computer, or two people: at this PC, or one of them somewhere else.
 func choose_mode(to: int) -> void:
 	if is_online() and to != ONLINE:
 		Online.leave()
@@ -143,7 +132,6 @@ func choose_mode(to: int) -> void:
 	_check_choices()
 	_refresh()
 
-## The names of the ways to play. Online only if there is a server.
 static func modes() -> Array:
 	return MODE_NAME if Connection.address() != "" else MODE_NAME.slice(0, ONLINE)
 
@@ -158,7 +146,6 @@ func play_online(want: String, code := "") -> void:
 	Session.save()
 	Online.play(want, _faction[_human], _style[_human], turn_time(), code)
 
-## Into the room that has another turn length than the one that was asked for.
 func accept_clash() -> void:
 	Online.play("join", _faction[_human], _style[_human], Online.clash.time, Online.clash.code)
 
@@ -168,12 +155,10 @@ func _on_line() -> void:
 	if is_online() and Online.stage == Connection.PLAYING and not Session.instant:
 		get_tree().change_scene_to_file("res://scenes/world.tscn")
 
-## A room that is open already takes over what is changed.
 func tell_room() -> void:
 	if is_online():
 		Online.change(_faction[_human], _style[_human], turn_time())
 
-## The player takes faction and deck along to the other side.
 func set_human_side(side: int) -> void:
 	if side != _human:
 		_human = side
@@ -181,7 +166,6 @@ func set_human_side(side: int) -> void:
 		_style.reverse()
 	_refresh()
 
-## People play what they have unlocked. The computer plays everything.
 func may_play(side: int, faction: String) -> bool:
 	return Session.is_unlocked(faction) or (against_computer() and side != _human)
 
@@ -207,8 +191,6 @@ func choose_level(to: int) -> void:
 	_level = to
 	_refresh()
 
-## Seconds for each turn, 0 without a clock, or ANY. An open room hears of it if this is the
-## last word.
 func choose_time(seconds: int, for_good := true) -> void:
 	_any_time = seconds == ANY
 	Session.any_time = _any_time
@@ -221,7 +203,6 @@ func choose_time(seconds: int, for_good := true) -> void:
 func against_computer() -> bool:
 	return _mode == PVE
 
-## The side of the left half: the person at the screen, or the first of two.
 func human_side() -> int:
 	return _human
 

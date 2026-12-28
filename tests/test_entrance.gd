@@ -1,9 +1,7 @@
 extends ViewCase
-## The scene shown when a piece turns into something new.
 
 var _shown := []
 
-## A match with animations on. Remembers every scene that is shown as "Name full" or "Name short".
 func live(factions: Array, s: GameState, speed := 60.0) -> MatchMonitor:
 	var w := open(factions)
 	set_up(w, s)
@@ -30,7 +28,6 @@ func pawns(faction: String) -> GameState:
 func rite(w: MatchMonitor, card: String, n: String) -> void:
 	await w.do({"t": "card", "card": card, "to": sq(n), "section": ""})
 
-## Anything the scene changed and did not put back.
 func leftovers(w: MatchMonitor) -> String:
 	var bad: Array[String] = []
 	for p: ChessPiece in w.pieces.values():

@@ -1,23 +1,21 @@
-## One half of the setup screen: the picture of a deck, and below it the four logos. Whoever
-## picks one sees them turn over into the two decks of that faction.
 class_name DeckHalf
 extends Control
 
 const FADE := 0.35
-const KEYS := [["A", "D", "W", "S"], ["←", "→", "↑", "↓"]]  ## before, next, open, back
+const KEYS := [["A", "D", "W", "S"], ["←", "→", "↑", "↓"]]
 
 var menu: MainMenu
 var right: bool
 var guide := KeyGuide.new()
 var _tray := FlipTray.new()
 var _picture: TextureRect
-var _behind := Control.new()  ## where the pictures are
+var _behind := Control.new()
 var _who := Look.label("", 38, Look.IVORY, true)
 var _side_name := Look.label("", 26, Look.IVORY, true)
 var _name := Look.label("", 46, Look.IVORY, true)
 var _line := Look.paragraph("", 22, Look.IVORY)
-var _open_for := ""   ## the faction whose decks are up
-var _laid := []       ## what the tray was laid out for
+var _open_for := ""
+var _laid := []
 
 func _init(m: MainMenu, at_right: bool) -> void:
 	menu = m
@@ -62,21 +60,19 @@ func _init(m: MainMenu, at_right: bool) -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_outline(l)
 		said.add_child(l)
-	_line.custom_minimum_size.y = 58  # two lines, so nothing jumps
+	_line.custom_minimum_size.y = 58
 	foot.add_child(_tray)
 	foot.add_child(guide)
 
 func side() -> int:
 	return 1 - menu.human_side() if right else menu.human_side()
 
-## What can be picked right now: the factions, or the two decks of one.
 func shown() -> Array:
 	return GameData.styles(menu.faction_of(side())) if _tray.turned else GameData.FACTIONS
 
 func turning() -> bool:
 	return _tray.moving()
 
-## The logo of a faction or the card of a deck.
 func option(what: String) -> Button:
 	if what in GameData.FACTIONS:
 		return _tray.fronts[GameData.FACTIONS.find(what)]
@@ -84,8 +80,6 @@ func option(what: String) -> Button:
 
 func picture() -> TextureRect:
 	return _picture
-
-# --- Picking -------------------------------------------------------------
 
 func pick(what: String) -> void:
 	if not what in shown():
@@ -104,7 +98,6 @@ func turn_back() -> void:
 	_tray.turn(false)
 	_tell()
 
-## Goes on to the next logo or deck that can be picked. The picture goes along.
 func step(way: int) -> void:
 	var all := shown()
 	var now: String = menu.style_of(side()) if _tray.turned else menu.faction_of(side())
@@ -123,12 +116,10 @@ func step(way: int) -> void:
 func _open() -> void:
 	pick(menu.faction_of(side()))
 
-# --- Showing -------------------------------------------------------------
-
 func refresh() -> void:
 	var faction: String = menu.faction_of(side())
 	var style: String = menu.style_of(side())
-	if _tray.turned and faction != _open_for:  # a second player may not have what the computer had
+	if _tray.turned and faction != _open_for:
 		_open_for = ""
 		_tray.turn(false)
 	var laid := [faction, style, GameData.FACTIONS.map(func(f): return menu.may_play(side(), f))]
@@ -143,7 +134,7 @@ func refresh() -> void:
 		_tray.lay(fronts, backs)
 	_show_picture(Look.splash(faction, style))
 	_who.text = ["You", "Computer"][int(right)] if menu.against_computer() or menu.is_online() else ["Player 1", "Player 2"][int(right)]
-	_side_name.text = "" if menu.is_online() else Look.SIDE_NAME[side()]  # the server draws lots
+	_side_name.text = "" if menu.is_online() else Look.SIDE_NAME[side()]
 	_side_name.add_theme_color_override("font_color", Look.SIDE[side()])
 	_tell()
 
@@ -183,11 +174,9 @@ func _show_picture(file: String) -> void:
 	tween.tween_property(t, "scale", Vector2.ONE, FADE * 1.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.chain().tween_callback(old.queue_free)
 
-## What a wide screen has no room for is cut off at the foot, never at the head.
 func _fit() -> void:
 	_behind.size = Vector2(size.x, maxf(size.y, size.x * 9.0 / 8.0))
 
-## Darkness that comes in from the foot (`to` is 0.8) or from the top (`to` is 0).
 func _shade(from: float, to: float, much: float) -> TextureRect:
 	var t := TextureRect.new()
 	var g := GradientTexture2D.new()

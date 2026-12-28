@@ -1,6 +1,5 @@
 extends TestCase
 
-# --- Iron Sovereignty ---
 func test_scholar_research_raises_the_tier_and_hero_hp() -> void:
 	var s := duel()
 	var b := s.add_hero(0, "Bishop", "Supporter", sq("c3"))
@@ -96,7 +95,6 @@ func test_ability_cooldown() -> void:
 	pass_turns(s, 2)
 	yes(use(s, t, "fortify"), "two turns later")
 
-# --- Eldritch Pact ---
 func test_structures_do_not_move_but_spawn() -> void:
 	var s := duel(ELD)
 	var hive := s.add_hero(0, "Pawn", "Supporter", sq("d3"))
@@ -293,7 +291,6 @@ func test_creep_infects_enemies_and_level_two_grows_hellings() -> void:
 			hell += 1
 	eq(hell, 1, "one grew")
 
-# --- Dragon Soul ---
 func test_egg_of_wings_hatches_a_dragon_with_scales() -> void:
 	var s := duel(DRG)
 	var k := s.unit_at(sq("a1"))
@@ -347,7 +344,6 @@ func test_roar_pushes_but_not_kings() -> void:
 	eq(p.pos, sq("e5"), "pushed away")
 	eq(s.unit_at(sq("h8")).base, "King", "king stays")
 
-# --- Aether-Mech ---
 func test_captures_leave_scrap_that_evolves_a_hero() -> void:
 	var s := duel(AET)
 	var r := s.add_hero(0, "Rook", "Fighter", sq("d1"))

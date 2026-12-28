@@ -1,11 +1,8 @@
-## The look of the interface: every faction has its own frames, buttons, cards and mana. The
-## pictures are rendered by tools/blender/interface.py, twice as large as they are shown.
 class_name Dress
 extends RefCounted
 
 const DIR := "res://scr/ui/skin/"
-const NONE := ""  ## the menu, and cards that belong to no faction
-## fill: inside of panels. accent: numbers and headings. glow: whatever is lit.
+const NONE := ""
 const SETS := {
 	NONE: {"key": "normal", "fill": Color("14141f"), "accent": Color("f0c35e"), "glow": Color("7fc4ff"), "mana": "Mana"},
 	"Iron Sovereignty": {"key": "iron", "fill": Color("0f141b"), "accent": Color("eab676"), "glow": Color("ff8a3a"), "mana": "Bolts"},
@@ -18,7 +15,6 @@ const KNOB := 72
 const TRACK := '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="72"><rect x="8" y="16" width="112" height="40" rx="20" fill="#%s" stroke="#%s" stroke-width="4"/></svg>'
 
 static var _themes := {}
-## Pictures that are drawn by hand have to be held by somebody, or they vanish at once.
 static var _held := {}
 static var _halo: GradientTexture2D
 
@@ -42,7 +38,6 @@ static func accent(faction: String) -> Color:
 static func glow(faction: String) -> Color:
 	return SETS[faction].glow
 
-## The border of a panel. `zoom` 0.5 is its full size; small panels want a thinner one.
 static func frame(faction: String, zoom := 0.36, pad := 20.0, opaque := 0.95) -> SkinBox:
 	return SkinBox.new(picture(faction, "frame"), 128, zoom, Color(fill(faction), opaque), 40, pad)
 
@@ -52,7 +47,6 @@ static func button(faction: String, tint := Color.WHITE, zoom := 0.36) -> SkinBo
 	b.whole = true
 	return b
 
-## Everything that is not drawn by hand takes its look from here.
 static func theme(faction: String) -> Theme:
 	if not _themes.has(faction):
 		var t: Theme = Look.theme().duplicate()
@@ -63,7 +57,7 @@ static func theme(faction: String) -> Theme:
 		t.set_stylebox("disabled", "Button", button(faction, Color(0.62, 0.62, 0.66, 0.8)))
 		for look in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
 			var wide: SkinBox = button(faction, t.get_stylebox(look if look != "hover_pressed" else "hover", "Button").tint)
-			wide.content_margin_left = 34  # its text stands at the side, where the ornaments are
+			wide.content_margin_left = 34
 			t.set_stylebox(look, "CheckButton", wide)
 		t.set_color("font_pressed_color", "Button", accent(faction))
 		t.set_meta("faction", faction)
@@ -77,7 +71,6 @@ static func theme(faction: String) -> Theme:
 		_themes[faction] = t
 	return _themes[faction]
 
-## What this is drawn as: the nearest thing above it that wears something decides.
 static func of(n: Node) -> String:
 	while n != null:
 		if n.has_meta("faction"):
@@ -87,8 +80,6 @@ static func of(n: Node) -> String:
 		n = n.get_parent()
 	return NONE
 
-## The sign of the faction as the button of a line or a switch, twice as large as it is shown.
-## `track` is the drawing of what it slides in, `x` where in it the sign is.
 static func _drawn(faction: String, track: String, x: int) -> Texture2D:
 	var sign := picture(faction, "emblem").get_image()
 	if sign.is_compressed():
@@ -105,7 +96,6 @@ static func _drawn(faction: String, track: String, x: int) -> Texture2D:
 	t.set_size_override(all.get_size() / 2)
 	return t
 
-## A soft round light, white in the middle.
 static func halo() -> Texture2D:
 	if _halo == null:
 		var g := Gradient.new()

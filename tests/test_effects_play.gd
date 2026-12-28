@@ -1,4 +1,3 @@
-## Part D2 of docs/TEST_PLAN_SKILLS.md: every ability and card in the real scene, with its animation.
 extends ViewCase
 
 func test_d2_every_ability_and_card_can_be_seen() -> void:
@@ -166,7 +165,7 @@ func test_d2_growing_on_the_last_row_and_climbing_out() -> void:
 		if f in [ELD, DRG]:
 			s.place(s.king_of(1), sq("h5"))
 			u = s.add_hero(0, "Pawn", "Fighter" if f == ELD else "Archer", sq("d7"))
-			for c in ["c8", "e8", "c7", "e7"]:  # friends that have to step aside
+			for c in ["c8", "e8", "c7", "e7"]:
 				s.add_piece(0, "Knight", sq(c))
 			acts = [{"t": "move", "id": u.id, "to": sq("d8")}]
 		elif f == "mech":
@@ -176,7 +175,7 @@ func test_d2_growing_on_the_last_row_and_climbing_out() -> void:
 			for i in 3:
 				s.add_hero(1, "Pawn", GameData.ROLES[i], v(i, 7))
 			SkillRules._assemble(s, u)
-			for c in ["d3", "a6", "h6"]:  # each of them destroys a part
+			for c in ["d3", "a6", "h6"]:
 				var foe := s.add_hero(0, "Rook", "Archer", sq(c))
 				foe.next_bonus = 9
 				acts.append({"t": "move", "id": foe.id, "to": Vector2i.MAX})
