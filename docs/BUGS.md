@@ -19,6 +19,7 @@ Open. Nobody has repaired these yet. An empty list means that nothing is known.
 
 | No. | Found | What is wrong | Where |
 |---|---|---|---|
+| B037 | 2026-12-29 | Players outside of the private network often cannot reach the server: the public entry of Tailscale takes the connection, but the secure handshake never ends, so the game says that the server cannot be reached. The server itself answers. First all four addresses of the entry failed, about 20 minutes after a restart of Tailscale two of them worked again. Way around it: the tunnel in `server/README.md` | Tailscale on the home server, `server/README.md` |
 
 ## Yellow cards
 

@@ -61,6 +61,19 @@ godot --headless --path . --export-release Windows build/ChessWar.exe
 In the editor: *Project > Export > Windows > Export Project*, without *Export With Debug*.
 The result is one file of about 1 GB that needs nothing else to run.
 
+**An installer** for friends, with online play, comes from the finished `build/ChessWar.exe` and needs Inno Setup 6
+(`winget install JRSoftware.InnoSetup --scope user`) and `build/itch/LICENSES.txt`:
+
+```
+python tools/installer.py --server wss://<address>
+python tools/installer.py --server wss://<address> --check
+```
+
+It makes `build/ChessWar-Setup-vX.Y.Z.exe`. The shortcuts it creates carry the address (which one: `server/README.md`),
+so a new address needs a new installer. Without `--server` the game uses the address in `data/online.json`. `--check`
+installs it into an empty folder, compares everything and removes it. Packing takes about three minutes. The light
+compression is on purpose: a stronger one saves 90 MB, but then unpacking takes a minute longer.
+
 **For strangers** there is a version without online play. It is built without `data/online.json`, so the
 address of the server is not in it, and the menu only offers PVE and Local PVP. `LICENSES.txt` has to
 go with it. The text of the page on itch.io is `docs/ITCH_PAGE.md`, its pictures are in `docs/screenshots`.

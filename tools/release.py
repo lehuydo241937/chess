@@ -19,15 +19,18 @@ def put_away(target):
     if not target.exists():
         return
     made = time.strftime("%Y-%m-%d-%H%M%S", time.localtime(target.stat().st_mtime))
-    folder = BUILD / "old" / made
+    folder = target.parent / "old" / made
     folder.mkdir(parents=True)
     target.rename(folder / target.name)
-    print("earlier zip is now", folder / target.name)
+    print("the earlier one is now", folder / target.name)
+
+
+def version():
+    return re.search(r'config/version="(\d+\.\d+\.\d+)"', (ROOT / "project.godot").read_text(encoding="utf-8"))[1]
 
 
 def main():
-    version = re.search(r'config/version="(\d+\.\d+\.\d+)"', (ROOT / "project.godot").read_text(encoding="utf-8"))[1]
-    target = BUILD / f"ChessWar-v{version}.zip"
+    target = BUILD / f"ChessWar-v{version()}.zip"
     if not has_icon(BUILD / "ChessWar.exe"):
         raise SystemExit("ChessWar.exe has no icon. Build it again, and never two versions at the same time.")
     put_away(target)

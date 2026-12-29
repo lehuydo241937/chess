@@ -411,6 +411,12 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 - **Where:** `tools/tests.py`; `tools/comments.py`; `tools/release.py`; `tools/licenses.gd`; `tools/film.gd`; `tools/gif.py`; `server/pack.sh`; `server/run.sh`
 - **Tests:** `test_build.gd` looks at the finished game; the tools say themselves what they found
 
+### Installer
+- **What:** One file that sets up the game with online play on a PC.
+- **Does:** Copies the game into the folder of the user, without the rights of an administrator, makes shortcuts on the desktop and in the start menu, and can be removed in the settings of Windows. With `--server` the shortcuts carry the address for online play. An earlier installer of the same version is moved out of the way. Saves are never touched.
+- **Where:** `tools/installer.py` `pictures` `build` `check`; `tools/installer.iss`
+- **Tests:** none, `installer.py --check` installs it into an empty folder, compares the files and the shortcuts, and removes it again
+
 ### Models, pictures and sounds
 - **What:** The scripts that made what is in `scr/`.
 - **Does:** Models in Blender, covers, card pictures, sounds and music.

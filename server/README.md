@@ -33,6 +33,21 @@ The reports of the matches are in `~/chess-war/matches`, one file each. The cont
 `/matches`; nothing else of the server is writable for it. To read them on this PC: `python tools/matches.py`.
 It needs `server/home.txt`, one line with the ssh command that reaches the server. That file is not in git.
 
+Since 2026-12-29 that public entry lets players in only sometimes (B037 in `docs/BUGS.md`). A PC in the same
+Tailscale network cannot tell, because it takes the private way. Until it is repaired a free quick tunnel of
+Cloudflare is the safer way in:
+
+```
+docker run -d --name chess-war-tunnel --restart unless-stopped --network host --memory 150m --cpus 0.5 \
+  --cap-drop ALL --security-opt no-new-privileges --read-only --log-opt max-size=5m --log-opt max-file=2 \
+  cloudflare/cloudflared:2026.12.2 tunnel --no-autoupdate --metrics 127.0.0.1:20241 --url http://127.0.0.1:8798
+docker logs chess-war-tunnel 2>&1 | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1
+```
+
+The last line tells the address. It is a new one after every start of the tunnel, and it can take from some seconds to
+20 minutes until the internet knows it; starting again only makes the wait longer. Players start the game with it:
+`ChessWar.exe -- --server=wss://<address>`. To close the tunnel: `docker rm -f chess-war-tunnel`.
+
 To close the port again: `tailscale funnel --https=10000 off`. To see whether all is well:
 `docker logs chess-war`.
 
