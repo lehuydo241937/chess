@@ -1,7 +1,26 @@
 extends SceneTree
 
 const POINTER := [Vector2(0, 0), Vector2(0, 40), Vector2(10, 31), Vector2(17, 47), Vector2(24, 44), Vector2(17, 28), Vector2(30, 28)]
-const SCENES := ["undo", "piece_info", "free_move", "king", "no_use", "decks", "computers", "reports"]
+const SCENES := ["undo", "piece_info", "free_move", "king", "no_use", "decks", "computers", "reports", "camera", "page"]
+const PAGE := {
+	"01_dragon_breathes_fire": {"skill": "fire_breath", "wait": 0.55, "seed": 1001, "turn": -50.0, "tilt": -12.0, "far": 0.58, "near": 0.45,
+		"factions": ["Dragon Soul", "Eldritch Pact"], "decks": ["Wings and Claws", "The Virus"]},
+	"02_railgun": {"skill": "railgun", "wait": 0.5, "seed": 1, "turn": -48.0, "tilt": -12.0, "far": 0.60, "near": 0.3,
+		"factions": ["Iron Sovereignty", "Eldritch Pact"], "decks": ["Technology Advancing", "Helling Spawner"]},
+	"03_megamech": {"skill": "magnet", "wait": 0.45, "seed": 1001, "turn": 38.0, "tilt": -10.0, "far": 0.58, "near": 0.3,
+		"factions": ["Aether-Mech", "Dragon Soul"], "decks": ["MegaMech Assembly", "The Eye and the Dragon Fist"]},
+	"04_spore_burst": {"skill": "spore_burst", "wait": 0.5, "seed": 1004, "turn": -34.0, "tilt": -10.0, "far": 0.60, "near": 0.4,
+		"factions": ["Eldritch Pact", "Dragon Soul"], "decks": ["The Virus", "Wings and Claws"]},
+	"05_rook_becomes_abomination": {"rite": "rite_fighter", "at": Vector2i(0, 0), "wait": 2.1,
+		"factions": ["Eldritch Pact", "Iron Sovereignty"], "decks": ["The Virus", "Stim Mania"]},
+	"06_queen_becomes_matron": {"rite": "rite_tanker", "at": Vector2i(3, 0), "wait": 2.1,
+		"factions": ["Iron Sovereignty", "Eldritch Pact"], "decks": ["Technology Advancing", "The Virus"]},
+	"07_player_view": {"skill": "", "seed": 5, "wait": 0.0, "turn": 0.0, "tilt": 7.0, "far": 1.0, "near": 0.0,
+		"factions": ["Dragon Soul", "Aether-Mech"], "decks": ["Wings and Claws", "MegaMech Assembly"]},
+	"08_choose_decks": {"menu": "setup"},
+	"09_compendium": {"menu": "compendium"},
+	"10_title": {"menu": "title"},
+}
 
 var world: Node
 var session: Node
@@ -265,6 +284,150 @@ func reports() -> void:
 	await glide(own.get_global_rect().get_center())
 	await wait(1.0)
 	await photo("settings")
+
+func pull(button: int, way: Vector2, seconds: float) -> void:
+	var from := at
+	for stage in 2:
+		var e := InputEventMouseButton.new()
+		e.button_index = button
+		e.pressed = stage == 0
+		e.position = at
+		e.global_position = at
+		root.push_input(e, true)
+		var start := Time.get_ticks_msec()
+		while stage == 0 and at != from + way:
+			var part := minf(1.0, (Time.get_ticks_msec() - start) / (seconds * 1000))
+			var to := from + way * smoothstep(0, 1, part) if part < 1.0 else from + way
+			var m := InputEventMouseMotion.new()
+			m.relative = to - at
+			at = to
+			pointer.position = to
+			m.position = to
+			m.global_position = to
+			root.push_input(m, true)
+			await process_frame
+
+func press(action: String) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	root.push_input(e, true)
+
+func camera() -> void:
+	await open_match(["Aether-Mech", "Dragon Soul"], ["MegaMech Assembly", "Wings and Claws"])
+	await play_until("", 5)
+	var sign: Vector2 = world.ui.camera_button().get_global_rect().get_center()
+	await point(Vector2(1500, 520))
+	film(Rect2i(0, 0, 1920, 1080), 10.0)
+	await wait(0.6)
+	await pull(MOUSE_BUTTON_RIGHT, Vector2(-420, -60), 1.6)
+	await wait(0.4)
+	await pull(MOUSE_BUTTON_MIDDLE, Vector2(260, 140), 0.9)
+	await wait(0.5)
+	await glide(Vector2(1300, 420))
+	press("camera_reset")
+	await wait(1.0)
+	await click(sign)
+	await wait(1.3)
+	await click(sign, 0.1)
+	await wait(1.5)
+	await click(sign, 0.1)
+	await wait(1.2)
+	await cut("camera")
+	await glide(sign)
+	await wait(1.0)
+	await photo("camera_sign")
+	for i in 2:
+		world.camera.next_angle()
+		await wait(1.4)
+		await photo("camera_angle_%d" % (i + 1))
+
+func play_until(skill: String, match_seed: int) -> Dictionary:
+	for trial in range(match_seed, match_seed + 200):
+		var s := GameState.new_match(session.factions, session.styles, trial)
+		var steps := 0
+		while s.winner == -1 and s.turn_number < 26:
+			if s.turn == 0 and s.turn_number > 8 and s.tiles.size() == 64:
+				var best := {}
+				var most := 0
+				for a in s.actions():
+					if skill == "" or a.t == "skill" and a.skill == skill and (skill == "spore_burst" or s.units[a.id].offsets.size() > 1 or skill == "railgun"):
+						var c := s.clone_light()
+						c.apply(a)
+						var harm := life(s) - life(c)
+						if best.is_empty() or harm > most:
+							best = a
+							most = harm
+				if not best.is_empty():
+					s.events.clear()
+					world.load_state(s)
+					world.camera.frame(world.board.bounds())
+					return best
+			s.apply(ComputerPlayer.choose(s, 0, steps))
+			steps += 1
+	return {}
+
+func life(s: GameState) -> int:
+	var sum := 0
+	for u in s.units.values():
+		if u.side == 1:
+			sum += 2 * u.hp + u.armor + u.shield - u.infection
+	return sum
+
+func page() -> void:
+	session.known = []
+	var wanted := OS.get_cmdline_user_args().slice(2)
+	for name in PAGE.keys().filter(func(n): return wanted.is_empty() or n.get_slice("_", 0) in wanted):
+		var shot: Dictionary = PAGE[name]
+		var menu: Node = null
+		if shot.has("menu"):
+			session.known = ["Dragon Soul"] if shot.menu == "title" else GameData.FACTIONS.duplicate()
+			session.factions = ["Dragon Soul", "Eldritch Pact"]
+			session.styles = ["Wings and Claws", "The Virus"]
+			menu = load("res://scenes/menu.tscn").instantiate()
+			root.add_child(menu)
+			if shot.menu == "title":
+				menu.cover()._show("war")
+			elif shot.menu == "setup":
+				menu.open_setup()
+			else:
+				menu.open_compendium()
+				var book: Node = menu.find_children("*", "PanelContainer", true, false).filter(func(n): return n.has_method("models_shown"))[0]
+				book.open("Eldritch Pact", "Models")
+				book.pick("Rook Fighter")
+			await wait(2.0)
+		else:
+			session.scenes = shot.has("rite")
+			await open_match(shot.factions, shot.decks, [false, name == "07_player_view"])
+			if shot.has("rite"):
+				var s: GameState = world.state
+				give(s, 3, 12, [shot.rite, "insight", "mend"])
+				world.ui.refresh()
+				world.do({"t": "card", "card": shot.rite, "to": shot.at, "section": ""})
+			else:
+				var a := await play_until(shot.skill, shot.seed)
+				var middle: Vector3 = world.camera.home
+				var actor: Vector3 = world.board.world(world.state.units[a.id].pos) if shot.near > 0.0 else middle
+				world.camera.view().merge({"turn": shot.turn, "tilt": shot.tilt, "far": shot.far, "move": (Vector3(actor.x, middle.y, actor.z) - middle) * shot.near}, true)
+				await wait(1.6)
+				if shot.skill == "":
+					var hero: UnitState = world.state.units.values().filter(func(u): return u.side == 0 and u.form == "hero")[0]
+					await click(square(hero.pos.x, hero.pos.y, 0.6))
+					await point(Vector2(300, 520))
+					await wait(0.8)
+				else:
+					world.do(a)
+			await wait(shot.wait)
+		pointer.visible = false
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg("%s/%s.jpg" % [folder, name], 0.92)
+		if menu != null:
+			menu.queue_free()
+		else:
+			while world.busy:
+				await process_frame
+			world.queue_free()
+		await process_frame
 
 func computers() -> void:
 	session.speed = 1.8

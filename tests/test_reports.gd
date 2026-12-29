@@ -360,3 +360,8 @@ func test_a_new_player_is_told_before_the_first_match() -> void:
 	eq(m.report_note(), null, "gone after the first match")
 	Session.known = known
 	m.free()
+
+func test_the_page_of_the_matches_never_measures_an_empty_list() -> void:
+	var page := FileAccess.get_file_as_string("res://tools/matches.html")
+	var bare := RegEx.create_from_string("Math\\.(max|min)\\(\\.\\.\\.[^)]*")
+	eq(bare.search_all(page).map(func(m): return m.get_string()), [], "every largest and smallest number has a value to start from")

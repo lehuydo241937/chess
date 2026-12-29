@@ -115,8 +115,8 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 
 ### Computer player
 - **What:** The opponent in PVE, on three levels.
-- **Does:** Looks for a way to take the King, then rates what each action leads to and picks one.
-- **Where:** `scripts/core/computer_player.gd` `choose` `enemy_can_kill` `find_kill` `score` `worth`
+- **Does:** Looks for a way to take the King, then rates what each action leads to and picks one. The rating is a little wrong on purpose: hardly on Normal, a lot on Easy, and there by a number of its own for each deck, so that all decks are equally strong.
+- **Where:** `scripts/core/computer_player.gd` `choose` `noise` `enemy_can_kill` `find_kill` `score` `worth`
 - **Tests:** `test_computer.gd`
 
 ## Playing a match on screen
@@ -211,9 +211,9 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 
 ### Camera
 - **What:** The view on the board.
-- **Does:** Turns, moves, zooms, shakes, frames the board, and looks from the side of the player.
-- **Where:** `scripts/camera_pivot.gd` `was_dragged` `shake` `look_from` `go_home` `frame`
-- **Tests:** `test_view.gd`
+- **Does:** Turns, tilts, moves and zooms with mouse and keys, always around a point of the board that stays above the cards. Has three ready angles: the player's, from above, close to the pieces. Remembers the view of each player, goes home, frames a board that has grown, shakes.
+- **Where:** `scripts/camera_pivot.gd` `view` `is_home` `turn` `move` `zoom` `next_angle` `grab` `begin` `to_player` `was_dragged` `is_dragging` `shake` `look_from` `go_home` `frame`; `scripts/ui.gd` `camera_button`
+- **Tests:** `test_camera.gd`, `test_view.gd`, `test_table.gd`
 
 ## Words and pictures about the match
 
@@ -401,7 +401,7 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 
 ### Release
 - **What:** What turns the code into a version.
-- **Does:** Runs the tests side by side, finds comments, packs the zip with its version (not if the game has lost its icon) and moves an earlier zip of that version out of the way, lists the licences, and makes pictures and recordings for the dev log.
+- **Does:** Runs the tests side by side, finds comments, packs the zip with its version (not if the game has lost its icon) and moves an earlier zip of that version out of the way, lists the licences, and makes pictures and recordings for the dev log and all pictures of the page on itch.io (`page`).
 - **Where:** `tools/tests.py`; `tools/comments.py`; `tools/release.py`; `tools/licenses.gd`; `tools/film.gd`; `tools/gif.py`; `server/pack.sh`; `server/run.sh`
 - **Tests:** `test_build.gd` looks at the finished game; the tools say themselves what they found
 

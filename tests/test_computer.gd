@@ -14,6 +14,14 @@ func play_turn(s: GameState, level: int) -> Array:
 	failures.append("never ended its turn (side %d)" % side)
 	return did
 
+func test_on_easy_every_deck_makes_its_own_number_of_mistakes() -> void:
+	for faction in GameData.FACTIONS:
+		for deck in GameData.styles(faction):
+			yes(ComputerPlayer.EASY_NOISE.has(deck), "%s has a number" % deck)
+			yes(ComputerPlayer.noise(0, deck) > ComputerPlayer.noise(1, deck), "%s: more mistakes on Easy than on Normal" % deck)
+			near(ComputerPlayer.noise(1, deck), ComputerPlayer.NOISE[1], "%s on Normal" % deck)
+	yes(ComputerPlayer.noise(0, "Scrap Evolution") < ComputerPlayer.noise(0, "Technology Advancing"), "the weakest deck makes fewer mistakes than the strongest")
+
 func test_takes_the_king_when_it_can() -> void:
 	for level in 3:
 		var s := duel()

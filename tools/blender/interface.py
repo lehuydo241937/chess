@@ -737,6 +737,19 @@ def undo(k, s):
     k.plate(tip, .20, {"iron": "IronAccent", "eldritch": "Bone", "dragon": "DragonAccent"}.get(s, "Gold"), (0, -.13, 0), bevel=.04)
 
 
+def camera(k, s):
+    medal(k, s)
+    body, lens, glass = {"iron": ("IronAccent", "Steel", "IronDeep"), "eldritch": ("Bone", "EldFlesh", "EldGlow"), "dragon": ("Jade", "DragonAccent", "Lacquer"),
+        "aether": ("Gold", "AetherMain", "AetherGlow")}.get(s, ("Gold", "Wood", "Gold"))
+    with k.kind("body", join=True):
+        k.plate(octagon(.45, .29, .07), .18, body, (0, -.12, -.04), bevel=.035)
+        k.plate([(-.17, .20), (.17, .20), (.11, .36), (-.11, .36)], .16, body, (0, -.12, 0), bevel=.03)
+    k.cyl(.225, .205, .10, (0, -.20, -.04), lens, (90, 0, 0), 40, .02)
+    k.torus(.205, .034, (0, -.31, -.04), body, (90, 0, 0), seg=48)
+    k.ball(.135, (0, -.28, -.04), glass, s=(1, .55, 1))
+    k.ball(.045, (.34, -.21, .14), lens, s=(1, .6, 1))
+
+
 def lock(k, s, lift=0.0):
     with k.kind("body", join=True):
         k.plate([(-.56, -.70), (.56, -.70), (.62, -.60), (.62, .08), (.54, .18), (-.54, .18), (-.62, .08), (-.62, -.60)], .34, "Gold", (0, 0, 0), bevel=.05)
@@ -758,7 +771,7 @@ PARTS = {
     "back": (*CARD, 200, back), "card": (*CARD, 200, front), "emblem": (1.92, 1.92, 134, emblem),
     "mana": (1.72, 1.72, 94, mana), "empty": (1.72, 1.72, 94, lambda k, s: mana(k, s, False)),
     "point": (1.92, 1.92, 84, point), "now": (2.16, 2.16, 120, now),
-    "pause": (1.92, 1.92, 84, pause), "undo": (1.92, 1.92, 84, undo),
+    "pause": (1.92, 1.92, 84, pause), "undo": (1.92, 1.92, 84, undo), "camera": (1.92, 1.92, 84, camera),
 }
 ONLY = {
     "aether_gear": (2.16, 2.16, 120, gear), "eldritch_ball": (2.16, 2.16, 120, ball), "eldritch_iris": (2.16, 2.16, 120, iris),

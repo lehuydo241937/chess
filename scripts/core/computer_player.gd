@@ -4,10 +4,17 @@ extends RefCounted
 const LEVELS := ["Easy", "Normal", "Hard"]
 static var width := [1, 3, 6]
 const NOISE := [2.5, 0.25, 0.0]
+const EASY_NOISE := {
+	"Technology Advancing": 4.8, "Stim Mania": 2.4, "Helling Spawner": 4.5, "The Virus": 4.6,
+	"Wings and Claws": 2.3, "The Eye and the Dragon Fist": 3.1, "MegaMech Assembly": 1.3, "Scrap Evolution": 0.7,
+}
 const SAFETY_CHECKS := [0, 3, 8]
 const WORTH := {"Pawn": 1.0, "Knight": 3.0, "Bishop": 3.0, "Rook": 5.0, "Queen": 9.0, "King": 0.0, "Helling": 1.1}
 const KING_LOST := 500.0
 static var parallel := true
+
+static func noise(level: int, deck: String) -> float:
+	return EASY_NOISE.get(deck, NOISE[0]) if level == 0 else NOISE[level]
 
 static func choose(real: GameState, level: int, salt: int) -> Dictionary:
 	var side := real.turn
@@ -16,6 +23,7 @@ static func choose(real: GameState, level: int, salt: int) -> Dictionary:
 	if not kill.is_empty():
 		return kill[0]
 	var noise_seed := salt * 31 + real.turn_number * 7 + real.players[side].ap
+	var loud := noise(level, real.players[side].style)
 	var open: Array = [{"s": start, "first": {}, "score": score(start, side)}]
 	var done: Array = [open[0]]
 	while not open.is_empty():
@@ -30,8 +38,8 @@ static func choose(real: GameState, level: int, salt: int) -> Dictionary:
 			var a: Dictionary = jobs[i][1]
 			var c: GameState = plan.s.clone_light()
 			c.apply(a)
-			var noise: float = (float(hash(noise_seed * 1009 + i) % 1000) / 1000.0 - 0.5) * NOISE[level]
-			next[i] = {"s": c, "first": a if plan.first.is_empty() else plan.first, "score": score(c, side) + noise}
+			var slip: float = (float(hash(noise_seed * 1009 + i) % 1000) / 1000.0 - 0.5) * loud
+			next[i] = {"s": c, "first": a if plan.first.is_empty() else plan.first, "score": score(c, side) + slip}
 		if parallel and jobs.size() > 8:
 			WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(try_job, jobs.size()))
 		else:

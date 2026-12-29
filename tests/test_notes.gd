@@ -88,6 +88,11 @@ func test_every_fixed_bug_has_a_card_and_a_test() -> void:
 		no(once.has(n), "%s is only in one list" % n)
 		once[n] = true
 
+func test_every_picture_of_the_page_can_be_taken_again() -> void:
+	var film := FileAccess.get_file_as_string("res://tools/film.gd")
+	var names := RegEx.create_from_string("\t\"(\\d\\d_\\w+)\": \\{").search_all(film).map(func(m): return m.get_string(1) + ".jpg")
+	eq(Array(DirAccess.get_files_at("res://docs/screenshots")), names, "tools/film.gd takes exactly these pictures")
+
 func test_every_red_card_is_a_mandatory_test() -> void:
 	var must := Notes.mandatory()
 	var rows := Notes.section(Notes.MANDATORY, "Mandatory tests from red cards").map(Notes.number)

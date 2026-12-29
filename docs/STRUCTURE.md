@@ -118,6 +118,14 @@ joins with another wish is told, if they are `strict`, and can ask again with th
 - `tools/sim/fast.cpp` sorts like Godot's `Array.sort_custom` and copies its `hash()`, because the order
   of equal moves decides what the computer plays.
 
+## The camera
+
+`CameraPivot` keeps one view for each player: `angle` (which of the three ready ones), `turn` and `tilt` in degrees,
+`far` (1 is the distance at home) and `move` (from the middle of the board). Mouse and keys only change these numbers,
+and `_ease` brings the picture there. Turning and zooming always go around the point the view looks at.
+`_ahead_of_pivot` puts that point where the cards do not cover it, so the board stays free at every angle.
+The match sets `asleep` while a question is open. The keys are in `project.godot`, `camera_...`.
+
 ## Data
 
 | File | Holds |
@@ -269,6 +277,7 @@ pointer, so the script draws one. `tools/gif.py` makes a GIF of the films. Run i
 
 ```
 godot --audio-driver Dummy --main-pack <project>/build/itch/ChessWar.exe -s <project>/tools/film.gd -- <folder> undo
+godot --audio-driver Dummy --main-pack <project>/build/itch/ChessWar.exe -s <project>/tools/film.gd -- <project>/docs/screenshots page
 python tools/gif.py <folder>/undo docs/devlog/vX.Y.Z/undo.gif --wide 760
 ```
 

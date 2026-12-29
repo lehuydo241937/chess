@@ -95,7 +95,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.55); }
   <form class="filters" id="filters"></form>
   <section class="tiles" id="tiles"></section>
   <section class="charts" id="charts"></section>
-  <section class="card"><div class="head"><h2 id="count"></h2></div><div class="wide"><table class="list"><thead></thead><tbody></tbody></table></div><p><button id="more" type="button">Show more</button></p></section>
+  <section class="card" id="list"><div class="head"><h2 id="count"></h2></div><div class="wide"><table class="list"><thead></thead><tbody></tbody></table></div><p><button id="more" type="button">Show more</button></p></section>
 </main>
 <dialog id="match"></dialog>
 <div id="tip" role="status"></div>
@@ -220,7 +220,7 @@ function byName(list) {
 }
 
 function columns(bins, series, ends) {
-  const most = Math.max(...bins.map((b) => series.reduce((n, s) => n + b[s[0]], 0)));
+  const most = Math.max(1, ...bins.map((b) => series.reduce((n, s) => n + b[s[0]], 0)));
   return el("div", {}, el("div", { class: "key" }, ...series.map((s) => el("span", {}, el("i", { style: `background:var(${s[2]})` }), s[1]))),
     el("div", { class: "columns" }, el("span", { class: "most" }, `highest column: ${most}`), ...bins.map((b) => el("div", { class: "column", tip: [b.name, ...series.map((s) => `${b[s[0]]} ${s[1]}`)].join("\n") },
       ...[...series].reverse().filter((s) => b[s[0]]).map((s) => el("i", { style: `height:${(b[s[0]] / most) * 100}%;background:var(${s[2]})` }))))),
@@ -231,7 +231,7 @@ function byDay(list) {
   const day = (t) => Math.floor((t - new Date(t * 1000).getTimezoneOffset() * 60) / DAY);
   const name = (d) => new Date(d * DAY * 1000).toISOString().slice(0, 10);
   const days = list.map((m) => day(m.started));
-  const last = Math.max(...days), first = Math.min(...days, last - 13), step = Math.ceil((last - first + 1) / 45);
+  const last = Math.max(days[0] ?? day(Date.now() / 1000), ...days), first = Math.min(last - 13, ...days), step = Math.ceil((last - first + 1) / 45);
   const bins = [];
   for (let d = first; d <= last; d += step) bins.push({ name: step === 1 ? name(d) : `${step} days from ${name(d)}`, pve: 0, local: 0, online: 0 });
   for (const m of list) if (MODES[m.mode]) bins[Math.floor((day(m.started) - first) / step)][m.mode] += 1;
@@ -240,7 +240,7 @@ function byDay(list) {
 }
 
 function byLength(list) {
-  const last = Math.max(...list.map((m) => m.turns)), step = Math.max(1, Math.ceil(last / 30));
+  const last = Math.max(1, ...list.map((m) => m.turns)), step = Math.max(1, Math.ceil(last / 30));
   const bins = Array.from({ length: Math.ceil(last / step) || 1 }, (_, i) => ({ name: step === 1 ? `Turn ${i + 1}` : `Turns ${i * step + 1} to ${(i + 1) * step}`, done: 0, left: 0 }));
   for (const m of list) bins[Math.max(0, Math.ceil(m.turns / step) - 1)][m.result.finished ? "done" : "left"] += 1;
   return card("Turn in which matches ended", () => columns(bins, [["done", "Finished", "--rest"], ["left", "Not finished", "--left"]], ["Turn 1", `Turn ${last}`]), ["Turn", "Finished", "Not finished"], list.length ? bins.map((b) => [b.name, b.done, b.left]) : []);
@@ -251,7 +251,7 @@ function draw() {
   const tile = (name, value, more = "") => el("div", { class: "card tile" }, el("span", { class: "soft" }, name), el("b", {}, value), el("span", { class: "soft" }, more));
   $("tiles").replaceChildren(tile("Matches", list.length.toLocaleString("en"), [...count(list, (m) => m.mode)].map(([k, n]) => `${n} ${MODES[k]?.[0] ?? k}`).join(", ")),
     tile("Finished", percent(done.length, list.length), `${list.length - done.length} not finished`),
-    tile("Usual length", `${middle(done.map((m) => m.turns))} turns`, `${Math.round(middle(done.map((m) => m.seconds)) / 60)} minutes, finished matches`),
+    tile("Usual length", done.length ? `${middle(done.map((m) => m.turns))} turns` : percent(0, 0), done.length ? `${Math.round(middle(done.map((m) => m.seconds)) / 60)} minutes, finished matches` : "of the finished matches"),
     tile("White won", percent(done.filter((m) => m.result.winner === "White").length, done.length), "of the finished matches"));
   $("charts").replaceChildren(el("div", { class: "pair" }, byDeck(list), byLevel(list)), byName(list), byDay(list), byLength(list));
   $("count").textContent = list.length === 1 ? "1 match" : `${list.length} matches`;
@@ -262,14 +262,15 @@ function draw() {
       el("td", {}, outcome(m)), el("td", { class: "number" }, String(m.turns)), el("td", { class: "number" }, (m.seconds / 60).toFixed(1)), el("td", {}, "v" + m.game));
   }));
   $("more").hidden = list.length <= shown;
+  $("list").hidden = !list.length;
 }
 
 function board(m) {
   const at = {};
   const place = (name) => (/^[a-h][1-8]$/.test(name) ? [name.charCodeAt(0) - 96, Number(name[1])] : name.split(",").map(Number));
   for (const color of ["White", "Black"]) for (const p of m.pieces[color]) for (const s of p.squares.map(place)) if (s[0] > -8 && s[0] < 17 && s[1] > -8 && s[1] < 17) at[s] = { ...p, color };
-  const xs = [1, 8, ...Object.keys(at).map((k) => Number(k.split(",")[0]))], ys = [1, 8, ...Object.keys(at).map((k) => Number(k.split(",")[1]))];
-  const [left, right, low, high] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const xs = [...Object.keys(at).map((k) => Number(k.split(",")[0]))], ys = [...Object.keys(at).map((k) => Number(k.split(",")[1]))];
+  const [left, right, low, high] = [Math.min(1, ...xs), Math.max(8, ...xs), Math.min(1, ...ys), Math.max(8, ...ys)];
   const out = el("div", { class: "board", style: `grid-template-columns:repeat(${right - left + 1},1fr)` });
   for (let y = high; y >= low; y--) for (let x = left; x <= right; x++) {
     const p = at[[x, y]], inside = x > 0 && x < 9 && y > 0 && y < 9;

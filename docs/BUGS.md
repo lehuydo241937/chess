@@ -15,13 +15,10 @@ no number is used twice, and that the tests of all red cards are mandatory.
 
 ## Bug list
 
-Open. Nobody has repaired these yet.
+Open. Nobody has repaired these yet. An empty list means that nothing is known.
 
 | No. | Found | What is wrong | Where |
 |---|---|---|---|
-| B001 | 2026-12-28 | On the level Easy the win rates of the decks are 39.5 to 58.8 %, the goal is 48 to 50 %. On Normal they fit. Hard has not been measured | `tools/sim/balance.py`, `data/cards.json` |
-| B002 | 2026-12-28 | The pictures for the page on itch.io show the match without the Undo button, and the setup as it was before | `docs/ITCH_PAGE.md` |
-| B029 | 2026-12-28 | The page with the match logs shows an empty box with a button as long as there are no matches | `tools/matches.html` |
 
 ## Yellow cards
 
@@ -54,6 +51,12 @@ Fixed once. The test keeps watch.
 | B026 | 2026-12-28 | Only in the tests: the test of unlocking failed after the test of online play in the same run, because it took over the online mode | `test_unlocks.gd` `test_a_person_cannot_pick_a_locked_faction` |
 | B027 | 2026-12-28 | A match report could get lost for ever: when the server had no room it was thrown away, when the game was closed while writing the file it was broken, and a match that broke off inside a turn was saved without that turn | `test_reports.gd` `test_a_match_without_internet_is_sent_at_a_later_start_with_internet`, `test_a_server_without_room_is_asked_again_later`, `test_closing_the_game_while_it_writes_does_not_break_the_saved_report`, `test_a_match_is_saved_after_every_move` |
 | B028 | 2026-12-28 | The finished game had no icon when both versions were built at the same time. Noticed before it was given out | `test_build.gd` `test_a_finished_game_has_its_icon` |
+| B001 | 2026-12-29 | On the level Easy the decks won between 39.5 and 58.8 %, the goal is about 50 %. Now 48.0 to 52.8 % | `test_computer.gd` `test_on_easy_every_deck_makes_its_own_number_of_mistakes` |
+| B002 | 2026-12-29 | The pictures for the page on itch.io showed an older game. Now `tools/film.gd` takes all of them again in one go | `test_notes.gd` `test_every_picture_of_the_page_can_be_taken_again` |
+| B029 | 2026-12-29 | The page with the match logs stopped with an error when there was no match or a filter found none; an empty box with a button was left | `test_reports.gd` `test_the_page_of_the_matches_never_measures_an_empty_list` |
+| B030 | 2026-12-29 | When the right mouse button was let go over a card or a button, the view kept turning with the mouse | `test_camera.gd` `test_a_drag_that_ends_over_the_cards_ends` |
+| B031 | 2026-12-29 | Seen from high above, a new hero turned its back on the player in its scene | `test_entrance.gd` `test_the_piece_faces_the_player_from_every_angle` |
+| B032 | 2026-12-29 | While the view was being turned, the panel explained every piece the mouse passed | `test_camera.gd` `test_no_piece_is_explained_while_the_view_turns` |
 
 ## Red cards
 

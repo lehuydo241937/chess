@@ -183,6 +183,7 @@ struct SkillCfg {
 struct Deck {
 	std::string name;
 	int faction = 0;
+	double easy_noise = 2.5;
 	std::vector<uint8_t> cards;
 };
 static HeroCfg HEROES[4][6][5];
@@ -265,6 +266,7 @@ struct Player {
 	int16_t ap, mana, max_mana, momentum, research;
 	uint8_t faction, tier;
 	bool dragon_eye, war_cry;
+	uint8_t style;
 	uint8_t nhand, nresp, nsect;
 	uint8_t hand[8];
 	uint8_t sect[4], level[4];
@@ -2466,6 +2468,7 @@ static Action choose(const State &real, int level, int64_t salt) {
 	Action a;
 	if (find_kill(start, budget, a)) return a;
 	int64_t seed = salt * 31 + real.turn_number * 7 + real.pl[side].ap;
+	double loud = level == 0 ? DECKS[real.pl[side].style].easy_noise : NOISE[level];
 	Known &all = knowledge.take();
 	std::vector<Plan> open = {{&start, {}, false, score(start, side, nullptr, nullptr, &all), &all}}, done = open;
 	struct Job {
@@ -2486,7 +2489,7 @@ static Action choose(const State &real, int level, int64_t salt) {
 		for (size_t i = 0; i < jobs.size(); i++) {
 			c.copy(*open[jobs[i].plan].s);
 			apply(c, jobs[i].a);
-			double noise = ((double)(godot_hash((uint64_t)(seed * 1009 + (int64_t)i)) % 1000) / 1000.0 - 0.5) * NOISE[level];
+			double noise = ((double)(godot_hash((uint64_t)(seed * 1009 + (int64_t)i)) % 1000) / 1000.0 - 0.5) * loud;
 			double now = score(c, side, open[jobs[i].plan].s, open[jobs[i].plan].known);
 #ifdef VERIFY
 			if (now != score(c, side)) fprintf(stderr, "the shortcut is wrong\n"), exit(3);
@@ -2545,6 +2548,7 @@ static void new_match(State &s, const Deck &a, const Deck &b, int64_t seed) {
 		Player &p = s.pl[side];
 		p.ap = 3;
 		const Deck &d = side ? b : a;
+		p.style = (uint8_t)(&d - &DECKS[0]);
 		p.ndeck = (int16_t)d.cards.size();
 		memcpy(p.deck, d.cards.data(), d.cards.size());
 		shuffle(s, p.deck, p.ndeck);
@@ -2675,6 +2679,7 @@ static void load(const char *path) {
 			Deck d;
 			d.name = w[2];
 			d.faction = find(FACTION, w[1]);
+			d.easy_noise = atof(w[4].c_str());
 			std::stringstream cs(w[3]);
 			for (std::string c; cs >> c;) d.cards.push_back((uint8_t)find(CARD, c));
 			DECKS.push_back(d);

@@ -106,6 +106,22 @@ func test_everything_is_back_to_normal_after_the_scene() -> void:
 		eq(w.state.unit_at(sq("b2")).form, "hero", f + ": transformed")
 		end(w)
 
+func test_the_piece_faces_the_player_from_every_angle() -> void:
+	for angle in 3:
+		for turned in [0.0, 400.0]:
+			var w := live([IRON, DRG], pawns(IRON))
+			for i in angle:
+				w.camera.next_angle()
+			w.camera.turn(Vector2(turned, 0))
+			w.camera._ease(1.0)
+			w.camera._apply()
+			var yaw := deg_to_rad(-90.0 + w.camera.view().turn)
+			var eye := Vector3(-cos(yaw), 0, sin(yaw))
+			await rite(w, "rite_fighter", "b2")
+			var front := Vector3(0, 0, 1).rotated(Vector3.UP, w.entrance._turned)
+			yes(front.dot(eye) > 0.0, "angle %d, turned by %d: it looks at the player" % [angle, turned])
+			end(w)
+
 func test_the_scene_can_be_skipped() -> void:
 	var w := live([IRON, DRG], pawns(IRON), 1.0)
 	var u := w.state.unit_at(sq("b2"))

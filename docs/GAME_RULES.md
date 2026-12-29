@@ -265,16 +265,18 @@ their free moves and mana prices, with 16800 matches (a draw is half a win, chan
 
 | Deck | Easy | Normal |
 |---|---|---|
-| Technology Advancing | 58.8 % | 51.7 % |
-| Stim Mania | 50.2 % | 50.2 % |
-| Helling Spawner | 54.7 % | 50.5 % |
-| The Virus | 54.2 % | 49.8 % |
-| Wings and Claws | 48.0 % | 49.9 % |
-| The Eye and the Dragon Fist | 50.2 % | 49.6 % |
-| MegaMech Assembly | 44.5 % | 49.5 % |
-| Scrap Evolution | 39.5 % | 48.9 % |
+| Technology Advancing | 48.0 % | 51.7 % |
+| Stim Mania | 51.8 % | 50.2 % |
+| Helling Spawner | 52.8 % | 50.5 % |
+| The Virus | 51.0 % | 49.8 % |
+| Wings and Claws | 48.5 % | 49.9 % |
+| The Eye and the Dragon Fist | 50.7 % | 49.6 % |
+| MegaMech Assembly | 48.2 % | 49.5 % |
+| Scrap Evolution | 49.0 % | 48.9 % |
 
-Easy was measured with 5600 matches (up to 2.6 points). Hard has not been measured since Stim Pack,
+Easy was measured on 2026-12-29 with 5600 matches (up to 2.6 points). There the computer makes mistakes on
+purpose, and how many depends on its deck (`EASY_NOISE` in `scripts/core/computer_player.gd`): the cards are the
+same on all levels, but a strong deck is played worse. Before that Easy was between 39.5 and 58.8 %. Hard has not been measured since Stim Pack,
 Wyrmfire and Infest changed; before that it was between 46 and 54 %. Single pairings still favor
 one side: The Virus wins 65 % against The Eye and 37 % against Scrap Evolution.
 Measure again with `tools/sim/balance.py` after a change to cards, abilities or heroes.

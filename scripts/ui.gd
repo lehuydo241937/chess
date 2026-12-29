@@ -10,6 +10,7 @@ const MEDAL := 66.0
 const OVER_CARDS := 60
 const ON_CARDS := 19
 const OVER_ALL := 80
+const ANGLE_TIP := "Next camera angle (V)\nRight button and drag: turn\nMiddle button and drag, or W A S D: move\nWheel: zoom\nSpace: back to the start"
 
 var overlay := Overlay.new()
 var title_card := TitleCard.new()
@@ -29,6 +30,7 @@ var _hand := HandView.new()
 var _end: Button
 var _pause: Button
 var _undo: Button
+var _angle: Button
 var _hovered: UnitState
 var _sections := PanelContainer.new()
 var _section_row := HBoxContainer.new()
@@ -109,6 +111,9 @@ func _build_top() -> void:
 	_pause = _medal(open_pause, "tap")
 	_pause.tooltip_text = "Pause (Esc)"
 	_put(_pause, Control.PRESET_TOP_RIGHT, Rect2(-EDGE - MEDAL, EDGE - 10, MEDAL, MEDAL))
+	_angle = _medal(func(): _world.camera.next_angle(), "tap")
+	_angle.tooltip_text = ANGLE_TIP
+	_put(_angle, Control.PRESET_TOP_RIGHT, Rect2(-EDGE - 2.0 * MEDAL - 8, EDGE - 10, MEDAL, MEDAL))
 
 func _medal(pressed: Callable, way: String) -> Button:
 	var b := Button.new()
@@ -280,6 +285,7 @@ func _dress() -> void:
 		_root.theme = Dress.theme(f)
 		_pause.icon = Dress.picture(f, "pause")
 		_undo.icon = Dress.picture(f, "undo")
+		_angle.icon = Dress.picture(f, "camera")
 		for look in [["hover", Color(1.4, 1.4, 1.4)], ["pressed", Color(0.75, 0.75, 0.75)], ["disabled", Color(0.55, 0.55, 0.60)]]:
 			_end.add_theme_stylebox_override(look[0], Dress.button(f, look[1], 0.45))
 	_place_sides()
@@ -676,6 +682,9 @@ func pause_button() -> Button:
 
 func undo_button() -> Button:
 	return _undo
+
+func camera_button() -> Button:
+	return _angle
 
 func result_choices() -> Array:
 	return _ways_on().map(func(c): return c[0])

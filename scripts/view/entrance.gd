@@ -183,7 +183,7 @@ func play(p: ChessPiece, u: UnitState, color: Color) -> void:
 	for o in u.offsets:
 		_mid += Vector3(-2 * o.x, 0, 2 * o.y) / u.offsets.size()
 	_reach = [1.0, 1.0, 1.7, 1.7, 2.1][mini(u.offsets.size(), 4)]
-	var to_camera := _world.camera.camera.global_position - _mid
+	var to_camera := _world.camera.to_player()
 	var ahead := 1.0 if u.side == 0 else -1.0
 	_turned = PI if _full and to_camera.z * ahead < 0.0 else 0.0
 	_facing = atan2(to_camera.x, to_camera.z)
@@ -604,12 +604,11 @@ func _set_stage() -> void:
 		cam.focus_zoom = maxf(cam.focus_zoom, 0.215 * lerpf(1.0, _reach, 0.75))
 	_orbit = Vector2(-72, -34) if GameData.size_text(_new.offsets) == "1x2" else Vector2(-30, 22)
 	_world.ui.title_card.set_unit(_new, _glow)
-	var way := cam.camera.global_position - _mid
-	way.y = 0.0
-	_find_crowd(way.normalized())
-	_spot.position = _mid + way.normalized() * 6.0 + Vector3(0, 9.0, 0)
+	var way := cam.to_player()
+	_find_crowd(way)
+	_spot.position = _mid + way * 6.0 + Vector3(0, 9.0, 0)
 	_spot.look_at_from_position(_spot.position, _mid + Vector3(0, 1, 0))
-	_lamp.position = _mid - way.normalized() * 2.2 * _reach + Vector3(0, 2.4, 0)
+	_lamp.position = _mid - way * 2.2 * _reach + Vector3(0, 2.4, 0)
 	_lamp.light_color = _glow
 	_sigil.position = _mid + Vector3(0, 0.03, 0)
 	_sigil.scale = Vector3(1, 1, 1) * (1.75 * _reach)

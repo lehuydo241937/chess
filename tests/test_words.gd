@@ -485,14 +485,14 @@ func test_the_wheel_over_the_panel_does_not_move_the_camera() -> void:
 	w.click_cell(sq("d1"))
 	await tree().process_frame
 	await tree().process_frame
-	var before: float = w.camera._goal_zoom
+	var before: float = w.camera.view().far
 	var e := InputEventMouseButton.new()
 	e.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	e.pressed = true
 	e.position = w.ui.panel.get_global_rect().get_center()
 	e.global_position = e.position
 	tree().root.push_input(e, true)
-	near(w.camera._goal_zoom, before, "the camera stays")
+	near(w.camera.view().far, before, "the camera stays")
 	close(w)
 
 func test_a_hatched_king_is_announced() -> void:

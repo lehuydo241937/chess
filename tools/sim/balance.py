@@ -21,6 +21,7 @@ number counts at once; a changed rule has to be changed in fast.cpp as well.
   python tools/sim/balance.py                      all decks, 100 matches per pairing and side
   python tools/sim/balance.py --games 400 --level 2
   python tools/sim/balance.py --set card.infest.cost=2 --set "deck.The Virus.infest=2"
+  python tools/sim/balance.py --level 0 --set "easy.The Virus=4"
   python tools/sim/balance.py check                is fast.cpp still the same game?
 """
 ROOT = HERE.parents[1]
@@ -56,9 +57,13 @@ def game(changes=()):
     skills = json.loads((ROOT / "data/skills.json").read_text(encoding="utf-8"))
     pieces = json.loads((ROOT / "scripts/piece_config.json").read_text(encoding="utf-8"))
     numbers = constants()
+    noise = {}
     for change in changes:
         path, value = change.rsplit("=", 1)
         kind, *rest = path.split(".")
+        if kind == "easy":
+            noise[rest[0]] = float(value)
+            continue
         value = int(value)
         if kind == "card":
             cards["cards"][rest[0]][rest[1]] = value
@@ -81,6 +86,8 @@ def game(changes=()):
             numbers[rest[0]] = value
         else:
             sys.exit("cannot change " + path)
+    player = (ROOT / "scripts/core/computer_player.gd").read_text(encoding="utf-8")
+    noise = {k: float(v) for k, v in re.findall(r'"([^"]+)": ([\d.]+)', re.search(r"const EASY_NOISE := \{(.*?)\}", player, re.S)[1])} | noise
     lines = [f"number\t{k}\t{v}" for k, v in numbers.items()]
     lines += [f"rite\t{k}\t{int(v)}" for k, v in cards["rite_cost"].items()]
     lines += [f"card\t{k}\t{c['type']}\t{int(c['cost'])}\t{c['target']}\t{c['faction'] or '-'}\t{c.get('role', '-')}\t{int(c.get('reach', 0))}\t{c.get('from', '-')}" for k, c in cards["cards"].items()]
@@ -94,7 +101,7 @@ def game(changes=()):
     for faction in FACTIONS:
         for name, deck in cards["decks"][faction].items():
             names.append(name)
-            lines.append(f"deck\t{faction}\t{name}\t" + " ".join(c for c, n in deck["cards"].items() for _ in range(int(n))))
+            lines.append(f"deck\t{faction}\t{name}\t" + " ".join(c for c, n in deck["cards"].items() for _ in range(int(n))) + f"\t{noise[name]}")
     return "\n".join(lines) + "\n", names
 
 
@@ -165,7 +172,7 @@ def check(godot, wild, thought):
     for i in range(wild):
         jobs.append((folder / f"wild{i}.tsv", ["wild", str(i * 5 % 56), str(9000 + i), "450"], "0"))
     for i in range(thought):
-        jobs.append((folder / f"match{i}.tsv", ["trace", str(i * 11 % 56), str(500 + i), "1"], "1"))
+        jobs.append((folder / f"match{i}.tsv", ["trace", str(i * 11 % 56), str(500 + i), str(i % 2)], "1"))
     running = []
     for file, args, _ in jobs:
         with open(file, "w", encoding="utf-8", newline="\n") as f:

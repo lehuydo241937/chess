@@ -55,6 +55,7 @@ var _told := false
 
 func _ready() -> void:
 	ui.setup(self)
+	camera.clicked.connect(cancel)
 	entrance.setup(self)
 	add_child(entrance)
 	if Online.stage == Connection.PLAYING:
@@ -94,7 +95,7 @@ func load_state(s: GameState) -> void:
 	viewer = s.turn
 	if is_away(viewer) and not is_away(1 - viewer):
 		viewer = 1 - viewer
-	camera.look_from(viewer, true)
+	camera.begin(viewer)
 	board.show_names(viewer)
 	_sync()
 	_add_landmarks()
@@ -906,9 +907,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			click_cell(cell_under(event.position))
-		elif event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed and not camera.was_dragged():
-			cancel()
+			var c := cell_under(event.position)
+			if board.squares.has(c):
+				click_cell(c)
+			else:
+				camera.grab(MOUSE_BUTTON_LEFT)
 	elif event.is_action_pressed("end_turn"):
 		end_turn()
 	elif event.is_action_pressed("undo"):
@@ -916,11 +919,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	Models.poll()
+	camera.asleep = ui.is_blocking()
 	if not Session.instant:
 		tick(delta)
 		listen()
 	var c := Vector2i(999, 999)
-	if get_viewport().gui_get_hovered_control() == null and not ui.is_blocking():
+	if get_viewport().gui_get_hovered_control() == null and not ui.is_blocking() and not camera.is_dragging():
 		c = cell_under(_mouse)
 	if c != _hover_cell:
 		point_at_square(c)
