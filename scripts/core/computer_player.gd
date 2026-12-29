@@ -5,8 +5,8 @@ const LEVELS := ["Easy", "Normal", "Hard"]
 static var width := [1, 3, 6]
 const NOISE := [2.5, 0.25, 0.0]
 const EASY_NOISE := {
-	"Technology Advancing": 4.8, "Stim Mania": 2.4, "Helling Spawner": 4.5, "The Virus": 4.6,
-	"Wings and Claws": 2.3, "The Eye and the Dragon Fist": 3.1, "MegaMech Assembly": 1.3, "Scrap Evolution": 0.7,
+	"Technology Advancing": 4.8, "Stim Mania": 3.1, "Helling Spawner": 4.5, "The Virus": 4.6,
+	"Wings and Claws": 2.3, "The Eye and the Dragon Fist": 3.1, "MegaMech Assembly": 1.3, "Scrap Evolution": 0.5,
 }
 const SAFETY_CHECKS := [0, 3, 8]
 const WORTH := {"Pawn": 1.0, "Knight": 3.0, "Bishop": 3.0, "Rook": 5.0, "Queen": 9.0, "King": 0.0, "Helling": 1.1}

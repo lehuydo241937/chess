@@ -144,3 +144,6 @@ func mana_picture() -> String:
 
 func rim_middle() -> Vector2:
 	return _rim.global_position + _rim.size / 2.0
+
+func _make_custom_tooltip(words: String) -> Object:
+	return Wording.tip(words)

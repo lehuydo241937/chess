@@ -5,7 +5,7 @@ func _open(factions := [IRON, DRG]) -> MatchMonitor:
 	return open(factions, [false, true])
 
 func _labels(w: MatchMonitor) -> Array:
-	return w.ui.find_children("*", "Label", true, false).filter(func(l): return l.is_visible_in_tree()).map(func(l): return l.text)
+	return Wording.all_in(w.ui, true)
 
 func test_a_chosen_ability_hints_how_to_use_it() -> void:
 	var w := _open()
@@ -189,10 +189,10 @@ func test_a_stimmed_piece_stays_chosen_for_its_second_move() -> void:
 	w.click_cell(sq("d4"))
 	yes("One more move" in w.ui.unit_text(), "the panel tells that it worked: " + w.ui.unit_text())
 	w.click_cell(sq("d6"))
-	eq([w.selected, w.state.players[0].ap], [u.id, 1], "it can go on at once")
+	eq([w.selected, w.state.players[0].ap], [u.id, 2], "it can go on at once")
 	no("One more move" in w.ui.unit_text(), "that was the first of two")
 	w.click_cell(sq("d4"))
-	eq([w.selected, w.state.players[0].ap], [0, 0], "and is done after that")
+	eq([w.selected, w.state.players[0].ap], [0, 1], "and is done after that")
 	close(w)
 
 func test_a_spell_with_a_range_shows_how_far_it_reaches() -> void:
@@ -214,4 +214,77 @@ func test_a_spell_with_a_range_shows_how_far_it_reaches() -> void:
 	eq(marks(w, "range"), "", "gone with the card")
 	yes(Reach.of_card("wyrmfire").cells.has(Vector2i(2, 2)) and not Reach.of_card("wyrmfire").cells.has(Vector2i(3, 0)), "the compendium has a map of it")
 	yes(not Reach.of_card("infest").is_empty(), "and of Infest")
+	close(w)
+
+func dragon(s: GameState, side: int, at: Vector2i, armor := 5) -> UnitState:
+	var k := s.king_of(side)
+	s.place(k, at)
+	k.form = "egg"
+	k.egg_kind = "wings"
+	s.hatch(k)
+	k.armor = armor
+	return k
+
+func test_a_large_target_glows_on_all_its_squares() -> void:
+	var w := _open([IRON, DRG])
+	var s := duel(IRON, DRG)
+	var k := dragon(s, 1, sq("d5"))
+	eq(k.offsets.size(), 4, "a target of four squares")
+	var r := s.add_piece(0, "Rook", Vector2i(k.pos.x, 0))
+	set_up(w, s)
+	w.click_cell(r.pos)
+	var body := names(s.cells_of(k))
+	eq(marks(w, "attack"), body, "every square of it glows")
+	eq(w.aims(), {k.id: "Attack"}, "and a sword floats over it")
+	w.click_cell(s.cells_of(k)[3])
+	yes(w.state.king_of(1).armor < 5, "a click on any of them attacks")
+	close(w)
+
+func test_the_sign_over_a_target_tells_what_hits_it() -> void:
+	var w := _open([DRG, IRON])
+	var s := duel(DRG, IRON)
+	var h := s.add_hero(0, "Pawn", "Archer", sq("d4"))
+	var foe := s.add_hero(1, "Pawn", "Tanker", sq("d6"))
+	s.players[0].hand = ["wyrmfire", "mend"]
+	h.hp = 1
+	set_up(w, s)
+	eq(w.aims(), {}, "nothing is chosen")
+	w.click_cell(h.pos)
+	eq(w.aims(), {foe.id: "Attack"}, "a shot")
+	w.pick_skill("flame_line")
+	eq(w.aims(), {foe.id: "Ability"}, "an ability")
+	w.cancel()
+	w.pick_card("wyrmfire")
+	eq(w.aims(), {foe.id: "Spell"}, "a spell")
+	w.cancel()
+	w.pick_card("mend")
+	eq(w.aims(), {}, "own pieces only glow")
+	close(w)
+
+func test_an_ability_says_why_it_cannot_hit() -> void:
+	var w := _open([DRG, IRON])
+	var s := duel(IRON, DRG)
+	var h := s.add_hero(0, "Bishop", "Archer", sq("d4"))
+	var k := dragon(s, 1, sq("d6"), 0)
+	var near := s.add_hero(1, "Pawn", "Tanker", sq("a4"))
+	var far := s.add_hero(1, "Pawn", "Tanker", sq("h2"))
+	set_up(w, s)
+	w.click_cell(h.pos)
+	w.pick_skill("railgun")
+	eq(w.aims(), {near.id: "Ability"}, "the King without scales is no target")
+	w.click_cell(k.pos)
+	eq(w.ui.toast_text(), "He has no scales or shield. Only an attack can hurt this King", "and the game says why")
+	eq(w.tool.get("skill", ""), "railgun", "the ability stays chosen")
+	w.click_cell(far.pos)
+	eq(w.ui.toast_text(), "Railgun does not reach that far", "too far away")
+	k.armor = 2
+	s.units.erase(near.id)
+	set_up(w, s)
+	w.click_cell(h.pos)
+	w.pick_skill("railgun")
+	eq(w.aims(), {k.id: "Ability"}, "with scales he is one")
+	k.armor = 0
+	set_up(w, s)
+	w.click_cell(h.pos)
+	eq(entry(w.state, w.state.units[h.id], "Railgun").skill.why_not, "Only an attack can hurt this King", "the panel says it as well")
 	close(w)

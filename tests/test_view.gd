@@ -414,7 +414,7 @@ func test_a_rite_without_room_says_why() -> void:
 	w.pick_card("rite_fighter")
 	no("d4" in marks(w, "card"), "the rook does not glow")
 	w.click_cell(sq("d4"))
-	eq(w.ui._toast.text, "No room: a Rook Fighter covers 4 squares", "the reason")
+	eq(w.ui.toast_text(), "No room: a Rook Fighter covers 4 squares", "the reason")
 	eq(w.tool.get("card", ""), "rite_fighter", "the card stays picked")
 	close(w)
 
@@ -428,7 +428,7 @@ func test_pointing_with_a_rite_shows_the_hero_and_its_squares() -> void:
 	w.pick_card("rite_archer")
 	w.point_at_square(sq("d4"))
 	eq(marks(w, "hover"), "d4 d5", "a Siege Cannon would grow forward, the pawn is in the way behind")
-	yes("Siege Cannon" in w.ui._hint.text and "2 squares" in w.ui._hint.text, "the hint: " + w.ui._hint.text)
+	yes("Siege Cannon" in w.ui.hint_text() and "2 squares" in w.ui.hint_text(), "the hint: " + w.ui.hint_text())
 	w.pick_card("rite_tanker")
 	w.point_at_square(sq("d4"))
 	eq(marks(w, "hover").split(" ").size(), 4, "a Bunker Crawler takes four")

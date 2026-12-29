@@ -330,8 +330,7 @@ func test_cards_wear_their_faction() -> void:
 func test_there_is_no_phrase_at_the_top() -> void:
 	var w := open([IRON, DRG])
 	await tree().process_frame
-	var shown := w.ui.find_children("*", "Label", true, false).filter(func(l): return l.is_visible_in_tree() and l.get_global_rect().position.y < 140 and l.modulate.a > 0)
-	eq(shown.map(func(l): return l.text).filter(func(t): return "to move" in t or "thinking" in t), [], "nothing about whose turn it is")
+	eq(Wording.all_in(w.ui, true).filter(func(t): return "to move" in t or "thinking" in t), [], "nothing about whose turn it is")
 	close(w)
 
 func test_parts_of_the_interface_do_not_cover_each_other() -> void:

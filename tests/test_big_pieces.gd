@@ -290,6 +290,25 @@ func test_royal_switch_does_not_swap_a_dragon_of_four_squares() -> void:
 	eq(h.pos, sq("e8"), "the hero stays")
 	eq(s.winner, 0, "a dragon without scales falls")
 
+func test_royal_switch_cannot_be_played_for_a_dragon_of_four_squares() -> void:
+	var s := duel(DRG, IRON)
+	var k := s.king_of(0)
+	var h := s.add_hero(0, "Pawn", "Fighter", sq("e5"))
+	s.players[0].ap = 9
+	s.players[0].hand = ["royal_switch"]
+	eq(CardRules.why_not(s, "royal_switch"), "", "for a King on one square")
+	s.place(k, sq("c2"))
+	k.form = "egg"
+	k.egg_kind = "wings"
+	eq(CardRules.why_not(s, "royal_switch"), "", "for an egg")
+	s.hatch(k)
+	eq(k.offsets.size(), 4, "a big King")
+	no(play(s, "royal_switch", h.pos), "it would do nothing")
+	eq(CardRules.why_not_on(s, "royal_switch", h), "Your King is too large to swap places", "it says why")
+	eq(CardRules.why_not(s, "royal_switch"), "Your King is too large to swap places", "at the card too")
+	s.players[0].hand = ["counter_sigil"]
+	yes(play(s, "counter_sigil", h.pos), "other traps are fine")
+
 func test_royal_switch_cannot_be_set_on_a_hero_too_big_to_swap() -> void:
 	var s := duel()
 	s.add_hero(0, "Rook", "Tanker", sq("d4"))

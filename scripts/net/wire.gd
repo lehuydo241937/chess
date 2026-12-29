@@ -1,7 +1,7 @@
 class_name Wire
 extends RefCounted
 
-const PROTOCOL := 1
+const PROTOCOL := 2
 const FILES := ["res://data/cards.json", "res://data/skills.json", "res://scripts/piece_config.json"]
 const LARGEST := 4 << 20
 

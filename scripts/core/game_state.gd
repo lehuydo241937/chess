@@ -502,14 +502,11 @@ func spend_move(u: UnitState) -> void:
 		u.acted = true
 	u.free_moves = mini(u.free_moves, u.extra + int(not u.acted))
 
-func grant_move(u: UnitState) -> void:
+func grant_free_move(u: UnitState) -> void:
 	if u.acted:
 		u.acted = false
 	else:
 		u.extra += 1
-
-func grant_free_move(u: UnitState) -> void:
-	grant_move(u)
 	u.free_moves += 1
 
 func _walk(u: UnitState, to: Vector2i) -> void:

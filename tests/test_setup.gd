@@ -24,7 +24,7 @@ func shut(v: SetupView) -> void:
 	v.menu.free()
 
 func texts(c: Control) -> Array:
-	return c.find_children("*", "Label", true, false).filter(func(l): return l.is_visible_in_tree()).map(func(l): return l.text)
+	return Wording.all_in(c, true)
 
 func test_the_screen_is_split_down_the_middle() -> void:
 	var v := open_setup()

@@ -205,9 +205,9 @@ func drop_card(at: Vector2) -> void:
 		_explain(state.unit_at(c))
 
 func _explain(u: UnitState) -> bool:
-	if u == null or not may_act() or not tool.has("card"):
+	if u == null or not may_act() or tool.is_empty():
 		return false
-	var why := CardRules.why_not_on(state, tool.card, u)
+	var why := CardRules.why_not_on(state, tool.card, u) if tool.has("card") else SkillRules.why_not_on(state, state.units[selected], tool.skill, u)
 	if why == "":
 		return false
 	ui.toast(why)
@@ -253,7 +253,7 @@ func _show_choices() -> void:
 				if not _choices.has(part):
 					_choices[part] = _choices[c]
 		board.mark("move", walks.keys())
-		board.mark("attack", strikes.keys())
+		board.mark("attack", _choices.keys().filter(func(c): return not walks.has(c)))
 	var danger: Array = []
 	for t in threats():
 		danger += state.cells_of(t)
@@ -262,6 +262,14 @@ func _show_choices() -> void:
 	show_area({})
 	if board.squares.has(_hover_cell):
 		point_at_square(_hover_cell)
+
+func aims() -> Dictionary:
+	var out := {}
+	for c in _choices:
+		var u := state.unit_at(c)
+		if u != null and u.side != state.turn:
+			out[u.id] = "Ability" if tool.has("skill") else GameData.cards[tool.card].type if tool.has("card") else "Attack"
+	return out
 
 func _range_of(card: String) -> Array:
 	var out := {}
@@ -678,7 +686,7 @@ func _show_event(e: Dictionary) -> void:
 			await _show_entrance(e.id, Color("ff8a2b"))
 		"hatch":
 			var mine: bool = p.info.side == viewer
-			ui.toast("%s egg has hatched. %s" % ["Your" if mine else "The enemy", "The King is an Elder Dragon now, with 4 scales." if e.form == "dragon" else "The King has 2 scales, and all %s heroes +1 HP, damage and ability power." % ("your" if mine else "enemy")])
+			ui.toast("%s egg has hatched. %s" % ["Your" if mine else "The enemy", "The King is an Elder Dragon now, with 4 scales." if e.form == "dragon" else "The King has 2 scales, and all %s heroes +1 HP, attack damage and ability power." % ("your" if mine else "enemy")])
 			await _show_entrance(e.id, Color("ff8a2b"))
 		"reshape":
 			_rebuild(e.id)
@@ -726,7 +734,7 @@ func _show_event(e: Dictionary) -> void:
 		"land":
 			await _show_land(e)
 		"tier":
-			ui.toast("Research: all %s heroes now have %s." % ["your" if e.side == viewer else "enemy", ["", "+1 HP (not a King)", "+1 ability power", "+1 damage"][e.tier]])
+			ui.toast("Research: all %s heroes now have %s." % ["your" if e.side == viewer else "enemy", ["", "+1 HP (not a King)", "+1 ability power", "+1 attack damage"][e.tier]])
 			Sound.cast("tier")
 			for q: ChessPiece in pieces.values():
 				if q.info.side == e.side and q.info.form == "hero":

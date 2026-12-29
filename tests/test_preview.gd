@@ -167,7 +167,7 @@ func test_a_king_can_use_his_stim_pack() -> void:
 	eq(e.skill.why_not, "", "with his 1 HP")
 	no("Lose" in e.text, "it costs him none: " + e.text)
 	yes(use(s, k, "stim"), "used")
-	eq([k.hp, k.next_bonus], [1, 2], "alive and stronger")
+	eq([k.hp, k.free_moves], [1, 1], "alive, with a free move")
 
 func test_land_explains_itself() -> void:
 	var w := open([IRON, ELD], [false, true])
@@ -187,7 +187,7 @@ func test_land_explains_itself() -> void:
 	yes("On Eldritch land" in Dossier.of(s, p, 0).sections[0].entries.map(func(e): return e.title), "and in the panel of the piece")
 	eq(entry(s, p, "On Eldritch land").text, "Infects it by 1 every 2nd turn, next on turn 2.", "with the turn")
 	await w.do({"t": "end"})
-	eq(w.ui._toast.text, "Eldritch land infects 1 of your pieces.", "and when it happens")
+	eq(w.ui.toast_text(), "Eldritch land infects 1 of your pieces.", "and when it happens")
 	close(w)
 
 func test_a_rite_shows_the_hero_before_it_is_made() -> void:

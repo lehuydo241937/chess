@@ -21,7 +21,7 @@ func tell(entries: Array) -> void:
 			_uses[key[0]] = key[1]
 			var b := Look.button(key[0], key[1], 20, 36)
 			b.custom_minimum_size.y = 36
-			b.add_theme_font_override("font", load("res://scr/ui/fonts/AlegreyaSans-Bold.ttf"))
+			b.add_theme_font_override("font", Look.font(true))
 			for state in ["normal", "hover", "pressed"]:
 				b.add_theme_stylebox_override(state, cap_box(state))
 			for color in ["font_color", "font_hover_color", "font_pressed_color"]:

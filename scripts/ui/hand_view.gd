@@ -117,8 +117,8 @@ func _explain() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 2)
 	for w in found:
-		col.add_child(Look.label(w.name, 19, Dress.accent(_hover.faction), true))
-		var p := Look.paragraph(w.text, 18, Color("dcd6c8"))
+		col.add_child(Wording.title(w.name, 19, Dress.accent(_hover.faction)))
+		var p := Wording.new(w.text, 18, Color("dcd6c8"))
 		p.custom_minimum_size = Vector2(WORDS_WIDE, 0)
 		col.add_child(p)
 	_words.add_theme_stylebox_override("panel", Look.box(Color(Dress.fill(_hover.faction), 0.96), Dress.accent(_hover.faction), 1, 8, 12))
@@ -135,7 +135,7 @@ func _explain() -> void:
 	_words.position = Vector2(middle + half if middle < size.x / 2 + 1.0 else middle - half - _words.size.x, size.y - CardView.SIZE.y - 14)
 
 func words_shown() -> String:
-	return "\n".join(_words.find_children("*", "Label", true, false).map(func(l): return l.text)) if _words.visible else ""
+	return "\n".join(Wording.all_in(_words)) if _words.visible else ""
 
 func words_rect() -> Rect2:
 	return _words.get_global_rect()

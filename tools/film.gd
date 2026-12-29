@@ -1,7 +1,7 @@
 extends SceneTree
 
 const POINTER := [Vector2(0, 0), Vector2(0, 40), Vector2(10, 31), Vector2(17, 47), Vector2(24, 44), Vector2(17, 28), Vector2(30, 28)]
-const SCENES := ["undo", "piece_info", "free_move", "king", "no_use", "decks", "computers", "reports", "camera", "page"]
+const SCENES := ["undo", "piece_info", "free_move", "king", "no_use", "decks", "computers", "reports", "camera", "keywords", "stim", "targets", "page"]
 const PAGE := {
 	"01_dragon_breathes_fire": {"skill": "fire_breath", "wait": 0.55, "seed": 1001, "turn": -50.0, "tilt": -12.0, "far": 0.58, "near": 0.45,
 		"factions": ["Dragon Soul", "Eldritch Pact"], "decks": ["Wings and Claws", "The Virus"]},
@@ -225,6 +225,87 @@ func free_move() -> void:
 	await settle()
 	await wait(1.4)
 	await cut("free_move")
+
+func keywords() -> void:
+	await open_match(["Iron Sovereignty", "Dragon Soul"], ["Technology Advancing", "Wings and Claws"])
+	await set_up(func(s: GameState):
+		s.add_piece(0, "King", Vector2i(4, 0))
+		var h := s.add_hero(0, "Rook", "Tanker", Vector2i(2, 2))
+		h.items = ["iron_sword"]
+		h.slots = ["rune_ward", "spike_trap"]
+		s.add_hero(1, "Pawn", "Archer", Vector2i(5, 5))
+		give(s, 3, 8, ["mend", "aegis", "war_banner", "counter_sigil", "rune_might", "overdrive", "rite_fighter"]))
+	await click(square(2, 2, 0.8))
+	for card in ["counter_sigil", "overdrive"]:
+		world.ui.point_at_card(world.ui.hand_shown().find(card))
+		await wait(1.0)
+		await photo("keywords_" + card)
+	pointer.visible = false
+	var help: Node = load("res://scripts/ui/help_panel.gd").new("Iron Sovereignty")
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	root.add_child(layer)
+	var middle := CenterContainer.new()
+	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(middle)
+	middle.add_child(help)
+	for i in help.PAGES.size():
+		if help.PAGES[i][0] == "Fighting":
+			help.show_page(i)
+	await wait(0.5)
+	await photo("keywords_help")
+
+func stim() -> void:
+	await open_match(["Iron Sovereignty", "Dragon Soul"], ["Stim Mania", "Wings and Claws"])
+	var s: GameState = await set_up(func(s: GameState):
+		s.add_piece(0, "King", Vector2i(4, 0))
+		s.add_hero(0, "Queen", "Fighter", Vector2i(3, 1))
+		s.add_piece(1, "Bishop", Vector2i(3, 4))
+		s.add_piece(1, "Rook", Vector2i(6, 4))
+		give(s, 2, 3, ["mend", "overdrive"]))
+	film(Rect2i(0, 60, 1920, 1020))
+	await wait(0.5)
+	await click(square(3, 1, 0.8))
+	await wait(0.4)
+	await click(square(3, 4, 0.6))
+	await settle()
+	print("actions left before Stim Pack: ", s.players[0].ap)
+	if world.selected == 0:
+		await click(square(3, 4, 0.6))
+		await wait(0.4)
+	await click(world.ui.panel.row_spot("Stim Pack"))
+	await wait(0.4)
+	await click(square(3, 4, 0.6))
+	await settle()
+	print("actions left after Stim Pack: ", s.players[0].ap, ", free moves: ", s.unit_at(Vector2i(3, 4)).free_moves)
+	await wait(0.6)
+	await click(square(6, 4, 0.6))
+	await settle()
+	await point(Vector2(300, 520))
+	print("actions left after the second attack: ", s.players[0].ap)
+	await wait(1.2)
+	await cut("stim")
+
+func targets() -> void:
+	await open_match(["Iron Sovereignty", "Dragon Soul"], ["Technology Advancing", "Wings and Claws"])
+	await set_up(func(s: GameState):
+		s.add_piece(0, "King", Vector2i(4, 0))
+		s.add_hero(0, "Bishop", "Archer", Vector2i(6, 1))
+		s.add_hero(1, "Pawn", "Tanker", Vector2i(4, 4))
+		s.add_piece(1, "Knight", Vector2i(2, 4))
+		var k := s.king_of(1)
+		s.place(k, Vector2i(2, 5))
+		k.form = "egg"
+		k.egg_kind = "wings"
+		s.hatch(k)
+		give(s, 3, 5, ["mend", "insight"]))
+	await click(square(6, 1, 0.6))
+	await point(Vector2(300, 520))
+	await wait(0.8)
+	await photo("targets")
+	world.pick_skill("railgun")
+	await wait(0.6)
+	await photo("targets_ability")
 
 func king() -> void:
 	await open_match(["Aether-Mech", "Eldritch Pact"], ["MegaMech Assembly", "The Virus"])

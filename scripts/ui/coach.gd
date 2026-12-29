@@ -14,7 +14,7 @@ const PLAN := {
 	"Aether-Mech": "The Aether plan: let heroes step on Scrap, with 3 they evolve.\nWith heroes of 3 different classes your King can build the MegaMech.",
 }
 
-var _text := Look.paragraph("", 21, Look.IVORY)
+var _text := Wording.new("", 21, Look.IVORY)
 var _closed := false
 
 func _init() -> void:
@@ -37,12 +37,12 @@ func refresh(faction: String, turn: int, known: Array, person: bool) -> void:
 		lines = FIRST + lines
 	var line: String = lines[turn - 1] if turn <= lines.size() else ""
 	visible = person and not _closed and not faction in known and line != ""
-	if visible and _text.text != line:
-		_text.text = line
+	if visible and _text.said != line:
+		_text.said = line
 
 func dismiss() -> void:
 	_closed = true
 	visible = false
 
 func text() -> String:
-	return _text.text if visible else ""
+	return _text.said if visible else ""

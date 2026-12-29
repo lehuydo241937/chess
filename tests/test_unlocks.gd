@@ -83,7 +83,7 @@ func test_the_end_of_the_match_shows_what_is_new() -> void:
 	var drawn := v.find_children("*", "TextureRect", true, false).map(func(t): return t.texture.resource_path)
 	yes(Cover.path("eldritch") in drawn, "its cover: %s" % [drawn])
 	yes(Dress.path(Dress.NONE, "unlock") in drawn, "an open padlock")
-	var said := v.find_children("*", "Label", true, false).map(func(l): return l.text)
+	var said := Wording.all_in(v)
 	yes(ELD in said, "its name: %s" % [said])
 	v.free()
 

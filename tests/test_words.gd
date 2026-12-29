@@ -13,7 +13,7 @@ func all_texts() -> Array:
 			if GameData.cards[c].faction in ["", f]:
 				out.append(["card %s %s" % [c, f], GameData.card_text(c, f)])
 	for id in GameData.skills:
-		for part in ["text", "text_many"]:
+		for part in ["text", "text_many", "text_king", "text_mech", "stronger"]:
 			out.append(["ability " + id, GameData.skills[id].get(part, "")])
 	for f in GameData.decks:
 		for style in GameData.decks[f]:
@@ -63,7 +63,7 @@ func test_words_say_what_the_rules_do() -> void:
 		one.offsets = range(n[0]).map(func(i): return Vector2i(i, 0))
 		eq(s.damage_of(one), n[1], "a flock of %d" % n[0])
 	var text: String = Glossary.find("Flock").text
-	for part in ["2 damage from 2", "3 from 4", "4 with 6"]:
+	for part in ["2 attack damage from 2", "3 from 4", "4 with 6"]:
 		yes(part in text, part)
 	eq([s.infection_limit(s.add_piece(1, "Pawn", sq("a7"))), s.infection_limit(s.add_hero(1, "Pawn", "Archer", sq("b7")))], [3, 5], "infection")
 	yes("at 3" in Glossary.find("Infection").text and "at 5" in Glossary.find("Infection").text, "in words")
@@ -296,10 +296,10 @@ func test_a_card_says_why_it_cannot_be_played() -> void:
 	eq(w.card_problem("mend"), "No piece is hurt", "mend")
 	w.pick_card("rite_fighter")
 	w.click_cell(sq("b1"))
-	eq(w.ui._toast.text, "A Knight needs 3 mana, you have 2", "a dearer piece")
+	eq(w.ui.toast_text(), "A Knight needs 3 mana, you have 2", "a dearer piece")
 	eq(w.tool.get("card", ""), "rite_fighter", "and the card stays in the hand of the player")
 	w.click_cell(sq("f4"))
-	eq(w.ui._toast.text, "This piece is a hero already", "a hero")
+	eq(w.ui.toast_text(), "This piece is a hero already", "a hero")
 	close(w)
 
 func test_the_first_land_asks_nothing() -> void:
@@ -506,7 +506,7 @@ func test_a_hatched_king_is_announced() -> void:
 		s.turn = 1
 		set_up(w, s)
 		await w.do({"t": "end"})
-		yes(kind[1] in w.ui._toast.text, "%s: %s" % [kind[0], w.ui._toast.text])
+		yes(kind[1] in w.ui.toast_text(), "%s: %s" % [kind[0], w.ui.toast_text()])
 		close(w)
 
 func test_the_words_of_a_card_stand_beside_it() -> void:

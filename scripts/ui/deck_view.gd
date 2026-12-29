@@ -42,7 +42,7 @@ func _init(deck: Array, faction: String) -> void:
 		var group := VBoxContainer.new()
 		group.add_theme_constant_override("separation", 8)
 		flow.add_child(group)
-		group.add_child(Look.label(Look.TYPE_NAME[type], 20, Dress.accent(faction), true))
+		group.add_child(Wording.title(Look.TYPE_NAME[type], 20, Dress.accent(faction)))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 14)
 		group.add_child(row)

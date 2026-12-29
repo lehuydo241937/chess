@@ -21,28 +21,39 @@ const FACTIONS := {
 	"Dragon Soul": {"key": "dragon", "color": Color("ec5a4a"), "line": "Guard the King's egg until he hatches as a dragon."},
 	"Aether-Mech": {"key": "aether", "color": Color("3fbfbb"), "line": "Collect Scrap, evolve your heroes and build them into a MegaMech."},
 }
-const TYPE_COLOR := {"Spell": Color("5b9dff"), "Item": Color("d9a441"), "Rune": Color("4fc3c7"), "Trap": Color("e0584f"), "Transformation": Color("9fd06a"), "Dimension": Color("b478e0")}
+const TYPE_COLOR := {"Spell": Color("ff9440"), "Item": Color("d3a06a"), "Rune": Color("45c9b8"), "Trap": Color("f06db2"), "Transformation": Color("9fd06a"), "Dimension": Color("b478e0")}
 const TYPE_NAME := {"Spell": "Spell", "Item": "Item", "Rune": "Rune", "Trap": "Trap", "Transformation": "Hero rite", "Dimension": "Land"}
 
 static var _theme: Theme
 static var _title_font: FontVariation
+static var _fonts := {}
+
+static func font(bold := false) -> Font:
+	if not _fonts.has(bold):
+		var f := FontVariation.new()
+		f.base_font = load("res://scr/ui/fonts/AlegreyaSans-%s.ttf" % ("Bold" if bold else "Medium"))
+		f.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}
+		f.fallbacks = [Keywords.signs()]
+		_fonts[bold] = f
+	return _fonts[bold]
 
 static func title_font() -> Font:
 	if _title_font == null:
 		_title_font = FontVariation.new()
 		_title_font.base_font = load("res://scr/ui/fonts/Cinzel.ttf")
 		_title_font.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
+		_title_font.fallbacks = [Keywords.signs()]
 	return _title_font
 
 static func theme() -> Theme:
 	if _theme != null:
 		return _theme
 	var t := Theme.new()
-	t.default_font = load("res://scr/ui/fonts/AlegreyaSans-Medium.ttf")
+	t.default_font = font()
 	t.default_font_size = 22
 	t.set_color("font_color", "Label", IVORY)
 	t.set_color("default_color", "RichTextLabel", IVORY)
-	t.set_font("bold_font", "RichTextLabel", load("res://scr/ui/fonts/AlegreyaSans-Bold.ttf"))
+	t.set_font("bold_font", "RichTextLabel", font(true))
 	t.set_stylebox("panel", "PanelContainer", box(Color(PANEL, 0.93), LINE, 1, 10, 16))
 	t.set_stylebox("normal", "Button", box(RAISED, LINE, 1, 8, 12))
 	t.set_stylebox("hover", "Button", box(RAISED.lightened(0.10), GOLD, 1, 8, 12))

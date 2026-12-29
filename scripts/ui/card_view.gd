@@ -103,10 +103,15 @@ func _fill_front() -> void:
 		medal.position = Vector2(172, 114)
 		medal.size = Vector2(50, 50)
 		_face.add_child(medal)
-	var ribbon := Look.label(Look.TYPE_NAME[d.type].to_upper(), 14, tone.lightened(0.40))
-	ribbon.position = Vector2(12, 174)
+	var ribbon := HBoxContainer.new()
+	ribbon.position = Vector2(12, 173)
 	ribbon.size = Vector2(216, 18)
-	ribbon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ribbon.alignment = BoxContainer.ALIGNMENT_CENTER
+	ribbon.add_theme_constant_override("separation", 4)
+	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ribbon.add_child(Look.label(Look.TYPE_NAME[d.type].to_upper(), 14, tone.lightened(0.25)))
+	if not Keywords.find(d.type).is_empty():
+		ribbon.add_child(Look.picture(Keywords.sign_of(d.type), 18))
 	_face.add_child(ribbon)
 	var title := Look.label(d.name, 22 if d.name.length() < 14 else 19, Look.IVORY, true)
 	title.position = Vector2(8, 188)
@@ -116,16 +121,15 @@ func _fill_front() -> void:
 	_face.add_child(title)
 	var words := GameData.card_text(card, faction)
 	var rite: bool = d.type == "Transformation"
-	var text := Look.paragraph(words, 20, Color("f0e9db"))
-	if rite or words.length() > 92:
-		text.add_theme_font_size_override("font_size", 16 if rite and words.length() > 88 else (17 if rite or words.length() > 105 else 18))
+	var text := Wording.new(words, 20, Color("f0e9db"))
+	text.fit_content = false
 	text.position = Vector2(20, 222)
 	text.size = Vector2(200, 107 - (PRICE_ROW if rite else 0.0))
 	if rite:
 		_face.add_child(_price_row())
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	text.add_theme_constant_override("line_spacing", 1 if words.length() <= 92 and not rite else -3)
+	text.ready.connect(_fit.bind(text))
 	_face.add_child(text)
 	var wide: float = {"Eldritch Pact": 78.0, "Dragon Soul": 78.0, "Aether-Mech": 74.0}.get(faction, 66.0)
 	var gem := Look.picture(Dress.path(faction, "mana"), wide)
@@ -145,6 +149,12 @@ func _fill_front() -> void:
 	_shade.add_theme_stylebox_override("panel", Look.box(Color(0.03, 0.04, 0.08, 0.55), Color.TRANSPARENT, 0, 8, 0))
 	_shade.visible = false
 	_face.add_child(_shade)
+
+func _fit(text: Wording) -> void:
+	for letters in range(20, 13, -1):
+		text.add_theme_constant_override("line_separation", 0 if letters > 18 else -3)
+		if text.height_at(letters) <= text.size.y:
+			return
 
 func prices() -> Dictionary:
 	var out := {}
@@ -193,3 +203,6 @@ func _has_point(at: Vector2) -> bool:
 
 func is_dim() -> bool:
 	return _shade != null and _shade.visible
+
+func _make_custom_tooltip(words: String) -> Object:
+	return Wording.tip(words)

@@ -1,6 +1,7 @@
 class_name SkillRules
 extends RefCounted
 
+const SAFE_KING := "Only an attack can hurt this King"
 const ROLE_SKILL := {"Supporter": "salvage", "Archer": "missiles", "Fighter": "rocket_dash", "Tanker": "magnet"}
 const USES_MOVE := ["research", "synthesize", "join"]
 
@@ -62,13 +63,29 @@ static func why_not(s: GameState, u: UnitState, id: String) -> String:
 		return "You cannot hold more than %d mana" % GameState.MANA_CAP
 	return ""
 
+static func why_not_on(s: GameState, u: UnitState, id: String, t: UnitState) -> String:
+	if t.side == u.side or not GameData.skills[id].target.begins_with("enemy"):
+		return ""
+	if targets(s, u, id).any(func(c): return c in s.cells_of(t)):
+		return ""
+	return "He has no scales or shield. " + SAFE_KING if t.is_bare_king() else "%s does not reach that far" % GameData.skills[id].name
+
+static func _only_a_safe_king(s: GameState, u: UnitState, id: String) -> bool:
+	var k := s.king_of(1 - u.side)
+	var d: Dictionary = GameData.skills[id]
+	if k == null or not k.is_bare_king() or not (d.target.begins_with("enemy") or d.target == "self_near_enemy"):
+		return false
+	if d.target.begins_with("enemy_line"):
+		return _lines(s, u, int(d.range)).any(func(line): return line.any(func(c): return c in s.cells_of(k)))
+	return k in s.near(u, k.side, int(d.range))
+
 static func list(s: GameState, u: UnitState) -> Array:
 	var out: Array = []
 	for id in ids(u):
 		var d: Dictionary = GameData.skills[id]
 		var why := why_not(s, u, id)
 		if why == "" and targets(s, u, id).is_empty():
-			why = "No target in reach"
+			why = SAFE_KING if _only_a_safe_king(s, u, id) else "No target in reach"
 			if id == "assemble":
 				var short := 3 - _crew(s, u).size()
 				why = "%d more class%s of heroes needed" % [short, "" if short == 1 else "es"] if short > 0 else "Other pieces are in the way: it needs 2x2 squares"
@@ -78,6 +95,8 @@ static func list(s: GameState, u: UnitState) -> Array:
 			text = d.get("text_mech", text)
 		elif u.base == "King":
 			text = d.get("text_king", text)
+		if n > 0:
+			text += d.get("stronger", "")
 		out.append({"id": id, "name": d.name, "ap": int(d.ap), "every": every(u, id), "wait": int(u.cooldowns.get(id, 0)), "text": text.format({"p": n}), "why_not": why})
 	return out
 
@@ -223,7 +242,7 @@ static func use(s: GameState, unit_id: int, id: String, to: Vector2i) -> bool:
 				u.hp -= 1
 				s.ev({"e": "damage", "id": u.id, "n": 1, "at": u.pos})
 			u.next_bonus += n
-			s.grant_move(u)
+			s.grant_free_move(u)
 		"fortify":
 			s.add_shield(u, n)
 			for x in s.near(u, u.side, 1):

@@ -90,7 +90,7 @@ func real() -> GameState:
 	return lobby.matches()[0]
 
 func texts(c: Node) -> Array:
-	return c.find_children("*", "Label", true, false).filter(func(l): return l.is_visible_in_tree()).map(func(l): return l.text)
+	return Wording.all_in(c, true)
 
 func test_opening_a_room_gives_a_code() -> void:
 	Online.play("open", IRON, "Technology Advancing", 120)

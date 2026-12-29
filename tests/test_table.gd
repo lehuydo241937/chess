@@ -81,8 +81,8 @@ func test_every_standing_can_be_read_in_words_too() -> void:
 func test_the_tag_has_no_words() -> void:
 	var w := open([IRON, DRG], [false, true])
 	for side in 2:
-		for l: Label in w.ui.plate(side).find_children("*", "Label", true, false):
-			eq(l.text, "", "side %d" % side)
+		for t in Wording.all_in(w.ui.plate(side)):
+			eq(t, "", "side %d" % side)
 	yes("Iron Sovereignty" in w.ui.plate(0).emblem_tip(), "the emblem tells who it is: " + w.ui.plate(0).emblem_tip())
 	close(w)
 

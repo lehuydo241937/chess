@@ -28,7 +28,7 @@ static func _iron(p: PlayerState, mine: bool) -> Array:
 		while points < GameState.TIER_AT[tier]:
 			items.append(_pip(p.research > points, count))
 			points += 1
-		var gift: String = ["+1 HP", "+1 ability power", "+1 damage"][tier]
+		var gift: String = ["+1 HP", "+1 ability power", "+1 attack damage"][tier]
 		var state: String = "Reached." if p.tier > tier else "%d more research. It comes from Bishop heroes, Iron land and Blueprints." % (GameState.TIER_AT[tier] - p.research)
 		items.append(_sign(Dress.path("Iron Sovereignty", ["heart", "spark", "sword"][tier]), p.tier > tier,
 			"All %s heroes get %s at %d research.\n%s" % ["your" if mine else "enemy", gift, GameState.TIER_AT[tier], state]))
@@ -78,7 +78,7 @@ static func _dragon(s: GameState, side: int, mine: bool) -> Array:
 		for i in turns:
 			items.append(_pip(form == "egg" and turns - k.timer > i, wait))
 	var name := "The Dragon-Eyed" if kind == "eye" else "The Elder Dragon"
-	var what := "2 scales, and all heroes of the side get +1 HP, damage and ability power." if kind == "eye" else "4 squares, 4 scales, 2 damage, and it breathes fire."
+	var what := "2 scales, and all heroes of the side get +1 HP, attack damage and ability power." if kind == "eye" else "4 squares, 4 scales, 2 attack damage, and it breathes fire."
 	items.append(_sign(DIR + ("dragoneye.png" if kind == "eye" else "dragon.png"), hatched, "%s: %s" % [name, what]))
 	return items
 

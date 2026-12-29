@@ -1,7 +1,7 @@
 {
 	"triage": {"name": "Triage", "ap": 1, "cooldown": 1, "target": "ally_hurt", "range": 3, "power": 2, "text": "Heal a piece within 3 squares for {p} HP."},
 	"railgun": {"name": "Railgun", "ap": 2, "cooldown": 2, "target": "enemy_line", "range": 5, "power": 2, "text": "{p} damage to the first two enemies in a line of 5 squares. Shoots past your own pieces."},
-	"stim": {"name": "Stim Pack", "ap": 1, "cooldown": 2, "target": "self", "range": 0, "power": 2, "text": "Lose 1 HP. It can move or attack one more time this turn, for 1 action, and its next attack deals +{p}.", "text_king": "He can move or attack one more time this turn, for 1 action, and his next attack deals +{p}."},
+	"stim": {"name": "Stim Pack", "ap": 1, "cooldown": 2, "target": "self", "range": 0, "power": 0, "text": "Lose 1 HP. It can move or attack one more time this turn for free.", "text_king": "He can move or attack one more time this turn for free.", "stronger": " The next attack deals +{p}."},
 	"fortify": {"name": "Fortify", "ap": 1, "cooldown": 2, "target": "self", "range": 1, "power": 2, "text": "{p} shield for itself, 1 for your pieces next to it. Not for the King.", "text_king": "1 shield for your pieces next to him."},
 	"research": {"name": "Research", "ap": 1, "cooldown": 1, "target": "self", "range": 0, "power": 2, "text": "Instead of moving: +{p} research."},
 	"synthesize": {"name": "Synthesize", "ap": 1, "cooldown": 2, "target": "self", "range": 0, "power": 1, "text": "Instead of moving: get a random spell, item or rune.", "text_many": "Instead of moving: get {p} random spells, items or runes."},

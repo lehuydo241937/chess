@@ -34,11 +34,11 @@ var _angle: Button
 var _hovered: UnitState
 var _sections := PanelContainer.new()
 var _section_row := HBoxContainer.new()
-var _toast := Look.label("", 26, Look.IVORY)
+var _toast := Wording.line("", 26, Look.IVORY)
 var _toast_box := PanelContainer.new()
 var _toast_tween: Tween
 var _announce := Look.label("", 74, Look.IVORY, true)
-var _hint := Look.label("", 22, Look.IVORY)
+var _hint := Wording.line("", 22, Look.IVORY)
 var _then: GameState
 var _after: GameState
 const LAND_REST := 0.5
@@ -132,7 +132,7 @@ func _medal(pressed: Callable, way: String) -> Button:
 		pressed.call())
 	return b
 
-func _shadow(l: Label) -> void:
+func _shadow(l: Control) -> void:
 	l.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.09, 0.85))
 	l.add_theme_constant_override("outline_size", 8)
 
@@ -313,7 +313,7 @@ func _refresh_sections() -> void:
 		col.custom_minimum_size = Vector2(250, 0)
 		col.add_theme_constant_override("separation", 4)
 		col.add_child(Look.button(_section_name(key), _world.pick_section.bind(key), 22, 250))
-		var line := Look.paragraph(section_text(key), 18, Look.MUTED)
+		var line := Wording.new(section_text(key), 18, Look.MUTED)
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(line)
 		_section_row.add_child(col)
@@ -354,7 +354,7 @@ func turned_text(u: UnitState) -> String:
 	return where % u.base + ", as a Thrall with 1 HP."
 
 func _show_hint(u: UnitState, action: Dictionary) -> void:
-	_hint.text = ""
+	_hint.said = ""
 	_rest = 0.0
 	if _then == null:
 		return
@@ -364,10 +364,10 @@ func _show_hint(u: UnitState, action: Dictionary) -> void:
 		var role: String = GameData.cards[action.card].role
 		var size := GameData.squares_text(GameData.shape(u.faction, u.base, role, u.side))
 		lines[0] = "%s%s, %s" % [GameData.hero(u.faction, u.base, role).name, "" if size == "" else ", " + size, lines[0]]
-	_hint.text = "\n".join(Chronicle.read(lines, who(1 - s.turn)))
+	_hint.said = "\n".join(Chronicle.read(lines, who(1 - s.turn)))
 
 func _explain_land(delta: float) -> void:
-	if _rest < 0.0 or _hint.text != "" or _hovered != null or _world.selected != 0 or not _world.tool.is_empty():
+	if _rest < 0.0 or _hint.said != "" or _hovered != null or _world.selected != 0 or not _world.tool.is_empty():
 		return
 	_rest += delta
 	if _rest < LAND_REST:
@@ -375,7 +375,7 @@ func _explain_land(delta: float) -> void:
 	_rest = -1.0
 	var tile: Dictionary = _world.state.tiles.get(_world.pointed_cell(), {})
 	if tile.get("env", "") != "":
-		_hint.text = land_text(tile.env, tile.owner == _world.viewer, tile.level)
+		_hint.said = land_text(tile.env, tile.owner == _world.viewer, tile.level)
 
 static func land_text(env: String, mine: bool, level: int) -> String:
 	var text: String = {"Iron Sovereignty": "%s research each turn." % ("+1" if mine else "+1 enemy"),
@@ -389,8 +389,8 @@ static func land_text(env: String, mine: bool, level: int) -> String:
 func _process(_delta: float) -> void:
 	panel.room = _root.size.y - panel.position.y - EDGE - (270.0 if _warning_box.visible else 200.0)
 	_explain_land(_delta)
-	_hint.visible = _hint.text != ""
-	if _hint.text != "":
+	_hint.visible = _hint.said != ""
+	if _hint.said != "":
 		_hint.reset_size()
 		_hint.position = (_world.pointer() + Vector2(22, -44)).clamp(Vector2(8, 8), _root.size - _hint.size - Vector2(8, 8))
 
@@ -409,10 +409,10 @@ func tip_text() -> String:
 	return tip.text()
 
 func toast_text() -> String:
-	return _toast.text
+	return _toast.said
 
 func toast(text: String) -> void:
-	_toast.text = text
+	_toast.said = text
 	if Session.instant:
 		return
 	if _toast_tween != null:
@@ -585,7 +585,7 @@ func _open_dialog(title: String, color: Color, text: String, choices: Array, new
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(head)
 	if text != "":
-		var line := Look.paragraph(text, 24, Look.MUTED)
+		var line := Wording.new(text, 24, Look.MUTED)
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(line)
 	for n: Control in news:
@@ -657,7 +657,7 @@ func unit_title() -> String:
 	return panel.data.get("title", "")
 
 func hint_text() -> String:
-	return _hint.text
+	return _hint.said
 
 func dialog_choices() -> Array:
 	return _choices.keys()

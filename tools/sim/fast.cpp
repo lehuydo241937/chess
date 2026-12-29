@@ -1474,12 +1474,9 @@ static void spend_move(Unit &u) {
 	else u.acted = true;
 	u.free_moves = std::min<uint8_t>(u.free_moves, u.extra + !u.acted);
 }
-static void grant_move(Unit &u) {
+static void grant_free_move(Unit &u) {
 	if (u.acted) u.acted = false;
 	else u.extra++;
-}
-static void grant_free_move(Unit &u) {
-	grant_move(u);
 	u.free_moves++;
 }
 static void use_skill(State &s, Unit &u, int id, int to) {
@@ -1504,7 +1501,7 @@ static void use_skill(State &s, Unit &u, int id, int to) {
 		case stim:
 			if (u.base != KING) u.hp--;
 			u.next_bonus += (int16_t)n;
-			grant_move(u);
+			grant_free_move(u);
 			break;
 		case fortify:
 			add_shield(u, n);
@@ -1748,7 +1745,7 @@ static bool fits(State &s, Unit &u, int target, int card, int side) {
 					if (!u.parts[i].trap) return true;
 				return false;
 			}
-			return u.heroic() && u.nslots < 2 && !(card == royal_switch && (king || u.n > 1));
+			return u.heroic() && u.nslots < 2 && !(card == royal_switch && (king || u.n > 1 || king_of(s, side)->form == DRAGON));
 		case T_RITE: return u.form == NORMAL && room_for(s, u, HEROES[u.faction][u.base][CARDCFG[card].role].shape, side).ok;
 		case T_EGG: return king && (u.form == NORMAL || u.form == HERO);
 		case T_SCRAP: {

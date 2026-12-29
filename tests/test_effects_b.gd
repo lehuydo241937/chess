@@ -35,8 +35,26 @@ func test_b1_stim() -> void:
 	use(s, h, "stim")
 	eq(h.hp, 3, "1 HP lost")
 	yes(go(s, "d4", "d5"), "again")
-	eq(t.hp, 9 - 2 - 4, "2, then 2 + 2")
-	eq([h.next_bonus, s.players[0].ap], [0, 0], "one attack only, 3 actions")
+	eq(t.hp, 9 - 2 - 2, "2 and 2 again")
+	eq([h.next_bonus, s.players[0].ap], [0, 1], "2 actions")
+
+func test_b1_stim_hits_harder_only_with_ability_power() -> void:
+	for who in ["Pawn", "Queen", "King"]:
+		for tier in [0, 2]:
+			var s := duel()
+			s.players[0].tier = tier
+			var h := s.king_of(0) if who == "King" else s.add_hero(0, who, "Fighter", sq("d4"))
+			if who == "King":
+				h.form = "hero"
+				h.role = "Fighter"
+				s.refresh_hp(h)
+			var more := int(who == "Queen") + int(tier == 2)
+			var text := text_of(s, h, "stim")
+			yes("one more time this turn for free." in text, "%s: %s" % [who, text])
+			eq("next attack deals +%d." % more in text, more > 0, "%s, research %d: %s" % [who, tier, text])
+			no("+0" in text, text)
+			use(s, h, "stim")
+			eq(h.next_bonus, more, "%s, research %d" % [who, tier])
 
 func test_b1_fortify() -> void:
 	var s := duel()
@@ -69,7 +87,7 @@ func test_b1_research_steps() -> void:
 	for n in [2, 1, 3, 1, 4, 1]:
 		s.add_research(0, n)
 		seen.append([h.max_hp, SkillRules.power(s, h, "stim"), s.damage_of(h)])
-	eq(seen, [[4, 3, 2], [4, 3, 2], [5, 3, 2], [5, 3, 2], [5, 4, 2], [5, 4, 2], [5, 4, 3]], "at 0 2 3 6 7 11 12")
+	eq(seen, [[4, 1, 2], [4, 1, 2], [5, 1, 2], [5, 1, 2], [5, 2, 2], [5, 2, 2], [5, 2, 3]], "at 0 2 3 6 7 11 12")
 
 func test_b2_spawns() -> void:
 	var s := duel(ELD)

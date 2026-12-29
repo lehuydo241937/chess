@@ -56,7 +56,7 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 ### Extra moves
 - **What:** Moves that cards and abilities give on top of the 3 actions.
 - **Does:** Counts who has moved, gives one more move, and makes that move free.
-- **Where:** `scripts/core/game_state.gd` `spend_move` `grant_move` `grant_free_move`
+- **Where:** `scripts/core/game_state.gd` `spend_move` `grant_free_move`
 - **Tests:** `test_extra_moves.gd`
 
 ### Mana, cards in hand and luck
@@ -98,7 +98,7 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 ### Abilities
 - **What:** What heroes can do besides moving.
 - **Does:** Says who has which ability, how strong it is, whom it reaches, why it cannot be used, and carries it out.
-- **Where:** `scripts/core/skill_rules.gd` `ids` `power` `every` `why_not` `list` `touched` `targets` `use`; `scripts/core/game_state.gd` `skill_list`; `data/skills.json`
+- **Where:** `scripts/core/skill_rules.gd` `ids` `power` `every` `why_not` `why_not_on` `list` `touched` `targets` `use`; `scripts/core/game_state.gd` `skill_list`; `data/skills.json`
 - **Tests:** `test_effects_a.gd`, `test_effects_b.gd`, `test_factions.gd`
 
 ### Numbers and texts
@@ -129,8 +129,8 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 
 ### Mouse and choices
 - **What:** Turns clicks into actions.
-- **Does:** Chooses pieces, cards, abilities and parts of the board, lets cards be dropped, and says why something is not possible.
-- **Where:** `scripts/match_monitor.gd` `may_act` `click_cell` `select` `cancel` `pick_skill` `pick_card` `plays_at_once` `pick_section` `drop_card` `card_problem` `pointer` `pointed_cell` `point_at_square` `show_area` `cell_under`
+- **Does:** Chooses pieces, cards, abilities and parts of the board, lets cards be dropped, says who can be hit and with what, and why something is not possible.
+- **Where:** `scripts/match_monitor.gd` `may_act` `click_cell` `select` `cancel` `pick_skill` `pick_card` `plays_at_once` `pick_section` `drop_card` `card_problem` `pointer` `pointed_cell` `point_at_square` `show_area` `cell_under` `aims`
 - **Tests:** `test_interface.gd`, `test_view.gd`, `test_hints.gd`
 
 ### Turn clock
@@ -253,6 +253,12 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 - **Where:** `scripts/ui/glossary.gd` `find` `words_of` `of_text` `tip`
 - **Tests:** `test_words.gd`
 
+### Keywords in colour
+- **What:** Colour and sign for words such as attack, ability, spell, HP and shield.
+- **Does:** Finds the keywords in every text of the game, colours them together with their number, and puts their sign after them. Tips at the mouse get them too.
+- **Where:** `scripts/ui/keywords.gd` `find` `sign_of` `letter_of` `of` `dressed` `signs`; `scripts/ui/wording.gd` `line` `title` `tip` `all_in` `height_at`; `scripts/ui/rich_tip.gd` `give`
+- **Tests:** `test_keywords.gd`
+
 ## The screen during a match
 
 ### The match interface
@@ -317,9 +323,9 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 
 ### Life bars and numbers
 - **What:** What floats over the pieces.
-- **Does:** Draws HP, shields, infection and the numbers of damage and healing.
-- **Where:** `scripts/ui/overlay.gd` `float_text` `shows`
-- **Tests:** `test_view.gd`
+- **Does:** Draws HP, shields, infection, items, runes and own traps in signs, the numbers of damage and healing, and a sign over every enemy that can be hit now: sword, ability or spell.
+- **Where:** `scripts/ui/overlay.gd` `float_text` `shows` `notes_of`
+- **Tests:** `test_view.gd`, `test_keywords.gd`, `test_hints.gd`
 
 ## Menus
 
@@ -376,7 +382,7 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 ### Look
 - **What:** Colours, fonts and building blocks of all menus.
 - **Does:** Makes labels, buttons and frames, in the style of each faction, and finds the pictures of cards and heroes.
-- **Where:** `scripts/ui/look.gd` `title_font` `theme` `box` `label` `paragraph` `way_of` `button` `touchable` `picture` `hero_art` `splash` `deck_art` `card_art` `unit_art` `land_name` `square_name`; `scripts/ui/dress.gd` `path` `picture` `keep` `fill` `accent` `glow` `frame` `button` `theme` `of` `halo`; `scripts/ui/skin_box.gd` `recolored`
+- **Where:** `scripts/ui/look.gd` `font` `title_font` `theme` `box` `label` `paragraph` `way_of` `button` `touchable` `picture` `hero_art` `splash` `deck_art` `card_art` `unit_art` `land_name` `square_name`; `scripts/ui/dress.gd` `path` `picture` `keep` `fill` `accent` `glow` `frame` `button` `theme` `of` `halo`; `scripts/ui/skin_box.gd` `recolored`
 - **Tests:** `test_interface.gd`, `test_menu.gd`
 
 ### Sound

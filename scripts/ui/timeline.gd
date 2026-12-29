@@ -35,7 +35,7 @@ var _shade: Color = LIGHT.calm
 var _light := Control.new()
 var _top := Control.new()
 var _note_box := PanelContainer.new()
-var _note := Look.label("", 19, Look.IVORY)
+var _note := Wording.line("", 19, Look.IVORY)
 var _under := -1
 var _slide := 0.0
 var _clock := 0.0
@@ -173,7 +173,7 @@ func number() -> String:
 	return str(turn)
 
 func note() -> String:
-	return _note.text if _note_box.visible else ""
+	return _note.said if _note_box.visible else ""
 
 func point_at(at: Vector2) -> void:
 	var i := _index_at(at)
@@ -198,7 +198,7 @@ func _tell() -> void:
 		if _under != -1:
 			text += "\nTurn %d" % e.get("turn", turn)
 	_note_box.visible = text != ""
-	_note.text = text
+	_note.said = text
 	if text != "":
 		_note_box.reset_size()
 		var p := place_of(at)

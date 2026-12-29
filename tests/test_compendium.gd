@@ -8,8 +8,7 @@ func open_menu() -> MainMenu:
 
 func words(n: Node) -> String:
 	var out := ""
-	for l in n.find_children("*", "Label", true, false):
-		out += l.text + "\n"
+	out = "\n".join(Wording.all_in(n)) + "\n"
 	for l in n.find_children("*", "RichTextLabel", true, false):
 		out += l.get_parsed_text() + "\n"
 	return out
@@ -117,7 +116,7 @@ func test_how_to_play_is_about_everyone() -> void:
 	var all := ""
 	for i in HelpPanel.PAGES.size():
 		p.show_page(i)
-		all += words(p)
+		all += words(p).replace(Keywords.SPACE, " ")
 	for f in GameData.FACTIONS:
 		no(f in all, "nothing about " + f)
 	for word in ["Scholar", "Virus", "MegaMech", "Helling", "egg"]:

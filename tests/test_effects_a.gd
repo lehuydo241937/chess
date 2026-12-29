@@ -96,7 +96,7 @@ func test_a1_the_number_in_the_text_is_the_number_that_happens() -> void:
 			var text := text_of(s, u, id)
 			var told := number(text, "(?:missing )?\\+?(\\d+) (?:HP|damage|shield|on its|research|random|Hellings|nearest)")
 			match id:
-				"stim": told = number(text, "deals \\+(\\d+)")
+				"stim": told = maxi(0, number(text, "deals \\+(\\d+)"))
 				"blessing": told = number(text, "\\+(\\d+) on its")
 				"spore_burst": told = number(text, "by (\\d+)")
 				"salvage": told = number(text, "up to (\\d+)")
@@ -148,7 +148,7 @@ func test_a3_price_and_waiting_time_are_real() -> void:
 			var u := user(s, id, better)
 			var shown: Dictionary = s.skill_list(u).filter(func(k): return k.id == id)[0]
 			measure(s, u, id)
-			eq(9 - s.players[0].ap - (1 if id in ["stim", "blessing"] else 0), shown.ap, id + " costs")
+			eq(9 - s.players[0].ap - (1 if id == "blessing" else 0), shown.ap, id + " costs")
 			var waited := 0
 			while u.cooldowns.has(id) and waited < 5:
 				pass_turns(s, 2)

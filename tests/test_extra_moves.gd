@@ -35,24 +35,46 @@ func test_the_move_haste_gives_is_free() -> void:
 	eq(s.players[0].ap, 1, "move and card cost one each, the second move nothing")
 	no(s.can_act(r), "it has made both")
 
-func test_overdrive_gives_a_free_move_as_well() -> void:
-	for moved in [false, true]:
+func stimulate(s: GameState, h: UnitState, how: String) -> bool:
+	return play(s, how, h.pos) if how == "overdrive" else use(s, h, how)
+
+func test_the_move_of_both_stims_is_free() -> void:
+	for how in ["overdrive", "stim"]:
+		for base in ["Queen", "Pawn", "Knight", "Rook", "King"]:
+			if base == "King" and how == "overdrive":
+				continue
+			var s := duel()
+			var h := s.king_of(0) if base == "King" else s.add_hero(0, base, "Fighter", sq("d2"))
+			if base == "King":
+				h.form = "hero"
+				h.role = "Fighter"
+				s.refresh_hp(h)
+			s.players[0].ap = 1
+			yes(stimulate(s, h, how), "%s, %s: with the last action" % [how, base])
+			eq([s.players[0].ap, h.free_moves], [0, 1], "%s, %s: the move is there without any" % [how, base])
+			var to: Vector2i = MoveFunctions.options(s, h).moves[0]
+			yes(s.apply({"t": "move", "id": h.id, "to": to}), "%s, %s: moves" % [how, base])
+			eq([s.players[0].ap, h.free_moves, s.can_move(h)], [0, 0, false], "%s, %s: for nothing, once" % [how, base])
+		for moved in [false, true]:
+			var s := duel()
+			var h := s.add_hero(0, "Queen", "Fighter", sq("d2"))
+			s.players[0].ap = 3
+			if moved:
+				go(s, "d2", "d3")
+			stimulate(s, h, how)
+			go(s, "d3" if moved else "d2", "d4")
+			if not moved:
+				go(s, "d4", "d5")
+			eq([s.players[0].ap, h.free_moves, s.can_act(h)], [1, 0, false], "%s and one move are paid, moved first: %s" % [how, moved])
 		var s := duel()
 		var h := s.add_hero(0, "Queen", "Fighter", sq("d2"))
-		s.players[0].ap = 3
-		if moved:
-			go(s, "d2", "d3")
-		play(s, "overdrive", h.pos)
-		go(s, "d3" if moved else "d2", "d4")
-		if not moved:
-			go(s, "d4", "d5")
-		eq([s.players[0].ap, h.free_moves, s.can_act(h)], [1, 0, false], "card and one move are paid, moved first: %s" % moved)
-	var s := duel()
-	var h := s.add_hero(0, "Queen", "Fighter", sq("d2"))
-	s.players[0].ap = 1
-	play(s, "overdrive", h.pos)
-	yes(go(s, "d2", "d4"), "the free one")
-	no(go(s, "d4", "d5"), "its own would need an action")
+		var foe := s.add_hero(1, "Pawn", "Tanker", sq("d5"))
+		foe.hp = 9
+		s.players[0].ap = 1
+		stimulate(s, h, how)
+		yes(go(s, "d2", "d5"), how + ": the free one can be an attack")
+		eq(foe.hp, 9 - 2 - (1 if how == "stim" else 2), how + ": a strong one")
+		no(s.can_move(h), how + ": its own would need an action")
 
 func test_a_free_move_is_no_free_ability_and_no_free_card() -> void:
 	var s := duel()
@@ -101,8 +123,8 @@ func test_a_piece_that_works_instead_has_no_free_move_left_over() -> void:
 	play(s, "haste", h.pos)
 	s.spend_move(h)
 	eq([h.acted, h.free_moves], [true, 0], "used up")
-	s.grant_move(h)
-	eq(h.free_moves, 0, "and it does not come back with a stim")
+	s.grant_free_move(h)
+	eq([h.acted, h.free_moves], [false, 1], "a new one is one, not two")
 
 func test_the_computer_uses_a_free_move() -> void:
 	var s := duel()
@@ -130,25 +152,15 @@ func test_haste_still_says_first_that_nobody_has_moved() -> void:
 	s.players[0].ap = 1
 	eq(CardRules.why_not(s, "haste"), "No piece has moved yet", "nobody to play it on")
 
-func test_a_stim_pack_with_the_last_action_warns_that_the_move_is_lost() -> void:
-	for how in ["stim", "overdrive"]:
-		var s := duel()
-		var h := s.add_hero(0, "Pawn", "Fighter", sq("d2"))
-		s.players[0].hand = ["overdrive"]
-		var a := {"t": "skill", "id": h.id, "skill": "stim", "to": h.pos} if how == "stim" else {"t": "card", "card": "overdrive", "to": h.pos, "section": ""}
-		for ap in [1, 2]:
-			s.players[0].ap = ap
-			eq("No action left for the extra move." in Chronicle.preview(s, a, Chronicle.foresee(s, a)), ap == 1 and how == "stim", "%s with %d actions" % [how, ap])
-
 func test_what_is_not_used_is_gone_when_the_turn_ends() -> void:
 	var s := duel()
-	var h := s.add_hero(0, "Pawn", "Fighter", sq("d2"))
+	var h := s.add_hero(0, "Queen", "Fighter", sq("d2"))
 	use(s, h, "stim")
 	eq(h.extra, 1, "has one more")
 	pass_turns(s, 1)
 	eq(h.extra, 0, "gone in the turn of the enemy")
 	eq(entry(s, h, "One more move").text, "", "and the panel does not promise it")
-	eq(h.next_bonus, 2, "the stronger attack stays")
+	eq([h.free_moves, h.next_bonus], [0, 1], "the stronger attack stays")
 	s = duel()
 	var r := rook(s)
 	go(s, "d2", "d3")
@@ -161,20 +173,16 @@ func test_the_panel_counts_the_moves_that_are_left() -> void:
 	var h := s.add_hero(0, "Queen", "Fighter", sq("d2"))
 	s.players[0].ap = 9
 	use(s, h, "stim")
-	eq(entry(s, h, "One more move").text, "It can move or attack twice this turn, for 1 action each.", "one more")
+	eq(entry(s, h, "One more move").text, "It can move or attack twice this turn, the first for free.", "one more")
 	play(s, "overdrive", h.pos)
-	eq(entry(s, h, "2 more moves").text, "It can move or attack 3 times this turn, the first for free.", "two more")
-	s.players[0].ap = 0
-	eq(entry(s, h, "2 more moves").text, "", "not without actions")
-	eq(entry(s, h, "Free move").text, "Its next move or attack needs no action.", "but the free one")
-	s.players[0].ap = 9
-	play(s, "overdrive", h.pos)
-	eq(entry(s, h, "3 more moves").text, "It can move or attack 4 times this turn, the first 2 for free.", "three more")
+	eq(entry(s, h, "2 more moves").text, "It can move or attack 3 times this turn, the first 2 for free.", "two more")
 	s.players[0].ap = 0
 	eq(entry(s, h, "One more move").text, "It can move or attack twice this turn, for free.", "both of them free")
+	go(s, "d2", "d3")
+	eq(entry(s, h, "Free move").text, "Its next move or attack needs no action.", "one is left")
 	s.players[0].ap = 9
 	h.stunned = 1
-	eq(entry(s, h, "3 more moves").text, "", "not while it is stunned")
+	eq(entry(s, h, "One more move").text, "", "not while it is stunned")
 
 func test_who_has_just_arrived_waits_whatever_it_is_given() -> void:
 	var s := duel()
@@ -282,7 +290,7 @@ func test_the_piece_with_another_move_is_ready_to_click() -> void:
 		eq(w.selected, h.id, how + ": still selected")
 		yes("d4" in marks(w, "move"), how + ": its squares glow")
 		w.click_cell(sq("d4"))
-		eq([h.pos, s.players[0].ap], [sq("d4"), 0 if how == "stim" else 1], how + ": it has moved twice")
+		eq([h.pos, s.players[0].ap], [sq("d4"), 1], how + ": it has moved twice")
 		no(s.can_act(h), how + ": and that is all")
 		close(w)
 
@@ -349,7 +357,7 @@ func test_nobody_moves_more_often_than_allowed_in_random_matches() -> void:
 				gifts += 1
 				allowed[u.id] = allowed.get(u.id, 1) + 1
 				yes(s.can_act(u) and not u.fresh, "match %d step %d: %s can be used" % [m, i, what])
-				yes(what == "stim" or u.free_moves > 0, "match %d step %d: it is free" % [m, i])
+				yes(u.free_moves > 0, "match %d step %d: it is free" % [m, i])
 			elif a.t == "move" or what in ["research", "synthesize"]:
 				moved[a.id] = moved.get(a.id, 0) + 1
 				yes(moved[a.id] <= allowed.get(a.id, 1), "match %d step %d: moved too often" % [m, i])

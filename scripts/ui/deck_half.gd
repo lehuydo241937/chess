@@ -13,7 +13,7 @@ var _behind := Control.new()
 var _who := Look.label("", 38, Look.IVORY, true)
 var _side_name := Look.label("", 26, Look.IVORY, true)
 var _name := Look.label("", 46, Look.IVORY, true)
-var _line := Look.paragraph("", 22, Look.IVORY)
+var _line := Wording.new("", 22, Look.IVORY)
 var _open_for := ""
 var _laid := []
 
@@ -142,7 +142,7 @@ func _tell() -> void:
 	var faction: String = menu.faction_of(side())
 	_name.text = faction
 	_name.add_theme_color_override("font_color", Dress.accent(faction))
-	_line.text = GameData.decks[faction][menu.style_of(side())].text if _tray.turned else Look.FACTIONS[faction].line
+	_line.said = GameData.decks[faction][menu.style_of(side())].text if _tray.turned else Look.FACTIONS[faction].line
 	var k: Array = KEYS[int(right)]
 	var change := [[[k[0], step.bind(-1)], [k[1], step.bind(1)]], "Change"]
 	guide.tell([change, [[[k[3], turn_back]], "Back to the factions"]] if _tray.turned else [change, [[[k[2], _open]], "Choose"]])
@@ -192,7 +192,7 @@ func _shade(from: float, to: float, much: float) -> TextureRect:
 	t.set_anchors_preset(Control.PRESET_FULL_RECT)
 	return t
 
-func _outline(l: Label) -> void:
+func _outline(l: Control) -> void:
 	l.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.06, 0.85))
 	l.add_theme_constant_override("outline_size", 8)
 

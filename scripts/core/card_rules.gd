@@ -1,6 +1,7 @@
 class_name CardRules
 extends RefCounted
 
+const TOO_LARGE := "Your King is too large to swap places"
 const NEAR := {"hero king": "your heroes or your King", "hero helling": "your heroes or Hellings"}
 
 static func cost(card: String, target: UnitState = null) -> int:
@@ -57,6 +58,8 @@ static func why_not(s: GameState, card: String) -> String:
 		return "Needs %d mana, you have %d" % [cost(card), p.mana]
 	if GameData.cards[card].has("reach"):
 		return "No enemy " + _reach_text(card)
+	if card == "royal_switch" and _king_too_large(s, s.turn):
+		return TOO_LARGE
 	if s.units.values().any(func(u): return u.side == s.turn and useless(u, card) != "" and _may(s, u, GameData.cards[card].target, card, s.turn)):
 		return "It would not help any of your pieces"
 	return {"ally_hurt": "No piece is hurt", "ally_acted": "No piece has moved yet", "ally_trap": "Traps go on heroes with a free place",
@@ -91,6 +94,8 @@ static func why_not_on(s: GameState, card: String, u: UnitState) -> String:
 		if not fits:
 			return "No room: a %s %s covers %s" % [u.base, GameData.cards[card].role, GameData.squares_text(GameData.shape(u.faction, u.base, GameData.cards[card].role, side))]
 		return "A %s needs %d mana, you have %d" % [u.base, cost(card, u), p.mana]
+	if card == "royal_switch" and _king_too_large(s, side):
+		return TOO_LARGE
 	if target == "ally_trap" and not u.is_heroic():
 		return "Traps go on heroes"
 	if target == "ally_acted":
@@ -152,6 +157,9 @@ static func sections(s: GameState, side: int) -> Array:
 				out.append(key)
 	return out
 
+static func _king_too_large(s: GameState, side: int) -> bool:
+	return s.king_of(side).form == "dragon"
+
 static func _can_suffer(u: UnitState, card: String) -> bool:
 	return u.can_be_infected() if card == "infest" else u.base != "King"
 
@@ -188,7 +196,7 @@ static func _may(s: GameState, u: UnitState, target: String, card: String, side:
 		"ally_trap":
 			if u.form == "megamech":
 				return card != "royal_switch" and u.parts.any(func(part): return part.trap == "")
-			return u.is_heroic() and u.slots.size() < 2 and not (card == "royal_switch" and (king or u.offsets.size() > 1))
+			return u.is_heroic() and u.slots.size() < 2 and not (card == "royal_switch" and (king or u.offsets.size() > 1 or _king_too_large(s, side)))
 		"ally_rite":
 			return u.form == "normal" and not s.room_for(u, GameData.shape(u.faction, u.base, GameData.cards[card].role, side)).is_empty()
 		"king_egg":

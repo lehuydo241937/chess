@@ -685,6 +685,96 @@ def damage(k, s):
         k.ball(.14, (0, 0, -.84), "Gold")
 
 
+def word_ability(k):
+    for arm in range(3):
+        n, outer, inner = 18, [], []
+        for i in range(n + 1):
+            t = i / n
+            a = math.radians(120 * arm + 90 - 190 * t)
+            r, w = .38 + .56 * t, .42 * (1 - t) ** .7 + .10
+            outer.append((math.cos(a) * r, math.sin(a) * r))
+            inner.append((math.cos(a) * (r - w), math.sin(a) * (r - w)))
+        k.plate(outer + inner[::-1], .22, "Arcane", (0, .02 * arm, 0), bevel=.025)
+    k.ball(.27, (0, -.12, 0), "ArcaneLight", s=(1, .7, 1))
+
+
+def word_spell(k):
+    k.plate([(-.52, -.60), (.52, -.60), (.52, .60), (-.52, .60)], .16, "ScrollPaper", (0, 0, 0), bevel=.03)
+    for z in (.64, -.64):
+        k.cyl(.19, .19, 1.30, (-.65, -.06, z), "Scroll", (0, 90, 0), 32, .04)
+        for x in (-.74, .74):
+            k.ball(.12, (x, -.06, z), "Gold")
+    for z, w in ((.26, .34), (.02, .34), (-.22, .20)):
+        k.box((w * 2, .08, .10), (w - .34, -.10, z), "Scroll", bevel=.02)
+
+
+def word_shield(k):
+    k.plate([(x * 1.75, z * 1.60 + .08) for x, z in SHIELD], .22, "Ward", (0, 0, 0), bevel=.07)
+    k.plate([(x * 1.22, z * 1.14 + .06) for x, z in SHIELD], .14, "WardLight", (0, -.12, 0), bevel=.05)
+
+
+def word_damage(k):
+    def star(big, small):
+        return [(math.cos(math.tau * i / 16 + .2) * (small if i % 2 else big * (1 if i % 4 else .80)), math.sin(math.tau * i / 16 + .2) * (small if i % 2 else big * (1 if i % 4 else .80))) for i in range(16)]
+    k.plate(star(1.0, .50), .20, "Hurt", (0, 0, 0), bevel=.05)
+    k.plate(star(.56, .27), .16, "HurtLight", (0, -.12, 0), bevel=.03)
+
+
+def word_item(k):
+    k.torus(.34, .085, (0, .02, .52), "Hide", (90, 0, 0), seg=40)
+    k.plate([(-.62, -.80), (.62, -.80), (.80, -.58), (.72, .30), (.50, .52), (-.50, .52), (-.72, .30), (-.80, -.58)], .40, "Hide", (0, 0, 0), bevel=.12)
+    k.plate([(-.70, .34), (-.50, .56), (.50, .56), (.70, .34), (.62, -.10), (0, -.32), (-.62, -.10)], .16, "HideLight", (0, -.22, 0), bevel=.05)
+    k.ball(.16, (0, -.34, -.20), "Gold", s=(1, .6, 1))
+
+
+def word_rune(k):
+    k.plate([(-.42, -.92), (.40, -.90), (.68, -.40), (.62, .52), (.22, .94), (-.34, .90), (-.66, .44), (-.62, -.46)], .30, "RuneStone", (0, 0, 0), bevel=.10)
+    for a, b in (((-.16, -.58), (-.16, .60)), ((-.16, .60), (.28, .28)), ((.28, .28), (-.16, .00)), ((-.02, .06), (.30, -.56))):
+        k.tube([(a[0], -.17, a[1]), (b[0], -.17, b[1])], [.085, .085], "RuneLight", 14)
+        k.ball(.085, (a[0], -.17, a[1]), "RuneLight")
+        k.ball(.085, (b[0], -.17, b[1]), "RuneLight")
+
+
+def word_trap(k):
+    k.torus(.80, .125, (0, 0, 0), "Snare", (90, 0, 0), seg=64)
+    for i in range(10):
+        with k.at((0, -.02, 0), ry=36 * i + 18):
+            k.plate([(-.17, .78), (.17, .78), (0, .30)], .16, "WardLight", bevel=.03)
+    k.ball(.17, (0, -.05, 0), "Snare", s=(1, .7, 1))
+
+
+def word_infection(k):
+    k.ball(.56, (0, 0, 0), "Spore", s=(1, .7, 1))
+    for i in range(8):
+        a = math.tau * i / 8
+        k.tube([(math.cos(a) * .48, 0, math.sin(a) * .48), (math.cos(a) * .80, 0, math.sin(a) * .80)], [.085, .075], "Spore", 14)
+        k.ball(.145, (math.cos(a) * .84, 0, math.sin(a) * .84), "SporeLight")
+    for x, z, r in ((-.16, .16, .15), (.20, .02, .12), (-.06, -.24, .11)):
+        k.ball(r, (x, -.36, z), "SporeLight", s=(1, .6, 1))
+
+
+def word_scales(k):
+    one = [(0, -.62), (.30, -.34), (.42, .04), (.36, .34), (0, .42), (-.36, .34), (-.42, .04), (-.30, -.34)]
+    for x, z, y in ((-.42, .42, .06), (.42, .42, .06), (0, -.24, -.10)):
+        k.plate([(p * 1.12 + x, q * 1.04 + z) for p, q in one], .22, "Gilt", (0, y, 0), bevel=.08)
+
+
+def word_scrap(k):
+    k.gear(.92, .26, (0, 0, 0), "Cog", teeth=8)
+    k.torus(.40, .11, (0, -.12, 0), "WardLight", (90, 0, 0), seg=48)
+    k.cyl(.30, .30, .10, (0, -.08, 0), "Dark", (90, 0, 0), 40)
+
+
+def word_research(k):
+    k.plate([(-.20, .84), (.20, .84), (.20, .22), (.78, -.70), (.66, -.90), (-.66, -.90), (-.78, -.70), (-.20, .22)], .30, "WardLight", (0, 0, 0), bevel=.08)
+    k.plate([(-.30, -.12), (.30, -.12), (.60, -.64), (.52, -.76), (-.52, -.76), (-.60, -.64)], .14, "Gilt", (0, -.14, 0), bevel=.04)
+    k.box((.60, .38, .15), (0, 0, .84), "Ward", bevel=.05)
+
+
+WORDS = {"ability": word_ability, "spell": word_spell, "shield": word_shield, "damage": word_damage, "item": word_item, "rune": word_rune, "trap": word_trap,
+    "infection": word_infection, "scales": word_scales, "scrap": word_scrap, "research": word_research}
+
+
 def squares(wide, deep):
     def build(k, s):
         for i in range(wide):
@@ -784,6 +874,7 @@ ONLY = {
     "normal_lock": (1.72, 1.92, 94, lock), "normal_unlock": (1.90, 2.20, 94, lambda k, s: lock(k, s, .22)),
 }
 JOBS = {"%s_%s" % (s, p): v for s in SETS for p, v in PARTS.items()} | ONLY | {"type_" + w: (1.76, 1.76, 91, kind_of_hero(w)) for w in TYPES}
+JOBS |= {"word_" + w: (2.00, 2.00, 64, lambda k, s, make=make: make(k)) for w, make in WORDS.items()}
 
 
 def studio(w, h, px):

@@ -9,7 +9,7 @@ Chess War starts as a normal game of chess. Then your pieces stop being normal.
 - You have 3 action points each turn to move, attack, play cards and use abilities.
 - Mana grows every turn. Spend it on cards that turn a chess piece into a hero with health, a role (Supporter, Archer, Fighter or Tanker) and an ability of its own.
 - Heroes can survive a hit, and some of them take up two or four squares.
-- Win by capturing the enemy King. Only a direct attack can do it, never a spell or a trap.
+- Win by capturing the enemy King. Only a direct attack can do it, never an ability, a spell or a trap.
 
 ## Four factions, two decks each
 

@@ -15,7 +15,7 @@ const TEXT := {
 	"Iron Sovereignty": {
 		"story": "The Sovereignty has been at war for so long that nobody remembers the first enemy. Its forges never cool. Every soldier is a number in a ledger, every weapon a relic that has outlived a hundred owners, and every victory buys just enough time to build a bigger gun.",
 		"plan": [
-			["Research", "Bishop heroes can Research instead of moving. At 3, 7 and 12 points all your heroes get stronger for good: +1 HP, then +1 ability power, then +1 damage.", "Bishop", "Supporter"],
+			["Research", "Bishop heroes can Research instead of moving. At 3, 7 and 12 points all your heroes get stronger for good: +1 HP, then +1 ability power, then +1 attack damage.", "Bishop", "Supporter"],
 			["Make cards", "Bishop heroes can also Synthesize: they make random spells, items and runes.", "Bishop", "Archer"],
 			["Shoot", "Archers hit two enemies in a line with their Railgun. Fighters lose 1 HP to act twice. Tankers shield the pieces next to them.", "Rook", "Archer"],
 		],
@@ -36,8 +36,8 @@ const TEXT := {
 		"story": "When the last great dragon fell, its court did not bury it. They put on its scales, learned to breathe as it had breathed, and swore to keep one egg warm for as long as it takes. An emperor who climbs into the egg does not come back as an emperor.",
 		"plan": [
 			["Guard the egg", "An egg card puts your King into a shell. He cannot move until he hatches, so put Tankers next to him. The Blessing of a Supporter makes him hatch 1 turn sooner.", "Pawn", "Tanker"],
-			["Egg of Wings", "6 turns. The Elder Dragon hatches: 4 squares, 4 scales, 2 damage, and fire that hits every enemy in a line.", "Rook", "Tanker"],
-			["Egg of the Eye", "Only 4 turns. The King hatches with 2 scales and a strong fist, and all your heroes get +1 HP, +1 damage and +1 ability power, later ones too.", "King", "Fighter"],
+			["Egg of Wings", "6 turns. The Elder Dragon hatches: 4 squares, 4 scales, 2 attack damage, and fire that hits every enemy in a line.", "Rook", "Tanker"],
+			["Egg of the Eye", "Only 4 turns. The King hatches with 2 scales and a strong fist, and all your heroes get +1 HP, +1 attack damage and +1 ability power, later ones too.", "King", "Fighter"],
 		],
 		"land": "Dragon land heals each of your pieces on it by 1 HP each turn.",
 		"tip": "The egg is your plan and your weak spot. Build the wall first, then play the egg.",
@@ -45,7 +45,7 @@ const TEXT := {
 	"Aether-Mech": {
 		"story": "The city of Aether threw nothing away. When its people were gone the machines went on recycling: tools, towers, each other. They found that a thing made of many broken things is very hard to break.",
 		"plan": [
-			["Collect Scrap", "Every dead piece leaves 1 Scrap, a dead hero 2, whoever it belonged to. Your heroes collect it by stepping on it. With 3 a hero evolves: +1 HP, +1 damage, +1 ability power.", "Pawn", "Supporter"],
+			["Collect Scrap", "Every dead piece leaves 1 Scrap, a dead hero 2, whoever it belonged to. Your heroes collect it by stepping on it. With 3 a hero evolves: +1 HP, +1 attack damage, +1 ability power.", "Pawn", "Supporter"],
 			["Reach out", "Fighters fly at an enemy in a free line. Tankers pull one close. Archers fire at the three nearest enemies.", "Knight", "Fighter"],
 			["Build the MegaMech", "With heroes of 3 different classes your King climbs into them. The MegaMech covers 4 squares, and every hero is a part with its own HP and ability. When all parts are gone, the King climbs out.", "King", "Tanker"],
 		],
@@ -56,10 +56,10 @@ const TEXT := {
 const COMMON := {
 	"story": "Four powers want the same sixty-four squares. Each sends the army everybody knows from chess, and each has its own way of making something else out of it. A pawn that lives through its rite is no longer a pawn.",
 	"plan": [
-		["Supporter", "3 HP, 1 damage. Gives 1 mana each turn, and its ability helps others.", "Knight", "Supporter"],
-		["Archer", "3 HP, 1 damage. Attacks as far as its piece can move, but stays where it is.", "Knight", "Archer"],
-		["Fighter", "4 HP, 2 damage. The strongest attacks.", "Knight", "Fighter"],
-		["Tanker", "5 HP, 1 damage. Takes the hit when a piece next to it is attacked, once per enemy turn.", "Knight", "Tanker"],
+		["Supporter", "3 HP, 1 attack damage. Gives 1 mana each turn, and its ability helps others.", "Knight", "Supporter"],
+		["Archer", "3 HP, 1 attack damage. Attacks as far as its piece can move, but stays where it is.", "Knight", "Archer"],
+		["Fighter", "4 HP, 2 attack damage. The strongest attacks.", "Knight", "Fighter"],
+		["Tanker", "5 HP, 1 attack damage. Takes the hit when a piece next to it is attacked, once per enemy turn.", "Knight", "Tanker"],
 	],
 	"land": "Every deck has Dimension Shift. It turns your half into land of your faction, and later adds whole boards.",
 	"tip": "It matters which piece you turn. Rook: 1 more HP. Knight: 1 action back for a kill. Bishop: ability ready every turn. Queen: ability stronger by 1.",
@@ -194,8 +194,8 @@ func _introduction() -> void:
 		col.add_theme_constant_override("separation", 0)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		col.add_child(Look.label(part[0], 24, Look.IVORY, true))
-		col.add_child(Look.paragraph(part[1], 22, Color("dcd6c8")))
+		col.add_child(Wording.title(part[0], 24, Look.IVORY))
+		col.add_child(Wording.new(part[1], 22, Color("dcd6c8")))
 		row.add_child(col)
 		if part[0] == "Tanker":
 			row.add_child(AreaMap.new(Reach.of_role("Tanker"), [Vector2i.ZERO], 0, Look.hero_art(GameData.FACTIONS[i], part[2], part[3]), 100.0))
@@ -205,14 +205,14 @@ func _introduction() -> void:
 		for w in Glossary.words_of(_faction):
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 10)
-			var name_label := Look.label(w.name, 20, Dress.accent(_faction), true)
+			var name_label := Wording.title(w.name, 20, Dress.accent(_faction))
 			name_label.custom_minimum_size = Vector2(150, 0)
 			name_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			row.add_child(name_label)
-			row.add_child(Look.paragraph(w.text, 20, Color("dcd6c8")))
+			row.add_child(Wording.new(w.text, 20, Color("dcd6c8")))
 			left.add_child(row)
 	left.add_child(_heading("Story"))
-	left.add_child(Look.paragraph(d.story, 21, Color("cfc8b8")))
+	left.add_child(Wording.new(d.story, 21, Color("cfc8b8")))
 	left.custom_minimum_size = Vector2(900, 0)
 	var scroll := _scrolling(left)
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -224,7 +224,7 @@ func _introduction() -> void:
 	var land := HBoxContainer.new()
 	land.add_theme_constant_override("separation", 12)
 	land.add_child(Look.picture("res://scr/ui/portraits/tile_%s.png" % (Dress.SETS[_faction].key if _faction != "" else "iron"), 104))
-	land.add_child(Look.paragraph(d.land, 21, Color("dcd6c8")))
+	land.add_child(Wording.new(d.land, 21, Color("dcd6c8")))
 	right.add_child(_card_of(land))
 	if _faction != "":
 		right.add_child(_heading("Decks"))
@@ -240,11 +240,11 @@ func _introduction() -> void:
 			col.add_theme_constant_override("separation", 0)
 			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			col.add_child(Look.label(f, 21, Dress.accent(f), true))
-			col.add_child(Look.paragraph(Look.FACTIONS[f].line, 19, Color("dcd6c8")))
+			col.add_child(Wording.new(Look.FACTIONS[f].line, 19, Color("dcd6c8")))
 			row.add_child(col)
 			right.add_child(_card_of(row))
 	right.add_child(_heading("Tip"))
-	right.add_child(_card_of(Look.paragraph(d.tip, 21, Color("dcd6c8"))))
+	right.add_child(_card_of(Wording.new(d.tip, 21, Color("dcd6c8"))))
 	var side := _scrolling(right)
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_page.add_child(side)
@@ -254,7 +254,7 @@ func _deck(style: String) -> Control:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 3)
 	col.add_child(Look.label(style, 22, Look.IVORY, true))
-	col.add_child(Look.paragraph(d.text, 20, Color("dcd6c8")))
+	col.add_child(Wording.new(d.text, 20, Color("dcd6c8")))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	for card in d.cards:
@@ -371,7 +371,7 @@ func _with_rows(grid: GridContainer) -> Control:
 		if text in GameData.ROLES:
 			var types := HeroType.of(_faction, "Pawn", text)
 			cell.add_child(Look.picture(HeroType.art(text), 44))
-			cell.tooltip_text = "%s. %s" % [HeroType.names(types), HeroType.texts(types)]
+			RichTip.give(cell, "%s. %s" % [HeroType.names(types), HeroType.texts(types)])
 		var l := Look.label(text, 18, Dress.accent(_faction))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(l)
@@ -496,7 +496,7 @@ func _show_card(card: String) -> void:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		col.add_child(Look.paragraph("Where it works:", 19, Color("dcd6c8")))
+		col.add_child(Wording.new("Where it works:", 19, Color("dcd6c8")))
 		col.add_child(PiecePanel.key(map))
 		row.add_child(col)
 		_info.add_child(_card_of(row))
@@ -504,8 +504,8 @@ func _show_card(card: String) -> void:
 func _fact(what: String, text: String) -> Control:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", -1)
-	col.add_child(Look.label(what, 18, Dress.accent(_faction), true))
-	col.add_child(Look.paragraph(text, 20, Color("dcd6c8")))
+	col.add_child(Wording.title(what, 18, Dress.accent(_faction)))
+	col.add_child(Wording.new(text, 20, Color("dcd6c8")))
 	return col
 
 func pick(key: String) -> void:

@@ -24,7 +24,7 @@ func _init() -> void:
 	custom_minimum_size = Vector2(WIDE, 0)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(_scroll)
-	_box.add_theme_constant_override("separation", 4)
+	_box.add_theme_constant_override("separation", 3)
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_box)
 	visible = false
@@ -108,7 +108,7 @@ func _numbers(hp: String, damage: int, offsets: Array, letters: int, title := fa
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 3)
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	row.tooltip_text = numbers_text(hp, damage, offsets)
+	RichTip.give(row, numbers_text(hp, damage, offsets))
 	var sign := func(part: String, large := 1.1) -> void: row.add_child(Look.picture(Dress.path(Dress.NONE, part), roundf(letters * large)))
 	var gap := func(wide: float) -> void:
 		var c := Control.new()
@@ -131,7 +131,7 @@ func _numbers(hp: String, damage: int, offsets: Array, letters: int, title := fa
 	return row
 
 static func numbers_text(hp: String, damage: int, offsets: Array) -> String:
-	return "%s HP, %s, fills %s." % [hp, "%d damage" % damage if damage >= 0 else "cannot attack", "%d square%s" % [offsets.size(), "" if offsets.size() == 1 else "s"]]
+	return "%s HP, %s, fills %s." % [hp, "%d attack damage" % damage if damage >= 0 else "cannot attack", "%d square%s" % [offsets.size(), "" if offsets.size() == 1 else "s"]]
 
 static func portrait(art: String, of: String, wide: float) -> Control:
 	var c := Control.new()
@@ -155,7 +155,7 @@ func _heading(text: String) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(Look.label(text, 16, Dress.accent(_skin), true))
+	row.add_child(Wording.title(text, 16, Dress.accent(_skin)))
 	var line := ColorRect.new()
 	line.color = Color(Dress.accent(_skin), 0.35)
 	line.custom_minimum_size = Vector2(0, 1)
@@ -170,16 +170,17 @@ func _row(e: Dictionary, moves: bool) -> Control:
 	var usable: bool = _act and not skill.is_empty() and skill.why_not == ""
 	var picked: bool = not skill.is_empty() and skill.id == _chosen
 	var row := PanelContainer.new()
-	row.tooltip_text = Glossary.tip(e.title + ". " + e.text)
+	var tip := Glossary.tip(e.title + ". " + e.text)
 	var ap := int(skill.get("ap", 0))
 	if ap > 0:
-		row.tooltip_text = ("Costs %d action%s.%s\n" % [ap, "" if ap == 1 else "s", " Click to use it." if _act and skill.get("why_not", "") == "" else ""] + row.tooltip_text).strip_edges()
-	var rest := Look.box(Color(1, 1, 1, 0.045), Color.TRANSPARENT, 0, 6, 7)
+		tip = ("Costs %d action%s.%s\n" % [ap, "" if ap == 1 else "s", " Click to use it." if _act and skill.get("why_not", "") == "" else ""] + tip).strip_edges()
+	RichTip.give(row, tip)
+	var rest := Look.box(Color(1, 1, 1, 0.045), Color.TRANSPARENT, 0, 6, 5)
 	if usable:
-		rest = Look.box(Color(Dress.accent(_skin), 0.13), Color(Dress.accent(_skin), 0.65), 1, 6, 7)
+		rest = Look.box(Color(Dress.accent(_skin), 0.13), Color(Dress.accent(_skin), 0.65), 1, 6, 5)
 	if picked:
-		rest = Look.box(Color(Look.SPORE, 0.22), Look.SPORE, 2, 6, 7)
-	var lit := Look.box(Color(Dress.accent(_skin), 0.26 if usable else 0.10), Color(Dress.accent(_skin), 0.9 if usable else 0.0), 1, 6, 7)
+		rest = Look.box(Color(Look.SPORE, 0.22), Look.SPORE, 2, 6, 5)
+	var lit := Look.box(Color(Dress.accent(_skin), 0.26 if usable else 0.10), Color(Dress.accent(_skin), 0.9 if usable else 0.0), 1, 6, 5)
 	row.add_theme_stylebox_override("panel", rest)
 	if usable:
 		row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -212,7 +213,7 @@ func _row(e: Dictionary, moves: bool) -> Control:
 		top.add_theme_constant_override("separation", 3)
 		col.add_child(top)
 		var title := Look.paragraph(e.title, 20, e.color)
-		title.add_theme_font_override("font", load("res://scr/ui/fonts/AlegreyaSans-Bold.ttf"))
+		title.add_theme_font_override("font", Look.font(true))
 		top.add_child(title)
 		for i in int(skill.get("ap", 0)):
 			top.add_child(Look.picture(Dress.path(Dress.NONE, "ap"), 20))
@@ -220,9 +221,9 @@ func _row(e: Dictionary, moves: bool) -> Control:
 			var often := "every turn" if skill.every == 1 else "every %d turns" % skill.every
 			top.add_child(Look.label(often if skill.wait == 0 else "ready in %d turn%s" % [skill.wait, "" if skill.wait == 1 else "s"], 16, Look.MUTED if skill.wait == 0 else Look.BAD))
 	if e.text != "":
-		col.add_child(Look.paragraph(e.text, 18, Color("dcd6c8")))
+		col.add_child(Wording.new(e.text, 18, Color("dcd6c8")))
 	if _act and skill.get("why_not", "") != "" and skill.wait == 0:
-		col.add_child(Look.paragraph(skill.why_not, 17, Look.BAD))
+		col.add_child(Wording.new(skill.why_not, 17, Look.BAD))
 	if not e.map.is_empty():
 		col.add_child(key(e.map, moves, data.side == 1 - _seen_by))
 		line.add_child(AreaMap.new(e.map, data.offsets, _seen_by, data.art, _map, Dress.accent(data.faction)))
@@ -255,10 +256,10 @@ func _type(role: String, types: Array, wide: float, letters: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	row.tooltip_text = HeroType.texts(types)
+	RichTip.give(row, HeroType.texts(types))
 	row.add_child(Look.picture(HeroType.art(role), wide))
 	var l := Look.label(HeroType.names(types), letters, Look.IVORY)
-	l.add_theme_font_override("font", load("res://scr/ui/fonts/AlegreyaSans-Bold.ttf"))
+	l.add_theme_font_override("font", Look.font(true))
 	row.add_child(l)
 	return row
 
@@ -269,7 +270,7 @@ func _heroes() -> Control:
 		var frame := PanelContainer.new()
 		frame.add_theme_stylebox_override("panel", Look.box(Color(1, 1, 1, 0.045), Color.TRANSPARENT, 0, 6, 3))
 		frame.mouse_filter = Control.MOUSE_FILTER_PASS
-		frame.tooltip_text = "%s, a %s. %s\n%s" % [h.name, h.role, HeroType.texts(h.types), numbers_text(str(h.hp), h.damage, h.offsets)]
+		RichTip.give(frame, "%s, a %s. %s\n%s" % [h.name, h.role, HeroType.texts(h.types), numbers_text(str(h.hp), h.damage, h.offsets)])
 		all.add_child(frame)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
@@ -286,7 +287,7 @@ func _heroes() -> Control:
 		type.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(type)
 		if h.gift != "":
-			col.add_child(Look.paragraph(h.gift, 16, Color("dcd6c8")))
+			col.add_child(Wording.new(h.gift, 16, Color("dcd6c8")))
 			continue
 		var numbers := _numbers(str(h.hp), h.damage, h.offsets, 19)
 		numbers.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -305,7 +306,4 @@ func press(title: String) -> void:
 		skill_picked.emit(skill.id)
 
 func text() -> String:
-	var out: Array[String] = []
-	for l: Label in _box.find_children("*", "Label", true, false):
-		out.append(l.text)
-	return "\n".join(out)
+	return "\n".join(Wording.all_in(_box))

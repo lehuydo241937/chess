@@ -146,6 +146,20 @@ What every script does, function by function, is in `FUNCTIONS.md`. In short: `s
 `scripts/ui/` menus, cards and panels. `tests/test_notes.gd` fails if a script or a public function is
 missing there.
 
+## Keywords in texts
+
+Texts in `data/` and in the scripts are plain. Colour and signs come when a text is shown:
+
+- `Keywords.WORDS` lists every keyword with its colour, its sign and the expression that finds it. A number in front
+  belongs to its word ("3 HP"). A new keyword is one more line there and one more sign from
+  `tools/blender/interface.py` (`WORDS`, to `scr/ui/skin/word/`).
+- `Wording` is the text field for everything that explains the game. `said` is the plain text. `Look.label` and
+  `Look.paragraph` stay for names, numbers and buttons.
+- The signs are letters of a small font that `Keywords.signs()` draws when the game starts. Godot would break a line
+  between a word and a picture, but never inside a word. `Look.font()` and `Look.title_font()` know these letters.
+- Tips at the mouse: `RichTip.give(control, text)`; a control with a script of its own has `_make_custom_tooltip`.
+- One sign means one thing: the sword is an attack and the attack damage of a piece, the burst is damage of any kind.
+
 ## Match reports
 
 Every match in which at least one move was made is written down by a `MatchLog`, always at the one place that
@@ -188,7 +202,7 @@ The sounds of a match are played on recordings of real instruments, `tools/audio
 | `tools/blender/build.py` and the script of a faction | `scr/model/**/<name>.glb` with `_albedo`, `_normal`, `_orm` | `view/models.gd` |
 | `tools/portraits.gd` | portraits of units and lands in `scr/ui/portraits/` | `ui/look.gd` |
 | `tools/blender/portraits.py` | pictures of the other cards in `scr/ui/cards/` | `ui/card_view.gd` |
-| `tools/blender/interface.py` | frames, card backs, mana in `scr/ui/skin/`, the four class medals in `scr/ui/skin/type/` | `ui/dress.gd`, `ui/hero_type.gd` |
+| `tools/blender/interface.py` | frames, card backs, mana in `scr/ui/skin/`, the four class medals in `scr/ui/skin/type/`, the signs of the keywords in `scr/ui/skin/word/` | `ui/dress.gd`, `ui/hero_type.gd`, `ui/keywords.gd` |
 | `tools/cover/` | `art/`, and from there by `into_game.py` `scr/ui/cover/` and `scr/ui/decks/` | `ui/cover.gd`, `ui/look.gd` |
 | `tools/audio/actions.py` | what pieces do, `scr/audio/action/<who>_<what><number>.wav`, and `skill_<ability>.wav` | `sound.gd` |
 | `tools/audio/match.py` | everything else in a match (cards, shields, turns, transformations, the end), into `scr/audio/action/` too | `sound.gd`, `view/entrance.gd` |

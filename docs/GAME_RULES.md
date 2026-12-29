@@ -34,7 +34,8 @@ tuned without touching code.
   from it, the attack does not happen.
 - **[mine]** Counter Sigil and EMP Charge stop an attack for everybody a big attacker would hit, and it
   hits nobody twice when a Royal Switch brings the same hero under it again.
-- **[mine]** Royal Switch works for every King on one square, with or without scales.
+- **[mine]** Royal Switch works for every King on one square, with or without scales. While the own King is a
+  Dragon of four squares it cannot be played, because he is never swapped.
 - **[mine]** Charge also counts a killed Bodyguard. Thorn Mail does nothing when a Bodyguard takes the
   hit. A stunned Tanker does not guard.
 - **[mine]** A flock that a trap has hurt strikes with the damage of what is left of it.
@@ -44,17 +45,16 @@ tuned without touching code.
 - **[mine]** Shield soaks damage first, adds up to 4 and is gone at the start of its owner's next
   turn. Damage beyond the last scale, or beyond a MegaMech part, does not reach the King.
 - **[mine]** Parasite Crown infects whoever takes the hit, also a Bodyguard.
-- **[mine]** Stim Pack costs a hero 1 HP. A King hero has only one, so he pays none.
+- **[mine]** Stim Pack costs a hero 1 HP. A King hero has only one, so he pays none. It makes the next attack
+  stronger only by ability power: +1 for a Queen, +1 with 7 research. Its own +2 went when its move became free.
 - **[mine]** Stim Pack and Overdrive Stim give one more move or attack this turn, no matter whether the
   piece has already used its own. What is not used is lost at the end of the turn. Haste is only for a
   piece that has already moved.
 - Every card costs exactly 1 action, whatever it is played on. A card that is worth more costs more
   mana, never a second action.
-- A move that a card gives (Haste, Overdrive Stim) is free: it needs no action, so it also works when
-  none is left. **[mine]** The piece uses up its free move before it pays for one. Only moves and
+- A move that a card or an ability gives (Haste, Overdrive Stim, Stim Pack) is free: it needs no action, so it
+  also works when none is left. **[mine]** The piece uses up its free move before it pays for one. Only moves and
   attacks are free, no abilities. A flock has the free move of a member, unless one of them has moved.
-- **[mine]** Stim Pack is an ability and has no price in mana, so the move it gives costs an action.
-  With the last action the pointer warns that the move is lost; the stronger attack stays.
 - **[mine]** A piece that has just arrived waits for the next turn, whatever it is given: neither Haste
   nor a stim wakes it. A flock with a new member waits as well.
 - **[mine]** A card cannot be played on a piece it would do nothing for, and says why
@@ -259,20 +259,20 @@ Capture the enemy King. **[mine]** Turn 150 is a draw.
 
 ## Balance of the decks
 **[mine]** The deck lists are tuned so that all eight decks win equally often when two computer
-players of level Normal play them. Measured on 2026-12-28, after cards got
-their free moves and mana prices, with 16800 matches (a draw is half a win, chance moves a deck by up to
+players of level Normal play them. Measured on 2026-12-29, after the
+move of Stim Pack became free, with 16800 matches (a draw is half a win, chance moves a deck by up to
 1.5 points):
 
 | Deck | Easy | Normal |
 |---|---|---|
-| Technology Advancing | 48.0 % | 51.7 % |
-| Stim Mania | 51.8 % | 50.2 % |
-| Helling Spawner | 52.8 % | 50.5 % |
-| The Virus | 51.0 % | 49.8 % |
-| Wings and Claws | 48.5 % | 49.9 % |
-| The Eye and the Dragon Fist | 50.7 % | 49.6 % |
-| MegaMech Assembly | 48.2 % | 49.5 % |
-| Scrap Evolution | 49.0 % | 48.9 % |
+| Technology Advancing | 50.2 % | 51.6 % |
+| Stim Mania | 50.7 % | 52.1 % |
+| Helling Spawner | 50.6 % | 48.9 % |
+| The Virus | 49.6 % | 49.4 % |
+| Wings and Claws | 52.0 % | 49.7 % |
+| The Eye and the Dragon Fist | 50.0 % | 49.0 % |
+| MegaMech Assembly | 48.7 % | 50.1 % |
+| Scrap Evolution | 48.3 % | 49.2 % |
 
 Easy was measured on 2026-12-29 with 5600 matches (up to 2.6 points). There the computer makes mistakes on
 purpose, and how many depends on its deck (`EASY_NOISE` in `scripts/core/computer_player.gd`): the cards are the

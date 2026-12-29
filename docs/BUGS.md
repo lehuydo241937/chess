@@ -57,6 +57,10 @@ Fixed once. The test keeps watch.
 | B030 | 2026-12-29 | When the right mouse button was let go over a card or a button, the view kept turning with the mouse | `test_camera.gd` `test_a_drag_that_ends_over_the_cards_ends` |
 | B031 | 2026-12-29 | Seen from high above, a new hero turned its back on the player in its scene | `test_entrance.gd` `test_the_piece_faces_the_player_from_every_angle` |
 | B032 | 2026-12-29 | While the view was being turned, the panel explained every piece the mouse passed | `test_camera.gd` `test_no_piece_is_explained_while_the_view_turns` |
+| B033 | 2026-12-29 | Royal Switch could be played while the own King was a Dragon of four squares. He is never swapped, so the card was wasted. Seen in a match report: the computer did it one turn before it lost | `test_big_pieces.gd` `test_royal_switch_cannot_be_played_for_a_dragon_of_four_squares` |
+| B034 | 2026-12-29 | A King without scales is no target for abilities, but the game did not say so: he just did not glow, Railgun passed him, and a click on him cancelled the ability | `test_hints.gd` `test_an_ability_says_why_it_cannot_hit` |
+| B035 | 2026-12-29 | When a piece of several squares could be attacked, only the square in line glowed. A piece in front could hide it, so a winning shot was easy to miss | `test_hints.gd` `test_a_large_target_glows_on_all_its_squares`, `test_the_sign_over_a_target_tells_what_hits_it` |
+| B036 | 2026-12-29 | The cards that stop an attack did not say that abilities still hit | `test_keywords.gd` `test_a_card_that_stops_an_attack_tells_what_still_hits` |
 
 ## Red cards
 
@@ -64,4 +68,4 @@ Came back after it had been fixed. Mandatory test for ever.
 
 | No. | Fixed | What was wrong | Test |
 |---|---|---|---|
-| B025 | 2026-12-25, again 2026-12-28 | A card promised one more move, but the move could not be made. First Stim Pack and Overdrive Stim did nothing before the piece had moved. Then the move of Haste, Stim Pack and Overdrive cost an action that nobody had left | `test_extra_moves.gd`, `test_effects_c.gd` `test_c6_one_more_move`, `test_c6_overdrive_and_stim` |
+| B025 | 2026-12-25, again 2026-12-28, again 2026-12-29 | A card promised one more move, but the move could not be made. First Stim Pack and Overdrive Stim did nothing before the piece had moved. Then the move of Haste, Stim Pack and Overdrive cost an action that nobody had left. The move of Stim Pack still cost one a day later | `test_extra_moves.gd`, `test_effects_c.gd` `test_c6_one_more_move`, `test_c6_overdrive_and_stim` |

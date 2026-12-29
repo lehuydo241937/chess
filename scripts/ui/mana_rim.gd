@@ -106,3 +106,6 @@ func _draw_light() -> void:
 			_: beat = 0.24 + 0.04 * sin(_time * 1.6)
 		var r := w * (1.5 + 2.2 * (1.0 - p))
 		_light.draw_texture_rect(Dress.halo(), Rect2(_spot(i) - Vector2.ONE * r / 2.0, Vector2.ONE * r), false, Color(glow, beat + 0.8 * (p - p * p) * 4.0 * 0.5))
+
+func _make_custom_tooltip(words: String) -> Object:
+	return Wording.tip(words)

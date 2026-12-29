@@ -42,7 +42,7 @@ func test_a_line_of_fire_hits_a_big_piece_once() -> void:
 	eq(tower.hp, tower.max_hp - 2, "one hit for 2")
 	eq(behind.hp, behind.max_hp - 2, "the second enemy is the one behind it")
 
-func test_stim_lets_a_fighter_hit_harder_and_again() -> void:
+func test_stim_lets_a_fighter_hit_again() -> void:
 	var s := duel()
 	var f := s.add_hero(0, "Rook", "Fighter", sq("d4"))
 	var h := s.add_hero(1, "Rook", "Tanker", sq("d7"))
@@ -50,7 +50,7 @@ func test_stim_lets_a_fighter_hit_harder_and_again() -> void:
 	yes(use(s, f, "stim"), "stim")
 	eq(f.hp, 4, "5 - 1")
 	go(s, "d4", "d7")
-	eq(h.hp, 0, "6 - 2 - 4")
+	eq(h.hp, 2, "6 - 2 - 2")
 
 func test_stim_before_the_first_move_gives_two_moves() -> void:
 	var s := duel()

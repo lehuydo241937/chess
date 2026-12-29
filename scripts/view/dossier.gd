@@ -20,7 +20,7 @@ const SHOT := {
 const GIFT := {
 	"Supporter": "All other heroes of his side heal 1 HP each turn.",
 	"Archer": "His side draws 1 more card each turn.",
-	"Fighter": "All other heroes of his side attack with +1 damage.",
+	"Fighter": "All other heroes of his side have +1 attack damage.",
 	"Tanker": "All other heroes of his side get 1 shield each turn.",
 }
 
@@ -133,7 +133,7 @@ static func _perks(s: GameState, u: UnitState) -> Array:
 		if u.faction == "Aether-Mech":
 			var heals := u.base != "King"
 			if u.evolved:
-				out.append(_entry("Evolved", "+1 HP, +1 damage and +1 ability power. Scrap it steps on still heals it by 1." if heals else "+1 damage and +1 ability power.", {}, Color("53f0ff")))
+				out.append(_entry("Evolved", "+1 HP, +1 attack damage and +1 ability power. Scrap it steps on still heals it by 1." if heals else "+1 attack damage and +1 ability power.", {}, Color("53f0ff")))
 			else:
 				out.append(_entry("Scrap: %d of 3" % u.scrap, "Scrap it steps on heals 1 HP. Evolves with 3." if heals else "Collects Scrap he steps on. Evolves with 3.", {}, Color("53f0ff")))
 	if u.form == "megamech":
@@ -172,11 +172,11 @@ static func _state(s: GameState, u: UnitState, viewer: int) -> Array:
 	if u.stunned > 0:
 		out.append(_entry("Stunned", "Cannot act on its next turn.", {}, Color("9fe8ff")))
 	if u.next_bonus > 0:
-		out.append(_entry("Next attack +%d" % u.next_bonus, "Already counted in the damage above.", {}, Look.GOLD))
+		out.append(_entry("Next attack +%d" % u.next_bonus, "Already counted in the attack damage above.", {}, Look.GOLD))
 	if s.can_move(u):
 		var moves := u.extra + 1 if s.players[u.side].ap > 0 else u.free_moves
 		if moves > 1:
-			var price := "for 1 action each" if u.free_moves == 0 else "for free" if u.free_moves >= moves else "the first for free" if u.free_moves == 1 else "the first %d for free" % u.free_moves
+			var price := "for free" if u.free_moves >= moves else "the first for free" if u.free_moves == 1 else "the first %d for free" % u.free_moves
 			out.append(_entry("One more move" if moves == 2 else "%d more moves" % (moves - 1),
 				"It can move or attack %s this turn, %s." % ["twice" if moves == 2 else "%d times" % moves, price], {}, Look.GOLD))
 		elif u.free_moves > 0:
