@@ -2,7 +2,11 @@ class_name Archive
 extends RefCounted
 
 const FULL := "full"
-const LARGEST := 1 << 21
+const LARGEST := 1 << 19
+const PARTS := 60000
+const SHARE := 0.1
+const AHEAD := 0.3
+const FOR_MATCHES := 1 << 28
 const LONGEST := 200
 const MOST := 4000
 const ACTION := {"t": "", "id": 0, "to": [0], "skill": "", "card": "", "section": ""}
@@ -17,10 +21,13 @@ const SHAPE := {
 
 var room := 1 << 30
 var per_hour := 1000
+var growth := 1 << 26
 var count := 0
 var _folder := ""
 var _hour := 0
-var _new := 0
+var _new := [0, 0]
+var _grown := [0, 0]
+var _spent := 0.0
 
 func _init(folder: String) -> void:
 	_folder = folder
@@ -35,8 +42,9 @@ static func packed(report: Dictionary) -> PackedByteArray:
 
 static func unpacked(data: PackedByteArray) -> Variant:
 	var text := data.decompress_dynamic(LARGEST, FileAccess.COMPRESSION_DEFLATE) if data.size() > 8 else PackedByteArray()
+	var parts := text.count(0x2c) + text.count(0x5b) + text.count(0x7b)
 	var json := JSON.new()
-	return json.data if not text.is_empty() and json.parse(text.get_string_from_utf8()) == OK else null
+	return json.data if not text.is_empty() and parts <= PARTS and json.parse(text.get_string_from_utf8()) == OK else null
 
 static func fit(value: Variant, shape: Variant) -> Variant:
 	if shape is Dictionary:
@@ -53,38 +61,54 @@ static func fit(value: Variant, shape: Variant) -> Variant:
 		return value if value is bool else false
 	return int(value) if (value is float or value is int) and absf(value) < 1e15 else 0
 
+func rest(seconds: float) -> void:
+	_spent = maxf(0.0, _spent - seconds * SHARE)
+
 func answer(m: Dictionary) -> Dictionary:
 	var id: Variant = m.get("id")
 	var no := {"t": "no", "why": "report", "id": id if id is String else ""}
 	if not id is String or not _is_id(id) or not m.get("data") is PackedByteArray:
 		return no
+	if _spent > AHEAD:
+		return no.merged({"why": FULL}, true)
+	var began := Time.get_ticks_usec()
+	var out := _take(m, id, no)
+	_spent += (Time.get_ticks_usec() - began) / 1000000.0
+	return out
+
+func _take(m: Dictionary, id: String, no: Dictionary) -> Dictionary:
 	var raw: Variant = unpacked(m.data)
 	if not raw is Dictionary or raw.get("id") != id or raw.get("mode") == "online":
 		return no
-	return {"t": "got", "id": id} if keep(fit(raw, SHAPE)) else no.merged({"why": FULL}, true)
+	return {"t": "got", "id": id} if keep(fit(raw, SHAPE), true) else no.merged({"why": FULL}, true)
 
-func keep(report: Dictionary) -> bool:
+func keep(report: Dictionary, from_outside := false) -> bool:
 	var file := _folder.path_join(report.id + ".json")
 	var before := FileAccess.get_size(file) if FileAccess.file_exists(file) else -1
-	var text := JSON.stringify(report.merged({"received": int(Time.get_unix_time_from_system())}))
-	if text.length() > room or before < 0 and not _may_come():
+	var data := JSON.stringify(report.merged({"received": int(Time.get_unix_time_from_system())})).to_utf8_buffer()
+	var more := data.size() - maxi(before, 0)
+	if not _may_come(more, before < 0, int(from_outside)):
 		return false
 	var f := FileAccess.open(file, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(text)
+	f.store_buffer(data)
 	f.close()
-	room -= text.length() - maxi(before, 0)
+	room -= more
 	count += int(before < 0)
 	return true
 
-func _may_come() -> bool:
+func _may_come(more: int, is_new: bool, who: int) -> bool:
 	var hour := int(Time.get_unix_time_from_system()) / 3600
 	if hour != _hour:
 		_hour = hour
-		_new = 0
-	_new += 1
-	return _new <= per_hour
+		_new = [0, 0]
+		_grown = [0, 0]
+	if more > room - FOR_MATCHES * who or _grown[who] + more > growth or is_new and _new[who] >= per_hour:
+		return false
+	_new[who] += int(is_new)
+	_grown[who] += maxi(more, 0)
+	return true
 
 static func _is_id(id: String) -> bool:
 	return id.length() == 32 and id.is_valid_hex_number() and id == id.to_lower()

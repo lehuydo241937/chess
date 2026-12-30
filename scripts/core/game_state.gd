@@ -29,6 +29,8 @@ var winner := -1
 var is_draw := false
 var next_id := 1
 var rng_state := 1
+var luck := ""
+var rolled := 0
 
 var events: Array[Dictionary] = []
 var recording := true
@@ -43,9 +45,10 @@ static func blank(factions: Array) -> GameState:
 			s.tiles[Vector2i(x, y)] = {"env": "", "level": 0, "owner": 0 if y < 4 else 1}
 	return s
 
-static func new_match(factions: Array, styles: Array, match_seed: int) -> GameState:
+static func new_match(factions: Array, styles: Array, match_seed: int, secret := "") -> GameState:
 	var s := blank(factions)
 	s.rng_state = (match_seed & 0x7fffffff) | 1
+	s.luck = secret
 	for x in 8:
 		s.add_piece(0, BACK_RANK[x], Vector2i(x, 0))
 		s.add_piece(0, "Pawn", Vector2i(x, 1))
@@ -78,6 +81,8 @@ func clone() -> GameState:
 	s.is_draw = is_draw
 	s.next_id = next_id
 	s.rng_state = rng_state
+	s.luck = luck
+	s.rolled = rolled
 	s.recording = false
 	return s
 
@@ -96,6 +101,8 @@ func clone_light() -> GameState:
 	s.is_draw = is_draw
 	s.next_id = next_id
 	s.rng_state = rng_state
+	s.luck = luck
+	s.rolled = rolled
 	s.recording = false
 	return s
 
@@ -108,6 +115,7 @@ func _own_all() -> void:
 func clone_seen_by(side: int, salt: int) -> GameState:
 	var s := clone()
 	s.rng_state = (rng_state ^ (salt * 7919)) & 0x7fffffff | 1
+	s.luck = ""
 	for u in s.units.values():
 		if u.side == side:
 			continue
@@ -1149,6 +1157,9 @@ func give_card(side: int, card: String) -> void:
 	ev({"e": "draw", "side": side, "card": card})
 
 func roll(n: int) -> int:
+	if luck != "":
+		rolled += 1
+		return (("%s %d" % [luck, rolled]).sha256_buffer().decode_u64(0) & 0x7fffffffffffffff) % n
 	rng_state = (rng_state * 1103515245 + 12345) & 0x7fffffff
 	return (rng_state >> 8) % n
 

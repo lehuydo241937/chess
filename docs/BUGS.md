@@ -62,6 +62,14 @@ Fixed once. The test keeps watch.
 | B034 | 2026-12-29 | A King without scales is no target for abilities, but the game did not say so: he just did not glow, Railgun passed him, and a click on him cancelled the ability | `test_hints.gd` `test_an_ability_says_why_it_cannot_hit` |
 | B035 | 2026-12-29 | When a piece of several squares could be attacked, only the square in line glowed. A piece in front could hide it, so a winning shot was easy to miss | `test_hints.gd` `test_a_large_target_glows_on_all_its_squares`, `test_the_sign_over_a_target_tells_what_hits_it` |
 | B036 | 2026-12-29 | The cards that stop an attack did not say that abilities still hit | `test_keywords.gd` `test_a_card_that_stops_an_attack_tells_what_still_hits` |
+| B038 | 2026-12-30 | One stranger could stop the whole server with match reports of 2 KB that unpack to 2 MB: nobody got an answer for more than 25 seconds. Now a report may only unpack to 512 KB, and all reports together get a tenth of the time | `test_server.gd` `test_reports_of_a_stranger_do_not_stop_the_others`, `test_reports.gd` `test_the_archive_does_not_unpack_everything`, `test_reports_take_only_a_little_of_the_time` |
+| B039 | 2026-12-30 | A line that was told to go but ignored it kept its place on the server for ever | `test_server.gd` `test_whoever_ignores_the_goodbye_is_cut_off` |
+| B040 | 2026-12-30 | One address could take all 300 places of the server. Now a gate stands before it: 16 lines for each address | `test_server.gd` `test_the_server_is_locked_in` |
+| B041 | 2026-12-30 | Room codes could be tried without end, 30 per second on each line, and forbidden moves were answered with 30 times as many bytes, also without end | `test_lobby.gd` `test_nobody_can_try_out_room_codes`, `test_whoever_only_sends_forbidden_moves_has_to_go` |
+| B042 | 2026-12-30 | Online, a cheater could work out the cards of the other player: the shuffle started from one of only a billion numbers, and the own hand was enough to find it in about 2 minutes | `test_lobby.gd` `test_the_shuffle_cannot_be_worked_out` |
+| B043 | 2026-12-30 | The container of the server could reach everything else at home: other programs of the machine, the router, the internet. A break-in would not have stayed inside it | `test_server.gd` `test_the_server_is_locked_in` |
+| B044 | 2026-12-30 | Reports of strangers could use up all the space and the hourly number, and then online matches were not written down any more | `test_reports.gd` `test_strangers_leave_room_for_the_matches_of_the_server` |
+| B045 | 2026-12-30 | Whoever left an online match had given up, but the server never heard it: the line was closed in the same moment, and the other player waited 2 minutes for somebody who would not come back | `test_server.gd` `test_whoever_leaves_has_given_up_and_whoever_is_cut_off_has_not` |
 
 ## Red cards
 

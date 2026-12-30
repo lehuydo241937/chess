@@ -33,6 +33,7 @@ so run it after every step of the work. Before a commit all tests run anyway.
 | M13 | Match reports | Every match that has begun is sent, finished or not, with result, moves and last pieces. Without internet it is kept and sent at a later start | `test_reports.gd` `test_a_match_without_internet_is_sent_at_a_later_start_with_internet`, `test_a_match_is_saved_after_every_move`, `test_a_match_against_the_computer_reports_every_turn_and_its_end`, `test_a_match_that_is_left_is_reported`, `test_a_report_is_kept_until_it_has_arrived`, `test_what_an_earlier_start_has_left_is_sent`, `test_lobby.gd` `test_the_server_writes_down_every_match`, `test_match_log.gd` `test_the_report_has_everything_about_a_match`, `test_a_whole_match_can_be_played_again_from_its_log` |
 | M14 | Settings and unlocked factions | They are kept from one start to the next | `test_unlocks.gd` |
 | M15 | The notes | `FUNCTIONS.md`, `MANDATORY.md` and `BUGS.md` fit the code | `test_notes.gd` |
+| M16 | The server holds out | One stranger cannot stop it, fill it or stay against its will, and its containers reach nothing else at home | `test_server.gd`, `test_reports.gd` `test_the_archive_does_not_unpack_everything`, `test_lobby.gd` `test_nobody_can_try_out_room_codes`, `test_the_shuffle_cannot_be_worked_out` |
 
 ## Mandatory tests from red cards
 

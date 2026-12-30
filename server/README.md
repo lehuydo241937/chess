@@ -5,6 +5,23 @@ files as the game (`scripts/core`, `scripts/net`, `data`), without any pictures.
 restart ends the matches that are being played. It also takes in the reports of all matches and keeps
 them as files.
 
+## What protects it
+
+Anybody on the internet may knock, and the code can be read by everybody, so nothing depends on a secret way in.
+
+- **The gate** (`gate.conf`, container `chess-war-gate`) is the only door. It lets in WebSocket lines of the game, no
+  web pages, 16 at a time and 1 new one per second for each address (20 at once are fine). It finds the address in the
+  last part of `X-Forwarded-For`, which Tailscale and Cloudflare write themselves. It keeps no list of addresses.
+- **The server** (`serve.gd`, `lobby.gd`, `archive.gd`) cuts off who sends more than 20 messages per second, tries 3 wrong
+  room codes, sends 15 forbidden moves in a row, or does not go when told to. Reports get a tenth of the time.
+- **The containers** have no rights, cannot write except for `matches`, and have limits for memory, processor and
+  processes. `chess-war` hangs in a network without a way out: no internet, no other container, not the machine itself.
+  The gate cannot reach the internet, the home network or other containers either, only the machine it runs on (SSH).
+- **The luck** of a match comes from 128 secret bits that stand only in the log on the server.
+
+What it cannot stop: somebody with very many addresses can still take all 300 places. Then nobody new can play until they
+are gone, but nothing else at home is touched. `docker rm -f chess-war-gate` closes the door at once.
+
 ## Trying it on this PC
 
 ```
@@ -20,8 +37,9 @@ Then start the game twice with `ChessWar.exe -- --server=ws://127.0.0.1:8798`.
 
 It has been running there since 2026-12-25, in `~/chess-war`. `pack.sh` puts everything into
 `build/server`. Copy what is in that folder to `~/chess-war` and run `sh run.sh` there: it builds the
-image (3 minutes the first time) and (re)starts the container `chess-war`, which only listens on
-`127.0.0.1:8798`. The container comes back by itself after a reboot.
+image (3 minutes the first time) and (re)starts the containers `chess-war` and `chess-war-gate`. Only the gate listens,
+on `127.0.0.1:8798`. Both come back by themselves after a reboot. `run.sh` also fetches the newest system files for
+both, so run it once a month even if the game has not changed.
 
 Tailscale brings it to the internet, with a certificate. This was done once and stays:
 

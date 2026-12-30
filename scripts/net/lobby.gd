@@ -10,6 +10,8 @@ const SLACK := 60.0
 const TIMES := [0, 60, 120, 180]
 const USUAL_TIME := 120
 const ANY := -1
+const MISTAKES := 15
+const WRONG_KEY := 5
 
 class Seat:
 	var who := 0
@@ -29,8 +31,11 @@ class Room:
 
 var send := func(_who: int, _message: Dictionary): pass
 var keep := func(_report: Dictionary): pass
+var drop := func(_who: int): pass
 var _rooms: Array[Room] = []
 var _room_of := {}
+var _mistakes := {}
+var _dice := Crypto.new()
 
 func matches() -> Array:
 	return _rooms.filter(func(r): return r.state != null).map(func(r): return r.state)
@@ -58,7 +63,19 @@ func hear(who: int, m: Dictionary) -> void:
 		"back":
 			_come_back(who, m.get("token"))
 
+func _blame(who: int, much := 1) -> void:
+	_mistakes[who] = _mistakes.get(who, 0) + much
+	if _mistakes[who] >= MISTAKES:
+		drop.call(who)
+
+func _chance(n: int) -> int:
+	return (_dice.generate_random_bytes(8).decode_u64(0) & 0x7fffffffffffffff) % n
+
+func _key() -> String:
+	return _dice.generate_random_bytes(16).hex_encode()
+
 func leave(who: int) -> void:
+	_mistakes.erase(who)
 	var r: Room = _room_of.get(who)
 	if r == null or r.state == null:
 		_leave_room(who)
@@ -95,7 +112,7 @@ func _play(who: int, m: Dictionary) -> void:
 		return
 	var seat := Seat.new()
 	seat.who = who
-	seat.token = Crypto.new().generate_random_bytes(16).hex_encode()
+	seat.token = _key()
 	var r := Room.new()
 	if not _take_wishes(r, seat, m):
 		send.call(who, {"t": "no", "why": "deck"})
@@ -109,6 +126,7 @@ func _play(who: int, m: Dictionary) -> void:
 			there = _waiting(code) if code != "" else null
 			if there == null:
 				send.call(who, {"t": "no", "why": "code"})
+				_blame(who, WRONG_KEY)
 				return
 			if m.get("strict") == true and not _agree(there.time, r.time):
 				send.call(who, {"t": "no", "why": "time", "time": there.time})
@@ -160,7 +178,7 @@ func _new_code() -> String:
 	while true:
 		var code := ""
 		for i in CODE_LENGTH:
-			code += LETTERS[randi() % LETTERS.length()]
+			code += LETTERS[_chance(LETTERS.length())]
 		if not _rooms.any(func(r): return r.code == code):
 			return code
 	return ""
@@ -172,12 +190,12 @@ func _leave_room(who: int) -> void:
 		_room_of.erase(who)
 
 func _start(r: Room) -> void:
-	if randi() % 2 == 1:
+	if _chance(2) == 1:
 		r.seats.reverse()
-	var match_seed := randi()
-	r.state = GameState.new_match(r.seats.map(func(s): return s.faction), r.seats.map(func(s): return s.style), match_seed)
+	var luck := _key()
+	r.state = GameState.new_match(r.seats.map(func(s): return s.faction), r.seats.map(func(s): return s.style), 0, luck)
 	r.log = MatchLog.new(r.state, {"game": ProjectSettings.get_setting("application/config/version", ""), "rules": Wire.version(), "build": "server",
-		"mode": "online", "level": "", "turn_time": r.time, "seed": match_seed})
+		"mode": "online", "level": "", "turn_time": r.time, "seed": 0, "luck": luck})
 	r.left = r.time + SLACK
 	for side in 2:
 		_tell_start(r, side, false)
@@ -190,6 +208,9 @@ func _do(r: Room, who: int, a: Dictionary) -> void:
 	var side := _side_of(r, who)
 	if a.is_empty() or r.state.turn != side or not _apply(r, a):
 		_tell(r, side, {"t": "refused", "state": Wire.view(r.state, side), "left": _seconds(r)})
+		_blame(who)
+	else:
+		_mistakes.erase(who)
 
 func _apply(r: Room, a: Dictionary) -> bool:
 	var by := r.state.turn
@@ -247,6 +268,7 @@ func _come_back(who: int, token: Variant) -> void:
 					_tell(r, side, {"t": "away", "left": AWAY - r.seats[1 - side].gone})
 				return
 	send.call(who, {"t": "no", "why": "gone"})
+	_blame(who, WRONG_KEY)
 
 func _side_of(r: Room, who: int) -> int:
 	return 0 if r.seats[0].who == who else 1

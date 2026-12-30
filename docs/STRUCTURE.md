@@ -175,13 +175,15 @@ applies the moves:
   one never takes the place of a whole one.
 - **Online:** `Lobby` on the server writes the report itself. The two games send nothing, so no match counts twice.
 
-A report holds version, mode, level, decks, who was a person, the number the luck starts with, every move as it
+A report holds version, mode, level, decks, who was a person, the number the luck starts with (online a secret word, `luck`), every move as it
 can be played again (`do`) and in words (`text`, `results`), how it ended, and the pieces that are left. Moves
 taken back with Undo are not in it, only how many times. `result.finished` is false for a match that was left.
 There is nothing in it about the person or the PC.
 
-`Archive` on the server believes nothing: a report has a size limit, only known fields of the right kind are
-kept, a player cannot send a report of an online match, and there is a limit per hour and for the disk.
+`Archive` on the server believes nothing: a report may unpack to 512 KB and 60,000 parts (the longest real ones have
+205 KB and 19,400), only known fields of the right kind are kept, a player cannot send a report of an online match, and
+there is a limit per hour and for the disk. All reports together get a tenth of the time (`SHARE`); whoever comes when it
+is used up hears `full` and tries again later. The last 256 MB are kept for the matches of the server itself.
 Anybody can still send an invented match, so look twice at strange numbers.
 
 Tests and films never send anything, because `Session.file` is `""` there. `--reports=ws://127.0.0.1:8798`

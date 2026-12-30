@@ -276,6 +276,48 @@ func test_the_archive_takes_no_nonsense() -> void:
 	eq([kept.game.length(), kept.moves[0].text], [Archive.LONGEST, ""], "and nothing too long or of another kind")
 	wipe(STORE)
 
+func test_the_archive_does_not_unpack_everything() -> void:
+	for text in ["[%s0]" % "{},".repeat(690000), "[%s0]" % "0,".repeat(1000000), "[%s0]" % "[],".repeat(60000), '["%s"]' % "x".repeat(1 << 20)]:
+		eq(Archive.unpacked(text.to_utf8_buffer().compress(FileAccess.COMPRESSION_DEFLATE)), null, "too much: %s" % text.left(12))
+	var large := report()
+	var some: Dictionary = large.moves[0]
+	large.moves = range(2000).map(func(_i): return some)
+	yes(Archive.unpacked(Archive.packed(large)) is Dictionary, "but far more than the longest match")
+
+func test_reports_take_only_a_little_of_the_time() -> void:
+	wipe(STORE)
+	var a := Archive.new(STORE)
+	var said := []
+	for i in 400:
+		var r := report()
+		r.moves = range(1500).map(func(_i): return r.moves[0]) if r.moves.size() == 1 else r.moves
+		said.append(a.answer({"t": "report", "id": r.id, "data": Archive.packed(r)}).get("why", "got"))
+		if said[-1] == "full":
+			break
+	eq(said[-1], "full", "then they have to wait")
+	yes(said.size() > 2, "some are read: %d" % said.size())
+	a.rest(30.0)
+	var late := report()
+	eq(a.answer({"t": "report", "id": late.id, "data": Archive.packed(late)}).t, "got", "later there is time again")
+	wipe(STORE)
+
+func test_strangers_leave_room_for_the_matches_of_the_server() -> void:
+	wipe(STORE)
+	var a := Archive.new(STORE)
+	a.per_hour = 1
+	var said := []
+	for i in 2:
+		var r := report()
+		said.append(a.answer({"t": "report", "id": r.id, "data": Archive.packed(r)}).get("why", "got"))
+	eq(said, ["got", "full"], "enough from outside for this hour")
+	yes(a.keep(report()), "the server still writes down its own")
+	a = Archive.new(STORE)
+	a.room = Archive.FOR_MATCHES
+	var r := report()
+	eq(a.answer({"t": "report", "id": r.id, "data": Archive.packed(r)}).why, "full", "the last space is not for strangers")
+	yes(a.keep(report()), "but for the matches of the server")
+	wipe(STORE)
+
 func test_the_archive_can_be_full() -> void:
 	wipe(STORE)
 	var a := Archive.new(STORE)

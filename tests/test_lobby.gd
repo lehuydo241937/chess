@@ -147,6 +147,55 @@ func test_whoever_stops_waiting_is_gone() -> void:
 	ask(4, "any")
 	eq(last(4).t, "wait", "nobody is put together with somebody who has left")
 
+func test_nobody_can_try_out_room_codes() -> void:
+	var gone: Array = []
+	lobby.drop = func(who): gone.append(who)
+	ask(1, "open")
+	for i in 2:
+		ask(2, "join", {"code": "????"})
+	eq(gone, [], "a slip is allowed")
+	ask(2, "join", {"code": "????"})
+	eq([last(2).why, gone], ["code", [2]], "whoever guesses has to go")
+	lobby.leave(2)
+	gone.clear()
+	for i in 3:
+		lobby.hear(3, {"t": "back", "token": "x"})
+	eq(gone, [3], "the same with the key of somebody else")
+
+func test_whoever_only_sends_forbidden_moves_has_to_go() -> void:
+	var gone: Array = []
+	lobby.drop = func(who): gone.append(who)
+	var p := pair()
+	var bad := {"t": "move", "id": 999, "to": sq("e4")}
+	for i in Lobby.MISTAKES - 1:
+		act(p[0], bad)
+	act(p[0], {"t": "move", "id": real().unit_at(sq("e2")).id, "to": sq("e4")})
+	for i in Lobby.MISTAKES - 1:
+		act(p[0], bad)
+	eq(gone, [], "a real move makes up for it")
+	act(p[0], bad)
+	eq(gone, [p[0]], "but not for ever")
+
+func test_the_shuffle_cannot_be_worked_out() -> void:
+	var p := pair()
+	var s := real()
+	yes(s.luck.length() >= 32, "128 bits, and not one of a billion")
+	for who in p:
+		no(s.luck in str(box[who]), "nobody is told")
+	var kept: Array = []
+	lobby.keep = func(r): kept.append(r)
+	var pawn := s.unit_at(sq("e2"))
+	act(p[0], {"t": "move", "id": pawn.id, "to": sq("e4")})
+	act(p[0], {"t": "end"})
+	var log: Dictionary = JSON.parse_string(JSON.stringify(kept[-1]))
+	var again := GameState.new_match(log.sides.map(func(x): return x.faction), log.sides.map(func(x): return x.deck), int(log.seed), log.luck)
+	for m in log.moves:
+		yes(again.apply(MatchLog.action(m.do)), "played again from the log of the server")
+	eq([again.players[0].hand, again.players[1].hand, again.players[1].deck], [s.players[0].hand, s.players[1].hand, s.players[1].deck], "with the same cards")
+	lobby.hear(p[0], {"t": "quit"})
+	pair()
+	no(real().luck == s.luck, "every match has its own")
+
 func test_asking_twice_opens_one_room() -> void:
 	ask(1, "open")
 	var first: String = last(1).code

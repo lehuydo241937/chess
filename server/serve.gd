@@ -4,15 +4,19 @@ const PORT := 8798
 const PLAYERS := 300
 const LARGEST := 4096
 const REPORT := 1 << 16
-const TALKATIVE := 40
+const TALKATIVE := 20
 const GREETING := 10.0
 const IDLE := 60.0
+const GOODBYE := 3.0
+const LEFT := 1000
 const ALIVE := 10.0
 
 class Player:
 	var socket := WebSocketPeer.new()
 	var age := 0.0
 	var said := 0
+	var leaving := 0.0
+	var just_back := false
 
 var _door := TCPServer.new()
 var _players := {}
@@ -31,6 +35,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	_lobby.send = _send
+	_lobby.drop = _drop
 	_archive = Archive.new(_option("matches", "user://matches"))
 	_lobby.keep = _archive.keep
 	print("Chess War server, rules %s, port %d" % [Wire.version(), port])
@@ -45,6 +50,7 @@ func _process(delta: float) -> bool:
 	while _door.is_connection_available():
 		_let_in(_door.take_connection())
 	_second += delta
+	_archive.rest(delta)
 	var new_second := _second >= 1.0
 	for who in _players.keys():
 		var p: Player = _players[who]
@@ -81,10 +87,11 @@ func _listen_to(who: int, p: Player, delta: float) -> void:
 			if p.age > GREETING:
 				_players.erase(who)
 		WebSocketPeer.STATE_OPEN:
-			while p.socket.get_available_packet_count() > 0:
+			while p.socket.get_ready_state() == WebSocketPeer.STATE_OPEN and p.socket.get_available_packet_count() > 0:
 				var bytes := p.socket.get_packet()
 				p.said += 1
 				var m := Wire.read(bytes) if bytes.size() <= REPORT else {}
+				p.just_back = m.get("t") is String and m.t == "back"
 				var is_report: bool = m.get("t") is String and m.t == "report"
 				if bytes.size() > LARGEST and not is_report or p.said > TALKATIVE:
 					p.socket.close(1008, "Too much")
@@ -95,9 +102,22 @@ func _listen_to(who: int, p: Player, delta: float) -> void:
 					_lobby.hear(who, m)
 			if p.age > IDLE:
 				p.socket.close(1000, "Idle")
+		WebSocketPeer.STATE_CLOSING:
+			p.leaving += delta
+			if p.leaving > GOODBYE:
+				_forget(who)
 		WebSocketPeer.STATE_CLOSED:
-			_players.erase(who)
-			_lobby.leave(who)
+			if p.socket.get_close_code() == LEFT and not p.just_back:
+				_lobby.hear(who, {"t": "quit"})
+			_forget(who)
+
+func _forget(who: int) -> void:
+	_players.erase(who)
+	_lobby.leave(who)
+
+func _drop(who: int) -> void:
+	if _players.has(who):
+		_players[who].socket.close(1008, "Too many mistakes")
 
 func _send(who: int, m: Dictionary) -> void:
 	if _players.has(who):

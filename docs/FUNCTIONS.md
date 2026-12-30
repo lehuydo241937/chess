@@ -61,9 +61,9 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 
 ### Mana, cards in hand and luck
 - **What:** What a player has to spend.
-- **Does:** Gives mana each turn and for kills, draws cards, shuffles decks. All luck comes from one number, so the same match can be played again.
+- **Does:** Gives mana each turn and for kills, draws cards, shuffles decks. All luck comes from one number, so the same match can be played again. Online it comes from a secret word of 128 bits instead, so nobody can work out the cards of the other player from their own.
 - **Where:** `scripts/core/game_state.gd` `next_mana` `gain_mana` `draw` `give_card` `roll` `shuffled`
-- **Tests:** `test_cards_and_heroes.gd`, `test_undo.gd` `test_the_same_cards_and_luck_come_again`
+- **Tests:** `test_cards_and_heroes.gd`, `test_undo.gd` `test_the_same_cards_and_luck_come_again`, `test_lobby.gd` `test_the_shuffle_cannot_be_worked_out`
 
 ### Land
 - **What:** The five parts of the board that cards can change.
@@ -148,7 +148,7 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 ### Match reports
 - **What:** The log of every match, sent to the maker of the game.
 - **Does:** Writes down who played what, every move with its result, how it ended and which pieces are left. A match on this PC is saved in a folder after every move and sent after every turn. Without internet, or if the match was cut off, it stays there and is sent at the next start that has internet. The settings can turn it off. A match online is written down by the server.
-- **Where:** `scripts/core/match_log.gd` `square` `action` `before` `after` `back_to` `report` `pieces`; `scripts/net/reporter.gd` `address` `save` `hold` `finish` `step`; `scripts/net/archive.gd` `packed` `unpacked` `fit` `answer` `keep`; `scripts/match_monitor.gd` `_begin_log` `_tell_log`; `scripts/net/lobby.gd` `_write_down`; `scripts/menu.gd` `report_note`; `data/reports.json`
+- **Where:** `scripts/core/match_log.gd` `square` `action` `before` `after` `back_to` `report` `pieces`; `scripts/net/reporter.gd` `address` `save` `hold` `finish` `step`; `scripts/net/archive.gd` `packed` `unpacked` `fit` `rest` `answer` `keep`; `scripts/match_monitor.gd` `_begin_log` `_tell_log`; `scripts/net/lobby.gd` `_write_down`; `scripts/menu.gd` `report_note`; `data/reports.json`
 - **Tests:** `test_match_log.gd`, `test_reports.gd`, `test_lobby.gd` `test_the_server_writes_down_every_match`
 
 ### Reading the reports
@@ -173,9 +173,9 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 
 ### The server
 - **What:** The program at home that brings two players together.
-- **Does:** Opens rooms, finds strangers, runs the matches and their clocks, waits for who has lost the connection, and takes in match reports.
-- **Where:** `scripts/net/lobby.gd` `matches` `is_busy` `hear` `leave` `tick`; `server/serve.gd`
-- **Tests:** `test_lobby.gd`
+- **Does:** Opens rooms, finds strangers, runs the matches and their clocks, waits for who has lost the connection, and takes in match reports. It believes nobody: who talks too much, guesses room codes, only sends forbidden moves or ignores a goodbye has to go, and reports get only a tenth of the time. A gate in front counts the lines of each address, and both run in containers that cannot reach anything else at home.
+- **Where:** `scripts/net/lobby.gd` `matches` `is_busy` `hear` `leave` `tick`; `server/serve.gd`; `server/gate.conf`; `server/run.sh`
+- **Tests:** `test_lobby.gd`, `test_server.gd`
 
 ## The board
 
