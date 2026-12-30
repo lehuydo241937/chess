@@ -51,9 +51,13 @@ The reports of the matches are in `~/chess-war/matches`, one file each. The cont
 `/matches`; nothing else of the server is writable for it. To read them on this PC: `python tools/matches.py`.
 It needs `server/home.txt`, one line with the ssh command that reaches the server. That file is not in git.
 
-Since 2026-12-29 that public entry lets players in only sometimes (B037 in `docs/BUGS.md`). A PC in the same
-Tailscale network cannot tell, because it takes the private way. Until it is repaired a free quick tunnel of
-Cloudflare is the safer way in:
+On 2026-12-29 nobody could come in this way for two hours. That was an outage at Tailscale, not a fault here. When players
+cannot get in, look at https://status.tailscale.com first ("Funnel"); from October to December 2026 it had trouble 7 times,
+124 hours in all. If it is fine there, look for `TLS handshake error` in `journalctl -u tailscaled`. The first player
+after a quiet time waits up to 6 seconds, the next ones half a second. A PC in the same Tailscale network cannot tell
+whether strangers get in, because it takes the private way: turn Tailscale off there before trying.
+
+A free quick tunnel of Cloudflare is a second way in for such times:
 
 ```
 docker run -d --name chess-war-tunnel --restart unless-stopped --network host --memory 150m --cpus 0.5 \
