@@ -1,7 +1,7 @@
 extends SceneTree
 
 const POINTER := [Vector2(0, 0), Vector2(0, 40), Vector2(10, 31), Vector2(17, 47), Vector2(24, 44), Vector2(17, 28), Vector2(30, 28)]
-const SCENES := ["undo", "piece_info", "free_move", "king", "no_use", "decks", "computers", "reports", "camera", "keywords", "stim", "targets", "page"]
+const SCENES := ["undo", "piece_info", "free_move", "king", "no_use", "decks", "computers", "reports", "camera", "keywords", "stim", "targets", "safe_king", "page"]
 const PAGE := {
 	"01_dragon_breathes_fire": {"skill": "fire_breath", "wait": 0.55, "seed": 1001, "turn": -50.0, "tilt": -12.0, "far": 0.58, "near": 0.45,
 		"factions": ["Dragon Soul", "Eldritch Pact"], "decks": ["Wings and Claws", "The Virus"]},
@@ -249,11 +249,10 @@ func keywords() -> void:
 	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(middle)
 	middle.add_child(help)
-	for i in help.PAGES.size():
-		if help.PAGES[i][0] == "Fighting":
-			help.show_page(i)
-	await wait(0.5)
-	await photo("keywords_help")
+	for shown in [["Fighting", "keywords_help"], ["Controls", "controls"]]:
+		help.show_page(help.PAGES.find(help.PAGES.filter(func(p): return p[0] == shown[0])[0]))
+		await wait(0.5)
+		await photo(shown[1])
 
 func stim() -> void:
 	await open_match(["Iron Sovereignty", "Dragon Soul"], ["Stim Mania", "Wings and Claws"])
@@ -306,6 +305,26 @@ func targets() -> void:
 	world.pick_skill("railgun")
 	await wait(0.6)
 	await photo("targets_ability")
+
+func safe_king() -> void:
+	await open_match(["Iron Sovereignty", "Dragon Soul"], ["Technology Advancing", "Wings and Claws"])
+	await set_up(func(s: GameState):
+		s.add_piece(0, "King", Vector2i(4, 0))
+		s.add_hero(0, "Bishop", "Archer", Vector2i(3, 3))
+		s.add_hero(1, "Pawn", "Tanker", Vector2i(0, 3))
+		var k := s.king_of(1)
+		s.place(k, Vector2i(3, 5))
+		k.form = "egg"
+		k.egg_kind = "wings"
+		s.hatch(k)
+		k.armor = 0
+		give(s, 3, 5, ["mend", "insight"]))
+	await click(square(3, 3, 0.6))
+	world.pick_skill("railgun")
+	await wait(0.4)
+	await click(square(3, 5, 0.6))
+	await wait(0.6)
+	await photo("safe_king")
 
 func king() -> void:
 	await open_match(["Aether-Mech", "Eldritch Pact"], ["MegaMech Assembly", "The Virus"])

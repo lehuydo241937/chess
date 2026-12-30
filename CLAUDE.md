@@ -45,10 +45,15 @@ code is put together, `docs/FUNCTIONS.md` what every function is, does and where
 
 ## Dev log
 
-- Every version has a brief dev log, `docs/devlog/vX.Y.Z.md`, with screenshots of the things that were
+- Every version has a dev log, `docs/devlog/vX.Y.Z.md`, with screenshots of the things that were
   updated in `docs/devlog/vX.Y.Z/`. One picture for each item that can be seen. Every update is added to the
   dev log of the current version.
-- It is written for players and ready to paste into itch.io: New, Changed, Fixed, in plain words. Nothing
+- **It must include all changes of the game, also the small ones, and all of the balancing.** Every changed number
+  stands there with its old value; so do changed rules, the mistakes of the computer, the win rates of all decks before
+  and after, card texts, controls, colours and fixes. Short sentences, but nothing left out and no "several bugs".
+- Do not write it from memory. Go through `git diff <last commit of the version before> HEAD` for `data`, `scripts`,
+  `project.godot`, `docs/GAME_RULES.md` and `docs/BUGS.md`, and check at the end that each change is in the dev log.
+- It is written for players and ready to paste into itch.io: New, Balance, Changed, Fixed, in plain words. Nothing
   about online play, because the version on itch.io has none. If the game sends something new to the maker, the
   dev log says so.
 - What an update adds to the dev log is also part of the report to the user.
