@@ -117,6 +117,10 @@ joins with another wish is told, if they are `strict`, and can ask again with th
 - Masks in `_albedo` pictures are stored from 0.1 on, because WebP forgets colours where alpha is 0.
 - `tools/sim/fast.cpp` sorts like Godot's `Array.sort_custom` and copies its `hash()`, because the order
   of equal moves decides what the computer plays.
+- The computer looks for Stim Pack with a search of its own, `find_double_strike`, beside `find_kill`. Trying every walk and
+  ability of all pieces takes thousands of tries; asking only the heroes that can use Stim Pack takes about 20 and sees 98 % of
+  the same dangers. `find_rescue` tries as second actions only those that the first one made possible, which saves the
+  King as often as trying all pairs. Both are in `fast.cpp` too.
 
 ## The camera
 

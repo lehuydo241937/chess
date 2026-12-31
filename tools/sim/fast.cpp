@@ -2406,6 +2406,105 @@ static bool find_kill(State &s, int &budget, Action &first) {
 	arena.used = mark;
 	return found;
 }
+static const int DOUBLE_STRIKE_TRIES = 300;
+static bool strike_king(State &s, int slot, Action &first) {
+	Unit &u = s.units[slot];
+	if (!can_move(s, u)) return false;
+	List attacks;
+	options(s, u, nullptr, &attacks);
+	size_t mark = arena.used;
+	State &c = arena.take();
+	bool found = false;
+	for (int k = 0; k < attacks.n && !found; k++) {
+		Unit *list[8];
+		int n = victims(s, u, attacks.v[k], list);
+		bool king = false;
+		for (int j = 0; j < n; j++) king |= list[j]->base == KING;
+		if (!king) continue;
+		Action a;
+		a.slot = (int16_t)slot;
+		a.to = attacks.v[k];
+		a.section = 1;
+		c.copy(s);
+		apply(c, a);
+		if (c.winner == s.turn) first = a, found = true;
+	}
+	arena.used = mark;
+	return found;
+}
+static bool strike_twice(State &s, int slot, int &budget, Action &first) {
+	Unit &u = s.units[slot];
+	size_t mark = arena.used;
+	State *awake = &s;
+	bool stim = !u.extra;
+	if (stim) {
+		SkillIds ids;
+		skill_ids(u, ids);
+		int id = -1;
+		for (int k = 0; k < ids.n; k++)
+			if (SKILL[ids.v[k]] == "stim") id = ids.v[k];
+		if (id < 0 || !ready(s, u, id)) return false;
+		first.t = 1;
+		first.what = (uint8_t)id;
+		first.section = 0;
+		first.slot = (int16_t)slot;
+		first.to = u.pos;
+		awake = &arena.take();
+		awake->copy(s);
+		apply(*awake, first);
+	}
+	Unit &hero = awake->units[slot];
+	Action last;
+	bool found = strike_king(*awake, slot, last);
+	if (found && !stim) first = last;
+	if (!found && can_move(*awake, hero)) {
+		List moves, attacks;
+		options(*awake, hero, &moves, &attacks);
+		State &c = arena.take();
+		for (int k = 0; k < attacks.n + moves.n && !found; k++) {
+			if (--budget < 0) break;
+			Action a;
+			a.slot = (int16_t)slot;
+			a.section = k < attacks.n;
+			a.to = k < attacks.n ? attacks.v[k] : moves.v[k - attacks.n];
+			c.copy(*awake);
+			apply(c, a);
+			if (c.winner != -1 || !c.units[slot].alive || c.units[slot].side != s.turn) continue;
+			found = strike_king(c, slot, last);
+			if (found && !stim) first = a;
+		}
+	}
+	arena.used = mark;
+	return found;
+}
+static bool find_double_strike(State &s, int &budget, Action &first) {
+	for (int i = 0; i < s.nunits; i++)
+		if (s.units[i].alive && s.units[i].side == s.turn && strike_twice(s, i, budget, first)) return true;
+	if (s.pl[s.turn].ap < 3) return false;
+	size_t mark = arena.used;
+	State &c = arena.take();
+	bool found = false;
+	for (int i = 0; i < s.nunits && !found && budget >= 0; i++) {
+		Unit &u = s.units[i];
+		if (!u.alive || !can_move(s, u)) continue;
+		List attacks;
+		options(s, u, nullptr, &attacks);
+		for (int k = 0; k < attacks.n && !found; k++) {
+			if (--budget < 0) break;
+			Action a, next;
+			a.slot = (int16_t)i;
+			a.to = attacks.v[k];
+			a.section = 1;
+			c.copy(s);
+			apply(c, a);
+			if (c.winner != -1) continue;
+			found = find_double_strike(c, budget, next);
+			if (found) first = a;
+		}
+	}
+	arena.used = mark;
+	return found;
+}
 static bool enemy_can_kill(State &s) {
 	if (s.winner != -1) return false;
 	size_t mark = arena.used;
@@ -2415,6 +2514,10 @@ static bool enemy_can_kill(State &s) {
 	int budget = 150;
 	Action a;
 	bool can = find_kill(c, budget, a);
+	if (!can) {
+		budget = DOUBLE_STRIKE_TRIES;
+		can = find_double_strike(c, budget, a);
+	}
 	arena.used = mark;
 	return can;
 }
@@ -2464,6 +2567,8 @@ static Action choose(const State &real, int level, int64_t salt) {
 	int budget = 600;
 	Action a;
 	if (find_kill(start, budget, a)) return a;
+	budget = DOUBLE_STRIKE_TRIES;
+	if (level > 0 && find_double_strike(start, budget, a)) return a;
 	int64_t seed = salt * 31 + real.turn_number * 7 + real.pl[side].ap;
 	double loud = level == 0 ? DECKS[real.pl[side].style].easy_noise : NOISE[level];
 	Known &all = knowledge.take();
@@ -2473,7 +2578,8 @@ static Action choose(const State &real, int level, int64_t salt) {
 		Action a;
 		double score;
 	};
-	static thread_local std::vector<Job> jobs;
+	static thread_local std::vector<Job> jobs, single;
+	single.clear();
 	static thread_local std::vector<Action> list;
 	while (!open.empty()) {
 		jobs.clear();
@@ -2496,6 +2602,7 @@ static Action choose(const State &real, int level, int64_t salt) {
 		arena.used = mark;
 		std::vector<Plan> next;
 		godot_sort(jobs, [](const Job &x, const Job &y) { return x.score > y.score; });
+		if (single.empty()) single = jobs;
 		double last = INFINITY;
 		for (auto &j : jobs) {
 			if ((int)next.size() >= WIDTH[level]) break;
@@ -2514,10 +2621,33 @@ static Action choose(const State &real, int level, int64_t salt) {
 	godot_sort(done, [](const Plan &x, const Plan &y) { return x.score > y.score; });
 	const Plan *best = &done[0];
 	double best_score = -INFINITY;
+	bool safe = SAFETY[level] == 0;
 	for (int i = 0; i < std::min((int)done.size(), std::max(1, SAFETY[level])); i++) {
-		double value = done[i].score;
-		if (SAFETY[level] > 0 && enemy_can_kill(*done[i].s)) value -= KING_LOST * 0.5;
-		if (value > best_score) best_score = value, best = &done[i];
+		if (done[i].score <= best_score) break;
+		bool lost = SAFETY[level] > 0 && enemy_can_kill(*done[i].s);
+		double value = done[i].score - (lost ? KING_LOST * 0.5 : 0.0);
+		if (value > best_score) best_score = value, best = &done[i], safe = !lost;
+	}
+	if (!safe) {
+		State &c = arena.take(), &d = arena.take();
+		for (auto &j : single) {
+			c.copy(start);
+			apply(c, j.a);
+			if (!enemy_can_kill(c)) return j.a;
+		}
+		std::vector<Action> known;
+		actions(start, known);
+		for (auto &j : single) {
+			c.copy(start);
+			apply(c, j.a);
+			actions(c, list);
+			for (auto &x : list) {
+				if (std::any_of(known.begin(), known.end(), [&](const Action &y) { return x.t == y.t && x.what == y.what && x.section == y.section && x.slot == y.slot && x.to == y.to; })) continue;
+				d.copy(c);
+				apply(d, x);
+				if (!enemy_can_kill(d)) return j.a;
+			}
+		}
 	}
 	if (best->begun) return best->first;
 	Action end;

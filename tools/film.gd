@@ -1,7 +1,7 @@
 extends SceneTree
 
 const POINTER := [Vector2(0, 0), Vector2(0, 40), Vector2(10, 31), Vector2(17, 47), Vector2(24, 44), Vector2(17, 28), Vector2(30, 28)]
-const SCENES := ["undo", "piece_info", "free_move", "king", "no_use", "decks", "computers", "reports", "camera", "keywords", "stim", "targets", "safe_king", "page"]
+const SCENES := ["undo", "piece_info", "free_move", "king", "no_use", "decks", "computers", "reports", "camera", "keywords", "stim", "targets", "safe_king", "saved", "page"]
 const PAGE := {
 	"01_dragon_breathes_fire": {"skill": "fire_breath", "wait": 0.55, "seed": 1001, "turn": -50.0, "tilt": -12.0, "far": 0.58, "near": 0.45,
 		"factions": ["Dragon Soul", "Eldritch Pact"], "decks": ["Wings and Claws", "The Virus"]},
@@ -325,6 +325,49 @@ func safe_king() -> void:
 	await click(square(3, 5, 0.6))
 	await wait(0.6)
 	await photo("safe_king")
+
+func saved() -> void:
+	await open_match(["Iron Sovereignty", "Iron Sovereignty"], ["Stim Mania", "Technology Advancing"])
+	session.level = 1
+	var s := GameState.blank(session.factions)
+	for x in [0, 1, 2, 3, 5, 6, 7]:
+		s.add_piece(0, "Pawn", Vector2i(x, 1))
+	for x in [0, 2, 3, 4, 5, 6, 7]:
+		s.add_piece(1, "Pawn", Vector2i(x, 6))
+	for piece in [["Rook", 0, 0], ["Knight", 2, 2], ["Bishop", 2, 0], ["Queen", 5, 2], ["King", 6, 0], ["Rook", 5, 0]]:
+		s.add_piece(0, piece[0], Vector2i(piece[1], piece[2]))
+	for piece in [["Rook", 0, 7], ["Bishop", 2, 7], ["Queen", 3, 7], ["King", 4, 7], ["Bishop", 5, 7], ["Knight", 5, 5], ["Rook", 7, 7]]:
+		s.add_piece(1, piece[0], Vector2i(piece[1], piece[2]))
+	s.add_hero(0, "Bishop", "Fighter", Vector2i(2, 5))
+	s.add_hero(1, "Pawn", "Archer", Vector2i(1, 6)).cooldowns.railgun = 2
+	s.players[1].max_mana = 4
+	s.players[1].hand = ["dimension", "blueprints", "mend", "plate_armor"]
+	give(s, 1, 3, [])
+	s.events.clear()
+	world.load_state(s)
+	await wait(1.0)
+	await photo("saved_before")
+	film(Rect2i(420, 60, 1080, 760), 10.0)
+	await wait(0.5)
+	world.end_turn()
+	while s.turn == 0:
+		await wait(0.1)
+	while s.turn == 1:
+		await wait(0.1)
+	await settle()
+	await wait(1.0)
+	await cut("saved")
+	await photo("saved_after")
+	print("the King stands on ", MatchLog.square(s.king_of(1).pos))
+	if s.king_of(1).pos != Vector2i(4, 7):
+		return
+	var hero := s.unit_at(Vector2i(2, 5))
+	for a in [{"t": "move", "id": hero.id, "to": Vector2i(3, 6)}, {"t": "skill", "id": hero.id, "skill": "stim", "to": Vector2i(3, 6)}, {"t": "move", "id": hero.id, "to": Vector2i(4, 7)}]:
+		world.do(a)
+		await settle()
+	await wait(2.0)
+	await photo("saved_lost")
+	print("winner: ", s.winner)
 
 func king() -> void:
 	await open_match(["Aether-Mech", "Eldritch Pact"], ["MegaMech Assembly", "The Virus"])

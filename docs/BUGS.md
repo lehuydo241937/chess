@@ -20,6 +20,8 @@ Open. Nobody has repaired these yet. An empty list means that nothing is known.
 | No. | Found | What is wrong | Where |
 |---|---|---|---|
 | B037 | 2026-12-29 | Sometimes players cannot reach the server although it runs: one of the four entries of Tailscale takes the connection, but the secure handshake never ends. The game waits 12 seconds, then says that the server cannot be reached, and does not try another entry. On 2026-12-29 all four failed because of an outage at Tailscale (their status page: 14:22 to 16:23 UTC); nothing was wrong at home, and since then all work. Short failures of a single entry are known there (issue 23464, open), so the game should try the next one | `scripts/net/connection.gd`, `server/README.md` |
+| B047 | 2027-01-01 | The computer does not see that its King can be taken after an ability has cleared the way (Railgun shoots the piece in front of him, then a Rook takes him), or after an enemy piece steps out of the line of another one. Found while measuring B046: in matches between two computers this was possible after about 1.7 % of the turns. Trying all of it costs about a thousand times more tries, so it needs a clever choice | `scripts/core/computer_player.gd` `enemy_can_kill` `find_kill` |
+| B048 | 2027-01-01 | On Normal the decks win between 43.2 and 57.6 %, on Hard between 39.2 and 60.9 %, the goal is about 50 %. Since B046 is repaired, the computer uses Stim Pack well, and it shows how strong the ability is: Stim Mania wins too often on both levels, Technology Advancing on Normal, Wings and Claws too seldom. On Easy it was B001. The numbers of the cards have not been touched, because that is for the user to decide and locks out everybody with the public version until there is a new one | `data/skills.json`, `data/cards.json`, `docs/GAME_RULES.md` |
 
 ## Yellow cards
 
@@ -70,6 +72,7 @@ Fixed once. The test keeps watch.
 | B043 | 2026-12-30 | The container of the server could reach everything else at home: other programs of the machine, the router, the internet. A break-in would not have stayed inside it | `test_server.gd` `test_the_server_is_locked_in` |
 | B044 | 2026-12-30 | Reports of strangers could use up all the space and the hourly number, and then online matches were not written down any more | `test_reports.gd` `test_strangers_leave_room_for_the_matches_of_the_server` |
 | B045 | 2026-12-30 | Whoever left an online match had given up, but the server never heard it: the line was closed in the same moment, and the other player waited 2 minutes for somebody who would not come back | `test_server.gd` `test_whoever_leaves_has_given_up_and_whoever_is_cut_off_has_not` |
+| B046 | 2027-01-01 | The computer did not see that Stim Pack can take its King: a hero strikes or walks, uses Stim Pack and strikes again. Seen in 4 match reports, 3 of them on Hard, where the King fell on turn 4 or 5. Now Normal and Hard see it, look for an action or two that save him, and win that way themselves | `test_computer.gd` `test_sees_that_a_hero_can_strike_use_stim_pack_and_strike_the_king`, `test_sees_that_a_hero_can_walk_use_stim_pack_and_strike_the_king`, `test_protects_its_king_from_stim_pack`, `test_saves_its_king_with_two_actions_when_one_is_not_enough`, `test_wins_with_stim_pack_itself` |
 
 ## Red cards
 

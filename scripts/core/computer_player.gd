@@ -11,6 +11,7 @@ const EASY_NOISE := {
 const SAFETY_CHECKS := [0, 3, 8]
 const WORTH := {"Pawn": 1.0, "Knight": 3.0, "Bishop": 3.0, "Rook": 5.0, "Queen": 9.0, "King": 0.0, "Helling": 1.1}
 const KING_LOST := 500.0
+const DOUBLE_STRIKE_TRIES := 300
 static var parallel := true
 
 static func noise(level: int, deck: String) -> float:
@@ -20,12 +21,15 @@ static func choose(real: GameState, level: int, salt: int) -> Dictionary:
 	var side := real.turn
 	var start := real.clone_seen_by(side, salt)
 	var kill := find_kill(start, [600])
+	if kill.is_empty() and level > 0:
+		kill = find_double_strike(start, [DOUBLE_STRIKE_TRIES])
 	if not kill.is_empty():
 		return kill[0]
 	var noise_seed := salt * 31 + real.turn_number * 7 + real.players[side].ap
 	var loud := noise(level, real.players[side].style)
 	var open: Array = [{"s": start, "first": {}, "score": score(start, side)}]
 	var done: Array = [open[0]]
+	var single: Array = []
 	while not open.is_empty():
 		var jobs: Array = []
 		for plan in open:
@@ -46,19 +50,27 @@ static func choose(real: GameState, level: int, salt: int) -> Dictionary:
 			for i in jobs.size():
 				try_job.call(i)
 		next.sort_custom(func(a, b): return a.score > b.score)
+		if single.is_empty():
+			single = next
 		open = _distinct(next, width[level])
 		done.append_array(open)
 	done.sort_custom(func(a, b): return a.score > b.score)
 	var best: Dictionary = done[0]
 	var best_score := -INF
+	var safe: bool = SAFETY_CHECKS[level] == 0
 	for i in mini(done.size(), maxi(1, SAFETY_CHECKS[level])):
 		var plan: Dictionary = done[i]
-		var value: float = plan.score
-		if SAFETY_CHECKS[level] > 0 and enemy_can_kill(plan.s):
-			value -= KING_LOST * 0.5
+		if plan.score <= best_score:
+			break
+		var lost: bool = SAFETY_CHECKS[level] > 0 and enemy_can_kill(plan.s)
+		var value: float = plan.score - (KING_LOST * 0.5 if lost else 0.0)
 		if value > best_score:
 			best_score = value
 			best = plan
+			safe = not lost
+	var rescue := {} if safe else find_rescue(start, single)
+	if not rescue.is_empty():
+		return rescue
 	return best.first if not best.first.is_empty() else {"t": "end"}
 
 static func _distinct(plans: Array, limit: int) -> Array:
@@ -77,7 +89,24 @@ static func enemy_can_kill(s: GameState) -> bool:
 		return false
 	var c := s.clone_light()
 	c.apply({"t": "end"})
-	return not find_kill(c, [150]).is_empty()
+	return not find_kill(c, [150]).is_empty() or not find_double_strike(c, [DOUBLE_STRIKE_TRIES]).is_empty()
+
+static func find_rescue(s: GameState, plans: Array) -> Dictionary:
+	for plan in plans:
+		if not enemy_can_kill(plan.s):
+			return plan.first
+	var known := {}
+	for a in s.actions():
+		known[a] = true
+	for plan in plans:
+		for a in plan.s.actions():
+			if known.has(a):
+				continue
+			var c: GameState = plan.s.clone_light()
+			c.apply(a)
+			if not enemy_can_kill(c):
+				return plan.first
+	return {}
 
 static func find_kill(s: GameState, budget: Array) -> Array:
 	var strikes: Array = []
@@ -106,6 +135,74 @@ static func find_kill(s: GameState, budget: Array) -> Array:
 		var rest := find_kill(c, budget)
 		if not rest.is_empty():
 			return [a] + rest
+	return []
+
+static func find_double_strike(s: GameState, budget: Array) -> Array:
+	for u in s.units.values():
+		var way := _strike_twice(s, u, budget) if u.side == s.turn else []
+		if not way.is_empty():
+			return way
+	if s.players[s.turn].ap < 3:
+		return []
+	for u in s.units.values():
+		if not s.can_move(u):
+			continue
+		for to in MoveFunctions.options(s, u).attacks:
+			budget[0] -= 1
+			if budget[0] < 0:
+				return []
+			var a := {"t": "move", "id": u.id, "to": to, "hit": true}
+			var c := s.clone_light()
+			c.apply(a)
+			if c.winner != -1:
+				continue
+			var rest := find_double_strike(c, budget)
+			if not rest.is_empty():
+				return [a] + rest
+	return []
+
+static func _strike_twice(s: GameState, u: UnitState, budget: Array) -> Array:
+	var awake := s
+	var path: Array = []
+	if u.extra == 0:
+		if not "stim" in SkillRules.ids(u) or SkillRules.why_not(s, u, "stim") != "":
+			return []
+		path = [{"t": "skill", "id": u.id, "skill": "stim", "to": u.pos}]
+		awake = s.clone_light()
+		awake.apply(path[0])
+	var hero: UnitState = awake.units[u.id]
+	var last := _strike_king(awake, hero)
+	if not last.is_empty():
+		return path + last
+	if not awake.can_move(hero):
+		return []
+	var o := MoveFunctions.options(awake, hero)
+	var steps: Array = o.attacks.map(func(to): return {"t": "move", "id": u.id, "to": to, "hit": true})
+	steps.append_array(o.moves.map(func(to): return {"t": "move", "id": u.id, "to": to}))
+	for a in steps:
+		budget[0] -= 1
+		if budget[0] < 0:
+			return []
+		var c := awake.clone_light()
+		c.apply(a)
+		if c.winner != -1 or not c.units.has(u.id) or c.units[u.id].side != s.turn:
+			continue
+		last = _strike_king(c, c.units[u.id])
+		if not last.is_empty():
+			return path + [a] + last
+	return []
+
+static func _strike_king(s: GameState, u: UnitState) -> Array:
+	if not s.can_move(u):
+		return []
+	for to in MoveFunctions.options(s, u).attacks:
+		if not MoveFunctions.victims(s, u, to).any(func(t): return t.base == "King"):
+			continue
+		var a := {"t": "move", "id": u.id, "to": to, "hit": true}
+		var end := s.clone_light()
+		end.apply(a)
+		if end.winner == s.turn:
+			return [a]
 	return []
 
 static func score(s: GameState, side: int) -> float:

@@ -259,24 +259,24 @@ Capture the enemy King. **[mine]** Turn 150 is a draw.
 
 ## Balance of the decks
 **[mine]** The deck lists are tuned so that all eight decks win equally often when two computer
-players of level Normal play them. Measured on 2026-12-29, after the
-move of Stim Pack became free, with 16800 matches (a draw is half a win, chance moves a deck by up to
-1.5 points):
+players of level Normal play them. That was so until 2027-01-01. Since then the computer knows Stim Pack on Normal and
+Hard, and the decks have not been tuned again: the Iron Sovereignty wins too often, Wings and Claws too seldom. Measured on
+2027-01-01, Normal with 5600 matches and Hard with 3584 (a draw is half a win, chance moves a deck by up to 2.6 and 3.3 points).
+In brackets the computer before, on Normal with 16800 matches, on Hard with 2800:
 
-| Deck | Easy | Normal |
-|---|---|---|
-| Technology Advancing | 50.2 % | 51.6 % |
-| Stim Mania | 50.7 % | 52.1 % |
-| Helling Spawner | 50.6 % | 48.9 % |
-| The Virus | 49.6 % | 49.4 % |
-| Wings and Claws | 52.0 % | 49.7 % |
-| The Eye and the Dragon Fist | 50.0 % | 49.0 % |
-| MegaMech Assembly | 48.7 % | 50.1 % |
-| Scrap Evolution | 48.3 % | 49.2 % |
+| Deck | Easy | Normal | Hard |
+|---|---|---|---|
+| Technology Advancing | 50.2 % | 57.5 % (51.6 %) | 50.3 % (48.9 %) |
+| Stim Mania | 50.7 % | 57.6 % (52.1 %) | 60.9 % (55.5 %) |
+| Helling Spawner | 50.6 % | 49.3 % (48.9 %) | 47.8 % (47.7 %) |
+| The Virus | 49.6 % | 48.5 % (49.4 %) | 45.5 % (43.6 %) |
+| Wings and Claws | 52.0 % | 43.2 % (49.7 %) | 39.2 % (45.8 %) |
+| The Eye and the Dragon Fist | 50.0 % | 49.3 % (49.0 %) | 51.1 % (49.1 %) |
+| MegaMech Assembly | 48.7 % | 46.7 % (50.1 %) | 52.8 % (54.5 %) |
+| Scrap Evolution | 48.3 % | 47.9 % (49.2 %) | 52.4 % (54.9 %) |
 
 Easy was measured on 2026-12-29 with 5600 matches (up to 2.6 points). There the computer makes mistakes on
 purpose, and how many depends on its deck (`EASY_NOISE` in `scripts/core/computer_player.gd`): the cards are the
-same on all levels, but a strong deck is played worse. Before that Easy was between 39.5 and 58.8 %. Hard has not been measured since Stim Pack,
-Wyrmfire and Infest changed; before that it was between 46 and 54 %. Single pairings still favor
-one side: The Virus wins 65 % against The Eye and 37 % against Scrap Evolution.
+same on all levels, but a strong deck is played worse. Before that Easy was between 39.5 and 58.8 %. The computer on Easy does not know Stim Pack and plays
+exactly as before. Single pairings still favor one side: on Normal The Virus wins 64 % against The Eye and 34 % against Scrap Evolution.
 Measure again with `tools/sim/balance.py` after a change to cards, abilities or heroes.

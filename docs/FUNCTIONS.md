@@ -115,8 +115,8 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 
 ### Computer player
 - **What:** The opponent in PVE, on three levels.
-- **Does:** Looks for a way to take the King, then rates what each action leads to and picks one. The rating is a little wrong on purpose: hardly on Normal, a lot on Easy, and there by a number of its own for each deck, so that all decks are equally strong.
-- **Where:** `scripts/core/computer_player.gd` `choose` `noise` `enemy_can_kill` `find_kill` `score` `worth`
+- **Does:** Looks for a way to take the King, then rates what each action leads to and picks one. On Normal and Hard it also asks whether the enemy could take its own King in the next turn, and rather plays something else then; if none of its best plans is safe, it looks for any action that saves him, and then for two that do it together. In both questions it counts what several strikes do together, and what a hero does that strikes or walks, uses Stim Pack and strikes again, if need be after a strike of another piece. Easy does not think of Stim Pack. The rating is a little wrong on purpose: hardly on Normal, a lot on Easy, and there by a number of its own for each deck, so that all decks are equally strong.
+- **Where:** `scripts/core/computer_player.gd` `choose` `noise` `enemy_can_kill` `find_kill` `find_double_strike` `find_rescue` `score` `worth`
 - **Tests:** `test_computer.gd`
 
 ## Playing a match on screen
