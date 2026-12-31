@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "read_file(D:/Game/chess-war/chesswar.md)",
+      "read_file(D:/Game/chess-war/server/home.txt)",
+      "read_file(D:/Game/chess-war/build/matches)",
+      "read_file(D:/Game/chess-war/chat hist/full history)"
+    ]
+  }
+}

@@ -12,7 +12,7 @@ so run it after every step of the work. Before a commit all tests run anyway.
 
 - A test may only leave this list if the user says so.
 - A new function that a match cannot do without gets a line in the first table, together with its test.
-- A bug that gets a red card in `BUGS.md` gets a line in the second table.
+- A mistake that gets a red card in `quality/red-card.md` gets a line in the second table.
 
 ## Mandatory functions
 
@@ -32,7 +32,7 @@ so run it after every step of the work. Before a commit all tests run anyway.
 | M12 | Secrets | Nobody learns the hand, the deck or the traps of the other player | `test_wire.gd`, `test_view.gd` `test_an_enemy_trap_stays_secret`, `test_timeline.gd` `test_an_enemy_trap_on_the_line_stays_secret` |
 | M13 | Match reports | Every match that has begun is sent, finished or not, with result, moves and last pieces. Without internet it is kept and sent at a later start | `test_reports.gd` `test_a_match_without_internet_is_sent_at_a_later_start_with_internet`, `test_a_match_is_saved_after_every_move`, `test_a_match_against_the_computer_reports_every_turn_and_its_end`, `test_a_match_that_is_left_is_reported`, `test_a_report_is_kept_until_it_has_arrived`, `test_what_an_earlier_start_has_left_is_sent`, `test_lobby.gd` `test_the_server_writes_down_every_match`, `test_match_log.gd` `test_the_report_has_everything_about_a_match`, `test_a_whole_match_can_be_played_again_from_its_log` |
 | M14 | Settings and unlocked factions | They are kept from one start to the next | `test_unlocks.gd` |
-| M15 | The notes | `FUNCTIONS.md`, `MANDATORY.md` and `BUGS.md` fit the code | `test_notes.gd` |
+| M15 | The notes | `FUNCTIONS.md`, `MANDATORY.md` and the two card lists fit the code | `test_notes.gd` |
 | M16 | The server holds out | One stranger cannot stop it, fill it or stay against its will, and its containers reach nothing else at home | `test_server.gd`, `test_reports.gd` `test_the_archive_does_not_unpack_everything`, `test_lobby.gd` `test_nobody_can_try_out_room_codes`, `test_the_shuffle_cannot_be_worked_out` |
 
 ## Mandatory tests from red cards
@@ -47,6 +47,7 @@ so run it after every step of the work. Before a commit all tests run anyway.
 |---|---|
 | Before every commit | `python tools/comments.py` finds 0 comments |
 | Before every commit | all tests: `python tools/tests.py` |
+| Before every upload and pull request | `python tools/gate.py` |
 | After a change of rules, cards or abilities | `python tools/sim/balance.py check` |
 | After every build | one match in the finished `ChessWar.exe`, with pictures of what is new |
 | After an update of the server | one online match, and `python tools/matches.py` shows it |

@@ -405,10 +405,16 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 - **Where:** `tools/sim/balance.py`; `tools/sim/fast.cpp`; `tools/sim/check.gd`; `tools/sim/match.gd`
 - **Tests:** none, `balance.py check` compares it with the game
 
+### Gate
+- **What:** One command that says whether something may be uploaded.
+- **Does:** Finds comments in code and settings, checks that the yellow and red cards can be read and are in the right list, runs the check of every red card, then the tests of the tools and all tests of the game. It stops at the first of these steps that fails. It runs by itself before every upload and on GitHub.
+- **Where:** `tools/gate.py`; `tools/comments.py`; `tools/cards.py`; `tools/tests.py`; `.githooks/pre-push`; `.github/workflows/pr-gate.yml`
+- **Tests:** `test_comments.py`, `test_cards.py`; `test_notes.gd` checks that the tests named on the cards exist
+
 ### Release
 - **What:** What turns the code into a version.
-- **Does:** Runs the tests side by side, finds comments, packs the zip with its version (not if the game has lost its icon) and moves an earlier zip of that version out of the way, lists the licences, and makes pictures and recordings for the dev log and all pictures of the page on itch.io (`page`).
-- **Where:** `tools/tests.py`; `tools/comments.py`; `tools/release.py`; `tools/licenses.gd`; `tools/film.gd`; `tools/gif.py`; `server/pack.sh`; `server/run.sh`
+- **Does:** Packs the zip with its version (not if the game has lost its icon) and moves an earlier zip of that version out of the way, lists the licences, and makes pictures and recordings for the dev log and all pictures of the page on itch.io (`page`).
+- **Where:** `tools/release.py`; `tools/licenses.gd`; `tools/film.gd`; `tools/gif.py`; `server/pack.sh`; `server/run.sh`
 - **Tests:** `test_build.gd` looks at the finished game; the tools say themselves what they found
 
 ### Installer

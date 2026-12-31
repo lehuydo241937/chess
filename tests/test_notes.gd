@@ -73,20 +73,75 @@ func test_every_mandatory_test_exists() -> void:
 	for row in Notes.section(Notes.MANDATORY, "Mandatory functions"):
 		yes(not Notes.tests_in(row).is_empty(), "a test guards %s" % Notes.number(row))
 
+func card_problems(texts: Array) -> Array[String]:
+	var problems: Array[String] = []
+	var seen := {}
+	for text in texts:
+		var parsed := Notes.cards_from_text(String(text))
+		for err in parsed.errors:
+			problems.append(String(err))
+		for card in parsed.cards:
+			var n: String = card.number
+			if not (n.begins_with("B") and n.trim_prefix("B").is_valid_int()):
+				problems.append("bad number: %s" % n)
+			if seen.has(n):
+				problems.append("%s is used twice" % n)
+			seen[n] = true
+			var status: String = card.fields.get("Status", "")
+			if not status in ["open", "fixed"]:
+				problems.append("%s has invalid status: %s" % [n, status])
+			var tests := Notes.tests_in(card.fields.get("Tests", ""))
+			if status == "fixed" and tests.is_empty():
+				problems.append("%s is fixed without tests" % n)
+			for t in tests:
+				if not Notes.has_test(t):
+					problems.append("%s: %s does not exist" % [n, t])
+	return problems
+
 func test_every_fixed_bug_has_a_card_and_a_test() -> void:
-	var numbers: Array = []
-	for title in ["Bug list", "Yellow cards", "Red cards"]:
-		for row in Notes.section(Notes.BUGS, title):
-			numbers.append(Notes.number(row))
-			if title != "Bug list":
-				yes(not Notes.tests_in(row).is_empty(), "%s has a test" % Notes.number(row))
-				for t in Notes.tests_in(row):
-					yes(Notes.has_test(t), "%s: %s exists" % [Notes.number(row), t])
-	var once := {}
-	for n in numbers:
-		yes(n.begins_with("B") and n.trim_prefix("B").is_valid_int(), "a number: %s" % n)
-		no(once.has(n), "%s is only in one list" % n)
-		once[n] = true
+	yes(FileAccess.file_exists(Notes.YELLOW), "yellow card list exists")
+	yes(FileAccess.file_exists(Notes.RED), "red card list exists")
+	var texts := [FileAccess.get_file_as_string(Notes.YELLOW), FileAccess.get_file_as_string(Notes.RED)]
+	eq(card_problems(texts), [], "all cards in both lists are valid")
+
+func test_both_card_lists_are_read_without_gaps() -> void:
+	var yellow := Notes.cards(Notes.YELLOW)
+	var red := Notes.cards(Notes.RED)
+	eq(yellow.errors, [], "yellow cards can be read")
+	eq(red.errors, [], "red cards can be read")
+	var all: Array = yellow.cards + red.cards
+	yes(all.size() >= 48, "at least 48 cards in both lists together: %d" % all.size())
+	var nums: Array[int] = []
+	var by_num := {}
+	for card in all:
+		var num := int(String(card.number).trim_prefix("B"))
+		nums.append(num)
+		by_num[num] = String(card.number)
+	nums.sort()
+	var got: Array[String] = []
+	for num in nums:
+		got.append(String(by_num[num]))
+	var highest: int = nums.back() if not nums.is_empty() else 0
+	var want: Array[String] = []
+	for i in range(1, highest + 1):
+		want.append("B%03d" % i)
+	eq(got, want, "card numbers run from B001 to B%03d without a gap" % highest)
+
+func test_broken_card_lists_are_rejected() -> void:
+	var unclosed := "```\n## B001: template\n"
+	yes(not card_problems([unclosed]).is_empty(), "unclosed code fence is rejected")
+	var bad_heading := "##B001: x\n\n- Status: open\n"
+	yes(not card_problems([bad_heading]).is_empty(), "bad heading is rejected")
+	var no_tests := "## B001: x\n\n- Status: fixed\n"
+	yes(not card_problems([no_tests]).is_empty(), "fixed card without tests is rejected")
+	var open_card := "## B001: x\n\n- Status: open\n"
+	yes(not card_problems([open_card, open_card]).is_empty(), "duplicate card number is rejected")
+	var bad_status := "## B001: x\n\n- Status: done\n"
+	yes(not card_problems([bad_status]).is_empty(), "unknown status is rejected")
+	var missing_test := "## B001: x\n\n- Status: fixed\n- Tests: `test_notes.gd` `test_does_not_exist`\n"
+	yes(not card_problems([missing_test]).is_empty(), "missing test is rejected")
+	var valid := "```\n## B001: template\n```\n\n## B001: x\n\n- Status: open\n\n## B002: y\n\n- Status: fixed\n- Tests: `test_notes.gd` `test_every_mandatory_test_exists`\n"
+	eq(card_problems([valid]), [], "valid card list passes")
 
 func test_every_picture_of_the_page_can_be_taken_again() -> void:
 	var film := FileAccess.get_file_as_string("res://tools/film.gd")
@@ -94,9 +149,14 @@ func test_every_picture_of_the_page_can_be_taken_again() -> void:
 	eq(Array(DirAccess.get_files_at("res://docs/screenshots")), names, "tools/film.gd takes exactly these pictures")
 
 func test_every_red_card_is_a_mandatory_test() -> void:
+	var parsed := Notes.cards(Notes.RED)
+	eq(parsed.errors, [], "red cards can be read")
+	yes(not parsed.cards.is_empty(), "red card list is not empty")
 	var must := Notes.mandatory()
 	var rows := Notes.section(Notes.MANDATORY, "Mandatory tests from red cards").map(Notes.number)
-	for row in Notes.section(Notes.BUGS, "Red cards"):
-		yes(Notes.number(row) in rows, "%s is in the list" % Notes.number(row))
-		for t in Notes.tests_in(row):
-			yes(t in must, "%s: %s is mandatory" % [Notes.number(row), t])
+	for card in parsed.cards:
+		yes(card.number in rows, "%s is in the list" % card.number)
+		var tests := Notes.tests_in(card.fields.get("Tests", ""))
+		yes(not tests.is_empty(), "%s names tests" % card.number)
+		for t in tests:
+			yes(t in must, "%s: %s is mandatory" % [card.number, t])

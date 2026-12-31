@@ -1,0 +1,42 @@
+name: PR Gate
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GODOT_VERSION: 4.6-stable
+      GODOT: /usr/local/bin/godot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Godot
+        run: |
+          mkdir -p "${{ runner.temp }}/godot-dl"
+          cd "${{ runner.temp }}/godot-dl"
+          curl -fsSLO "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/SHA512-SUMS.txt" | grep "Godot_v${GODOT_VERSION}_linux.x86_64.zip$" | sha512sum -c -
+          unzip -q "Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          sudo install -m 0755 "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+      - name: Cache Godot imports
+        uses: actions/cache@v4
+        with:
+          path: .godot
+          key: godot-${{ env.GODOT_VERSION }}-${{ hashFiles('project.godot', 'scr/**', 'scenes/**') }}
+          restore-keys: |
+            godot-${{ env.GODOT_VERSION }}-
+      - name: Import Godot project
+        run: godot --headless --path . --import
+      - name: Run gate
+        run: python tools/gate.py

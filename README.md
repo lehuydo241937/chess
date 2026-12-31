@@ -8,7 +8,8 @@ the computer. Made with Godot 4.6.
   factions with their models and cards. Full notes, including which rules were
   invented to fill gaps in the design document: `docs/GAME_RULES.md`.
 - **Structure:** folders, layers and how they work together: `docs/STRUCTURE.md`. What every function is, does and where it is: `docs/FUNCTIONS.md`.
-- **Bugs and mandatory tests:** `docs/BUGS.md`, `docs/MANDATORY.md`.
+- **Mistakes and mandatory tests:** `quality/yellow-card.md`, `quality/red-card.md`, `docs/MANDATORY.md`.
+- **Who does what:** `CLAUDE.md` plans and checks, `AGENTS.md` writes the code, `tasks/` has the orders.
 - **Matches people played:** `python tools/matches.py` fetches the reports and opens a page with all of them.
 
 ## Where things are
@@ -94,13 +95,16 @@ changed in each version is in `docs/devlog/`, and `CLAUDE.md` has the rules for 
 ## Checks
 
 ```
+git config core.hooksPath .githooks
+python tools/gate.py
 python tools/tests.py
 python tools/tests.py mandatory
 python tools/tests.py test_view
 godot --headless --path . -s tools/sim/match.gd -- 0 1 60 1
 ```
 
-The last one plays computer against computer for 60 seconds and prints one line per match.
+The first line is needed once in every fresh copy: from then on `gate.py` runs before every upload and stops it if
+something is wrong. The last one plays computer against computer for 60 seconds and prints one line per match.
 
 ### Win rates of the decks
 

@@ -3,7 +3,8 @@ extends RefCounted
 
 const FUNCTIONS := "res://docs/FUNCTIONS.md"
 const MANDATORY := "res://docs/MANDATORY.md"
-const BUGS := "res://docs/BUGS.md"
+const YELLOW := "res://quality/yellow-card.md"
+const RED := "res://quality/red-card.md"
 
 static func lines(file: String) -> PackedStringArray:
 	return FileAccess.get_file_as_string(file).replace("\r", "").split("\n")
@@ -46,3 +47,45 @@ static func number(row: String) -> String:
 static func has_test(t: Array) -> bool:
 	var file := "res://tests/" + String(t[0])
 	return FileAccess.file_exists(file) and (t[1] == "" or FileAccess.get_file_as_string(file).contains("func %s(" % t[1]))
+
+static func cards_from_text(text: String) -> Dictionary:
+	var out: Array = []
+	var errors: Array[String] = []
+	var heading := RegEx.create_from_string("^## (B\\d+): (.+)$")
+	var in_fence := false
+	var current := {}
+	for raw in text.replace("\r", "").split("\n"):
+		if raw.strip_edges().begins_with("```"):
+			in_fence = not in_fence
+			continue
+		if in_fence:
+			continue
+		if raw.strip_edges().begins_with("##"):
+			current = {}
+			var m := heading.search(raw)
+			if m == null or m.get_string(2).strip_edges() == "":
+				errors.append("bad card heading: %s" % raw)
+				continue
+			current = {
+				"number": m.get_string(1),
+				"title": m.get_string(2).strip_edges(),
+				"fields": {},
+			}
+			out.append(current)
+		elif raw.begins_with("#"):
+			current = {}
+		elif not current.is_empty() and raw.begins_with("- "):
+			var body := raw.trim_prefix("- ")
+			var colon := body.find(":")
+			if colon > 0:
+				var key := body.substr(0, colon).strip_edges()
+				var value := body.substr(colon + 1).strip_edges()
+				current.fields[key] = value
+	if in_fence:
+		errors.append("unclosed code fence")
+	return {"cards": out, "errors": errors}
+
+static func cards(file: String) -> Dictionary:
+	if not FileAccess.file_exists(file):
+		return {"cards": [], "errors": ["missing file: %s" % file]}
+	return cards_from_text(FileAccess.get_file_as_string(file))

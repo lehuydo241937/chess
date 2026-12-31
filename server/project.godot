@@ -1,4 +1,3 @@
-; The server alone: the rules of the game without its pictures. See server/README.md.
 config_version=5
 
 [application]

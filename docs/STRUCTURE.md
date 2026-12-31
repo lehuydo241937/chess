@@ -26,12 +26,15 @@ chess-war/
 ├─ art/                  large versions of the covers and deck pictures, not loaded by the game
 ├─ server/               the online server: start script, Docker files, how to install it
 ├─ tests/                automatic tests
+├─ quality/              yellow cards (mistakes seen once) and red cards (seen twice or more)
+├─ tasks/                orders for Antigravity, one file for each piece of work
 ├─ tools/                scripts that make the models, pictures and sounds, and measure balance
-└─ docs/                rules of the game, functions, bugs, mandatory tests, dev log
+└─ docs/                rules of the game, functions, mandatory tests, dev log
 ```
 
 Only on the PC, not in git (see `.gitignore`): `.godot/` (Godot's cache), `build/` (the finished
-game and the packed server), old notes and files the game no longer uses.
+game and the packed server), `server/home.txt` (how `tools/matches.py` reaches the home server), notes about chats, old
+notes and files the game no longer uses.
 
 ## Layers
 
@@ -287,7 +290,12 @@ fast <config> wild  <pairing> <seed> <steps>
 both to `check.gd`. Matches of `match.gd` that are longer than `last turn` (40) go to whoever is ahead on points,
 which favours decks that hold on to their pieces.
 
-`tools/comments.py` finds comments in the code. There should be none: what has to be explained stands here.
+`tools/gate.py` is the one command before an upload: no comments, the card lists are in order and the check of every red
+card passes, then all tests. `.githooks/pre-push` runs it on this PC, `.github/workflows/pr-gate.yml` on GitHub.
+
+`tools/comments.py` finds comments in the code and in the settings files. There should be none: what has to be explained
+stands here. Files that Godot writes itself (`.tscn`, `.tres`, `.import`, `.uid`) are not looked at, except `project.godot`:
+when the editor saves it, it puts its own comment at the top again, and `tools/comments.py --remove` takes it out.
 
 ## Pictures for the dev log
 
