@@ -35,7 +35,7 @@ def pictures():
 def build(compiler, server):
     for needed in (GAME, LICENSES):
         if not needed.exists():
-            raise SystemExit(f"{needed} is missing. README.md, \"Building the game\", tells how to make it.")
+            raise SystemExit(f"{needed} is missing. docs/DEVELOPING.md, \"Building the game\", tells how to make it.")
     if not has_icon(GAME):
         raise SystemExit("ChessWar.exe has no icon. Build it again, and never two versions at the same time.")
     target = BUILD / f"ChessWar-Setup-v{version()}.exe"

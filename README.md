@@ -1,204 +1,218 @@
 # Chess War
 
-Chess with heroes, cards and four factions, for two players on one PC or online, or against
-the computer. Made with Godot 4.6.
+![Chess War: a dragon, a monster, a soldier and a robot, all made from chess pieces](docs/screenshots/10_title.jpg)
 
-- **Play:** open the project in Godot and press F5, or run `build/ChessWar.exe`.
-- **Rules:** *How to play* in the main menu for what holds for everyone, *Compendium* for the
-  factions with their models and cards. Full notes, including which rules were
-  invented to fill gaps in the design document: `docs/GAME_RULES.md`.
-- **Structure:** folders, layers and how they work together: `docs/STRUCTURE.md`. What every function is, does and where it is: `docs/FUNCTIONS.md`.
-- **Mistakes and mandatory tests:** `quality/yellow-card.md`, `quality/red-card.md`, `docs/MANDATORY.md`.
-- **Who does what:** `CLAUDE.md` plans and checks, `AGENTS.md` writes the code, `tasks/` has the orders.
-- **Matches people played:** `python tools/matches.py` fetches the reports and opens a page with all of them.
+**It starts as a normal game of chess. Then your pieces stop being normal.**
 
-## Where things are
+Turn a Pawn into a soldier, a Rook into a tank, or your King into a dragon. Play against the computer, with a friend on the
+same PC, or online. Free, for Windows.
 
-| What | Where |
+### [Download the game](https://github.com/lehuydo241937/chess/releases/latest)
+
+[Install](#install) · [Your first match](#your-first-match) · [How to play](#how-to-play) · [Factions](#the-four-factions) ·
+[Play online](#play-with-a-friend-or-online) · [Controls](#controls) · [Help](#something-does-not-work)
+
+## Install
+
+1. Open the [download page](https://github.com/lehuydo241937/chess/releases/latest) and click the file that starts with
+   **ChessWar-Setup** (about 850 MB). You find it under *Assets*.
+2. Open the file when it has arrived.
+3. Windows may say **"Windows protected your PC"**, because the installer is not signed. If you got it from this page,
+   click **More info**, then **Run anyway**.
+4. Choose a folder, or keep the one that is there, and click **Next**. Chess War is now in your start menu and, if you like,
+   on your desktop.
+
+**You need:** Windows 10 or 11 (64 bit), a graphics card with DirectX 12 or Vulkan, and about 1 GB of free space for the game.
+You do not need admin rights.
+
+**Update:** download the newest installer and open it. It finds your old version and updates it. Your settings and unlocked
+factions stay.
+
+**Remove:** Windows *Settings > Apps > Chess War > Uninstall*.
+
+## Your first match
+
+![Choose a faction for you and one for the computer](docs/screenshots/08_choose_decks.jpg)
+
+1. Click **Play** and choose **PVE**. That is a match against the computer.
+2. Choose your faction, then one of its two decks. At first you have Iron Sovereignty. Choose one for the computer too.
+3. Set the difficulty to **Easy** and the turn length to **Endless**. Then you have all the time you want.
+4. Click **Start**. Short hints explain your first three turns.
+
+Made a mistake? Against the computer you can take back your turn with **Ctrl + Z**. *How to play* and the *Compendium* are in the
+main menu, and also in the pause menu during a match.
+
+## How to play
+
+**Kill the enemy King to win.** There is no checkmate. A red warning tells you when enemy pieces can kill your King, but
+saving him is up to you.
+
+![A match: your cards at the bottom, the piece you point at on the right](docs/screenshots/07_player_view.jpg)
+
+### Your turn
+
+You have **3 actions** each turn (White has 2 on the very first one). Use them in any order, then click **End turn**.
+
+| What you do | What it costs |
 |---|---|
-| Hero stats, names, models, size (`occupy`) | `scripts/piece_config.json` |
-| Abilities, cards, decks | `data/skills.json`, `data/cards.json` |
-| Rules engine (no graphics) | `scripts/core/`, `scripts/movements.gd` |
-| Match on screen | `scenes/world.tscn`, `scripts/match_monitor.gd`, `scripts/piece.gd`, `scripts/view/` |
-| Transformation scenes | `scripts/view/entrance.gd` (who does what when), `scripts/view/stage_props.gd` (dragon, tentacles), `scr/shader/transform.gdshader` (new model), `scr/shader/old_piece.gdshader` (old piece) |
-| Playing online | `scripts/net/lobby.gd` (the server: rooms, matches, who is told what), `wire.gd` (a match as one player may know it), `connection.gd` (the game's end, autoload `Online`), `scripts/ui/room_half.gd`; address of the server: `data/online.json`; running it: `server/README.md` |
-| Menus and HUD | `scripts/menu.gd`, `scripts/ui.gd`, `scripts/ui/` |
-| Screen before a match | `scripts/ui/setup_view.gd` (the whole), `deck_half.gd` (one player), `flip_tray.gd` (logos that turn into decks), `match_config.gd` (settings), `choice_bar.gd` (PVE, Local PVP, Online PVP), `switch.gd`, `stop_line.gd`, `key_guide.gd`; what was chosen: `scripts/menu.gd` |
-| Pictures of the decks | `scr/ui/decks/`, large versions in `art/decks/`, drawn by `tools/cover/decks.py`; which piece stands for a deck: `hero` in `data/cards.json` |
-| Look of each faction on the screen | `scripts/ui/dress.gd` (colours, frames, buttons), pictures in `scr/ui/skin/` |
-| Tag of a player and their deck | `scripts/view/standing.gd` (what the signs say), `scripts/ui/side_plate.gd`, `scripts/ui/deck_view.gd` |
-| Which factions are unlocked | `scripts/session.gd` (rule and save), locks in `scripts/menu.gd`, `scripts/ui/unlock_view.gd` |
-| Covers behind the menu | `scripts/ui/cover.gd`, pictures in `scr/ui/cover/`; large versions in `art/cover/` |
-| Timeline and time left | `scripts/ui/timeline.gd`, `scr/shader/beam.gdshader`; what is in it: `scripts/view/chronicle.gd` |
-| Piece panel and its maps | `scripts/view/dossier.gd` (the text), `scripts/core/reach.gd` (the squares), `scripts/ui/piece_panel.gd`, `scripts/ui/area_map.gd` |
-| What the pointer says a click will do | `foresee` and `preview` in `scripts/view/chronicle.gd`: the action is tried out on a copy of the match |
-| Texts of the help, the compendium and the first hints | `scripts/ui/help_panel.gd`, `scripts/ui/compendium.gd`, `scripts/ui/coach.gd` |
-| The line at the bottom that says how to go on | `scripts/ui/hint_bar.gd` |
-| Meaning of the fixed words (attack, shield, infection) | `scripts/ui/glossary.gd` |
-| Models, their pictures and animations (made by script) | `tools/blender/*.py`, output in `scr/model/` |
-| How they look and move in the game | `scripts/view/models.gd`, `scr/shader/piece.gdshader`, `scr/shader/surface.gdshaderinc` |
-| Sounds (played on recordings of real instruments) and music | `tools/audio/`, output in `scr/audio/`; how to make them again: `docs/STRUCTURE.md` |
-| What is heard when | `scripts/sound.gd` (buttons, pieces, layers of the music), `scripts/mood.gd` (how hot the fight is), `way_of` in `scripts/ui/look.gd` (which button sounds light, heavy or soft) |
+| Move or attack with a piece (each piece once per turn) | 1 action |
+| Play a card | 1 action and its mana |
+| Use the ability of a hero | 1 or 2 actions |
 
-Changing a number in the JSON files is enough to rebalance the game. The texts on cards
-are in the same files, so change both.
+Click a piece and the squares light up: **blue** to move, **red** to attack, **violet** for an ability, **gold** for a card.
 
-`occupy` lists the squares a hero covers as `[sideways, forward]`, starting with `[0,0]`.
-The models are built for their sizes, so if you change one, change its model too: the
-`plinth(k)` or `big_plinth(k, wide, long)` call in that faction's script, and the body on
-top. `test_models` checks that every model fits its squares.
+### Fighting
 
-## Building the game
+The pieces move as in chess, also with castling, en passant and promotion. But now they have **HP** and **attack damage**.
 
-Needs Godot 4.6 (the standard version, not .NET) and its export templates: in the editor
-*Editor > Manage Export Templates > Download and Install*, once on every PC.
+- A plain piece has 1 HP, so any hit kills it. Heroes have more.
+- If your attack kills, your piece moves onto the square. If not, the target stays hurt and your piece stays where it was.
+- Only an attack can kill a King. Abilities, spells and traps cannot.
 
-```
-godot --headless --path . --import
-mkdir build
-godot --headless --path . --export-release Windows build/ChessWar.exe
-```
+### Heroes
 
-In the editor: *Project > Export > Windows > Export Project*, without *Export With Debug*.
-The result is one file of about 1 GB that needs nothing else to run.
+![A Queen turns into the Iron Matron](docs/screenshots/06_queen_becomes_matron.jpg)
 
-**An installer** for friends, with online play, comes from the finished `build/ChessWar.exe` and needs Inno Setup 6
-(`winget install JRSoftware.InnoSetup --scope user`) and `build/itch/LICENSES.txt`:
+A **Hero rite** card turns a plain piece into a hero with more HP and its own ability. A new hero can act at once. There are
+four classes:
 
-```
-python tools/installer.py --server wss://<address>
-python tools/installer.py --server wss://<address> --check --older build/ChessWar-Setup-v<earlier version>.exe
-```
+| Class | HP | Damage | What it is good at |
+|---|---|---|---|
+| Supporter | 3 | 1 | Helps others. Your first one gives you 1 more mana each turn. |
+| Archer | 3 | 1 | Attacks without leaving its square. |
+| Fighter | 4 | 2 | Hits the hardest. |
+| Tanker | 5 | 1 | Takes the hit when a piece next to it is attacked, once per enemy turn. |
 
-It makes `build/ChessWar-Setup-vX.Y.Z.exe`. The same file works for everybody: it updates an older version in its own folder,
-and installs the game if it is not there. Settings and unlocked factions stay. It never puts an older version over a
-newer one. The shortcuts it creates carry the address (which one: `server/README.md`), so a new address needs a new installer.
-Without `--server` the game uses the address in `data/online.json`, and that is how the public installer is made.
+It also matters which piece you turn:
 
-`--check` tries the finished installer on this PC: a new install, an update from the earlier installer named with `--older`, a
-repair, a newer version and a deleted folder. It compares everything and removes it, and it refuses to run if the game
-is installed here. Do not start the game while it runs: its log files count as a change of the saves. Packing takes about three minutes. The light compression is on purpose: a stronger one saves 90 MB, but
-then unpacking takes a minute longer.
+| Piece | Mana | Its bonus |
+|---|---|---|
+| Pawn | 2 | Steps one square in any direction |
+| Knight | 3 | Gets 1 action back for a kill |
+| Bishop | 3 | Its ability is ready every turn |
+| Rook | 4 | 1 more HP |
+| Queen | 5 | Its ability is stronger by 1 |
+| King | 9 | Stays at 1 HP, but helps all your heroes |
 
-**For strangers** there is a version without online play. It is built without `data/online.json`, so the
-address of the server is not in it, and the menu only offers PVE and Local PVP. `LICENSES.txt` has to
-go with it. The text of the page on itch.io is `docs/ITCH_PAGE.md`, its pictures are in `docs/screenshots`.
+Most heroes still move like their piece. Some become so big that they cover 2 or 4 squares.
 
-```
-mkdir build/itch
-godot --headless --path . --export-release "Windows offline" build/itch/ChessWar.exe
-godot --headless --path . -s tools/licenses.gd -- build/itch/LICENSES.txt
-python tools/release.py
-```
+### Mana and cards
 
-Never build two versions at the same time: one of them loses its icon.
+**Mana** pays for cards. You get 1 on turn 1, 2 on turn 2 and so on, up to 10. What you do not use is lost. A kill gives you 1 at
+once, and losing a piece gives you 2 more next turn.
 
-`release.py` packs `build/itch/ChessWar-vX.Y.Z.zip` and moves an earlier zip with the same version to
-`build/itch/old/`. The number is `config/version` in `project.godot`, and only the user changes it; what
-changed in each version is in `docs/devlog/`, and `CLAUDE.md` has the rules for making an update.
+You draw 1 card each turn and can hold 8.
 
-## Checks
+- **Spell:** works once.
+- **Item** and **rune:** stay on a piece and make it better.
+- **Trap:** goes on a hero and works once, when that hero is attacked. Your opponent only sees that there is one.
+- **Dimension Shift:** turns your half of the board into the land of your faction, which helps you every turn. Play it again and
+  a whole new board appears next to yours.
 
-```
-git config core.hooksPath .githooks
-python tools/gate.py
-python tools/tests.py
-python tools/tests.py mandatory
-python tools/tests.py test_view
-godot --headless --path . -s tools/sim/match.gd -- 0 1 60 1
-```
+## The four factions
 
-The first line is needed once in every fresh copy: from then on `gate.py` runs before every upload and stops it if
-something is wrong. The last one plays computer against computer for 60 seconds and prints one line per match.
+Each faction has two decks. You start with Iron Sovereignty. Finish a match with your newest faction, won or lost, to unlock
+the next one.
 
-### Win rates of the decks
+### Iron Sovereignty: soldiers and tanks
 
-```
-python tools/sim/balance.py --games 100
-python tools/sim/balance.py --games 100 --set skill.railgun.power=3 --set "deck.The Virus.infest=2"
-python tools/sim/balance.py goal --games 200
-python tools/sim/balance.py check
-```
+![A rider fires the Railgun](docs/screenshots/02_railgun.jpg)
 
-`fast.cpp` is a copy of the rules and of the computer player that plays about 100 matches a
-second. It reads the numbers and the deck lists from the game, so you can try a change with
-`--set` before you make it. A changed **rule** has to be changed in `fast.cpp` too: `check`
-replays its matches in the real game and tells whether the two still agree. It needs a C++
-compiler once, by default `zig c++`; name another one in the variable `CXX`, and Godot in `GODOT`.
+Bishop heroes do research, and all your heroes get stronger for good.
 
-Every deck plays every other one equally often from both sides, and a draw counts as half a
-win. With `--games 100` a deck plays 1400 matches, and chance alone still moves it by up to
-2.6 points, so do not tune by smaller differences.
+- **Technology Advancing:** slow and strong. Research first, win later.
+- **Stim Mania:** fast and risky. Load one Fighter with items and strike early.
 
-`goal` plays all three levels and fails if a deck wins less than 45 or more than 55 %. Run it after every change of a
-card, an ability, a hero or the computer player. With `--games 200` that takes about a quarter of an hour. Plug in the charger
-of a laptop first. Without `--threads` the tool uses half of the processor.
+### Eldritch Pact: swarms and infection
 
-After a change to `scripts/view/models.gd` run `test_models` without `--headless` as well:
-the graphics card takes part in loading models, and only then would a freeze show.
+![Spore Burst infects an enemy and all enemies next to it](docs/screenshots/04_spore_burst.jpg)
 
-## Rebuilding a model
+Enough infection brings an enemy piece to your side. Do not fear losses, they are part of the plan.
 
-```
-blender --background --factory-startup --python tools/blender/build.py -- iron --only pawn_tanker
-python tools/import_settings.py
-godot --headless --path . --import
-godot --path . -s tools/portraits.gd -- iron_pawn_tanker
-```
+- **Helling Spawner:** buildings spawn small monsters that join into flocks.
+- **The Virus:** send weak heroes to die. They infect whoever kills them.
 
-Sets: `normal` (also writes its broken pieces for the transformation scenes), `iron`,
-`eldritch`, `dragon`, `aether`, `special`, `props`, `tiles`. Without `--only` the whole set is
-built. A model takes up to five minutes, so start several with `--part 0/4`, `--part
-1/4` and so on.
+### Dragon Soul: fighters and dragons
 
-What happens to a model on the way:
+![The Elder Dragon breathes fire](docs/screenshots/01_dragon_breathes_fire.jpg)
 
-1. The set's script puts shapes together (`kit.py`).
-2. Shapes of one part are melted into one skin with soft edges, seams, welds and rivets
-   (`sculpt.py`): a sculpt much too fine for a game.
-3. It is painted like a real thing: grain, scratches, worn edges, dust in the corners
-   (`paint.py`), and all of that is baked into three pictures for a much lighter mesh: colour,
-   normals, and shadow in the crevices with roughness and metal (`_albedo`, `_normal`, `_orm`).
-4. It gets bones and three animations, `idle`, `attack` and `skill` (`rig.py`).
+Your King becomes an egg that cannot move. Guard it until it hatches.
 
-`--moves` only gives finished models new animations, two seconds each. `--quick` builds a
-rough version to look at. The pictures of the units in the menus are taken by
-`tools/portraits.gd` in the game itself; those of the other cards come from `items.py`:
+- **Wings and Claws:** guard the egg for 6 turns. What hatches is the strongest piece of the game.
+- **The Eye and the Dragon Fist:** an egg of only 4 turns. When it hatches, all your heroes become dragons.
 
-```
-blender --background --factory-startup --python tools/blender/portraits.py -- --only mend
-```
+### Aether-Mech: robots made of scrap
 
-The frames, card backs, mana and timeline pictures on the screen are sculpted the same way
-(import them with mipmaps, or they flicker when small):
+![The MegaMech pulls an enemy close with its magnet](docs/screenshots/03_megamech.jpg)
 
-```
-blender --background --factory-startup --python tools/blender/interface.py -- --only iron_mana,dragon_back
-```
+Dead pieces leave Scrap. Collect 3 with a hero and it evolves.
 
-The scenes move a model part by part, so every part has to know what it is (`KINDS` in
-`kit.py`): build armour inside `with k.kind("torso")`, a weapon inside `k.kind("weapon")` and
-so on. `Entrance.TIMES` says when each kind arrives.
+- **MegaMech Assembly:** make heroes of three different classes. Then the King climbs into them and they become one giant robot.
+- **Scrap Evolution:** trade pieces, collect their Scrap and evolve a few heroes.
 
-## Rebuilding a cover
+The **Compendium** in the main menu shows every hero, ability and card, and explains the plan of each faction.
 
-The covers in `art/cover/` are drawn in two steps. Blender poses the models and writes down
-where light and shadow fall; `ink.py` lays that in with a dry brush in a few flat colours on
-paper. It never uses the look of the models in the game. The names are `war`, `iron`,
-`eldritch`, `dragon`, `aether` and `pawn`, and the same with `_tall` for the upright ones that
-carry the name of the game. Needs Python with torch, numpy and Pillow.
+## Play with a friend or online
 
-```
-blender --background --factory-startup --python tools/cover/render.py -- build iron/king_fighter iron/pawn_fighter
-blender --background --factory-startup --python tools/cover/render.py -- shot iron cast
-python tools/cover/ink.py iron
-python tools/cover/into_game.py
-```
+- **On the same PC:** click **Play**, then **Local PVP**.
+- **With a friend online:** choose **Online PVP**, then **Open a room**. Send your friend the code of 4 letters. They type it in and
+  click **Join a room**.
+- **With a stranger:** choose **Online PVP**, then **Find match**.
 
-`build` sculpts the models once, which takes some minutes each, and keeps them in
-`build/cover`; `shots.py` tells which ones a shot needs, next to poses and cameras. `cast`
-are the figures for the lettering and for `pawn`. Colours and backgrounds are in
-`pictures.py`. Try things out with `--draft`. `splash`, `logo` and `icon` are drawn by
-`ink.py` as well.
+Both players need the same version of the game. The server is small and private, so it can be offline at times.
 
-Fonts: Cinzel and Alegreya Sans, both under the SIL Open Font License (`scr/ui/fonts/`).
+## Controls
+
+| Mouse | |
+|---|---|
+| Left click | Choose a piece or a card, then a glowing square |
+| Right click | Cancel |
+| Drag with the right button | Turn and tilt the camera |
+| Drag with the middle button | Move the camera |
+| Wheel | Zoom |
+
+| Keys | |
+|---|---|
+| Enter | End the turn |
+| Esc | Cancel |
+| Ctrl + Z | Take back your turn (only against the computer) |
+| V | Next camera angle |
+| W A S D or the arrows | Move the camera |
+| Q E | Turn the camera |
+| R F | Tilt the camera |
+| Space | Camera back to the start |
+
+## Something does not work
+
+**"Your game and the server have different versions."** There is a newer version. Download and open the
+[newest installer](https://github.com/lehuydo241937/chess/releases/latest), it updates your game. Your friend needs it too.
+
+**"The server cannot be reached."** Check your internet. If it works, the server is offline for a while. You can still play against the
+computer or on the same PC.
+
+**Windows does not let me open the installer.** Click *More info*, then *Run anyway*. See [Install](#install).
+
+**A file is broken, or the game does not start.** Open the installer again. It repairs the game and keeps your settings.
+
+**Something else?** Please [tell me about it](https://github.com/lehuydo241937/chess/issues).
+
+## What the game sends
+
+During a match against the computer or on one PC, and at its end, the game sends the moves, the result and the last pieces on
+the board. This helps to balance the decks. Nothing about you or your PC is in it. You can turn it off in the settings:
+**Send match reports**. Matches played online are written down by the server in the same way, also when that switch is off.
+
+## Your opinion helps
+
+Which deck feels unfair? Which rule is confusing? When did a match stop being fun? Write it in the
+[issues](https://github.com/lehuydo241937/chess/issues). What changed in each version is in the [dev logs](docs/devlog).
+
+## Made with AI
+
+The code, 3D models, animations, pictures and music are built with AI. The sounds in a match are put together from free (CC0)
+recordings of real instruments from the Versilian Community Sample Library. Fonts: Cinzel and Alegreya Sans (SIL Open Font
+License). Made with Godot Engine. All licences are in `LICENSES.txt`, next to the installed game.
+
+---
+
+*Do you want to build the game yourself or look into the code? Start with [Developing Chess War](docs/DEVELOPING.md).*

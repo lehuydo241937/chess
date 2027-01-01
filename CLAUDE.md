@@ -1,8 +1,9 @@
 # Working on Chess War
 
 Rules for every change. The way of working is the one of the user's project 3DCity; what is special about this game comes
-on top. `README.md` says where things are and how to build, `docs/STRUCTURE.md` how the code is put together,
+on top. `docs/DEVELOPING.md` says where things are and how to build, `docs/STRUCTURE.md` how the code is put together,
 `docs/FUNCTIONS.md` what every function is, does and where it is, `docs/GAME_RULES.md` how the game is played.
+`README.md` is the page for players: how to install and play, in plain words and without commands.
 
 ## Who does what
 
@@ -114,8 +115,9 @@ with `--no-verify`. It needs Godot 4.6 in the variable `GODOT`.
 1. Leave the version in `project.godot` as it is, unless the user has named a new one.
 2. The tasks are done and checked. `python tools/gate.py` passes; after a change of the rules also `balance.py check`, after a
    change of rules, cards, abilities, deck lists or the computer player `balance.py goal --games 200`.
-   The notes are up to date: `FUNCTIONS.md`, the two card lists, `MANDATORY.md`.
-3. Build both versions and the zip (`README.md`, "Building the game").
+   The notes are up to date: `FUNCTIONS.md`, the two card lists, `MANDATORY.md`. So is `README.md`, if the installer, the rules,
+   the controls or the decks have changed.
+3. Build both versions and the zip (`docs/DEVELOPING.md`, "Building the game").
 4. Take the screenshots or recordings from the finished build (`tools/film.gd`, `tools/gif.py`; how: `docs/STRUCTURE.md`).
 5. Add the update to the dev log of the current version, with these pictures.
 6. Commit. Uploading to GitHub and updating the server need the user's yes every time.

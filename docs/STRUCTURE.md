@@ -1,7 +1,7 @@
 # Structure of the project
 
 How Chess War is put together: the folders, the layers of the code, and what happens during a
-match. What every function is for is in `FUNCTIONS.md`. `README.md` answers "where do I change this?" and explains the
+match. What every function is for is in `FUNCTIONS.md`. `DEVELOPING.md` answers "where do I change this?" and explains the
 tools; the rules of the game are in `GAME_RULES.md`.
 
 ## Folders
@@ -317,4 +317,4 @@ After cloning, let Godot import everything once. This takes a few minutes:
 godot --headless --path . --import
 ```
 
-Then the game starts with F5 in the editor. How to build `ChessWar.exe` is in `README.md`.
+Then the game starts with F5 in the editor. How to build `ChessWar.exe` is in `DEVELOPING.md`.

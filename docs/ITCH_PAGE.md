@@ -28,7 +28,7 @@ This project is built with AI: the code, 3D models, animations, pictures and mus
 
 ## Match reports
 
-To balance the decks I need to see real matches. After a match the game sends me its moves, the result and the last pieces on the board. Nothing about you or your PC is in it. Without internet it waits on your PC until the next start. You can turn it off in the settings: "Send match reports".
+To balance the decks I need to see real matches. During a match and at its end the game sends me the moves, the result and the last pieces on the board. Nothing about you or your PC is in it. Without internet the report waits on your PC until the next start. You can turn it off in the settings: "Send match reports".
 
 ## Why it's here
 
