@@ -67,13 +67,18 @@ The result is one file of about 1 GB that needs nothing else to run.
 
 ```
 python tools/installer.py --server wss://<address>
-python tools/installer.py --server wss://<address> --check
+python tools/installer.py --server wss://<address> --check --older build/ChessWar-Setup-v<earlier version>.exe
 ```
 
-It makes `build/ChessWar-Setup-vX.Y.Z.exe`. The shortcuts it creates carry the address (which one: `server/README.md`),
-so a new address needs a new installer. Without `--server` the game uses the address in `data/online.json`. `--check`
-installs it into an empty folder, compares everything and removes it. Packing takes about three minutes. The light
-compression is on purpose: a stronger one saves 90 MB, but then unpacking takes a minute longer.
+It makes `build/ChessWar-Setup-vX.Y.Z.exe`. The same file works for everybody: it updates an older version in its own folder,
+and installs the game if it is not there. Settings and unlocked factions stay. It never puts an older version over a
+newer one. The shortcuts it creates carry the address (which one: `server/README.md`), so a new address needs a new installer.
+Without `--server` the game uses the address in `data/online.json`, and that is how the public installer is made.
+
+`--check` tries the finished installer on this PC: a new install, an update from the earlier installer named with `--older`, a
+repair, a newer version and a deleted folder. It compares everything and removes it, and it refuses to run if the game
+is installed here. Do not start the game while it runs: its log files count as a change of the saves. Packing takes about three minutes. The light compression is on purpose: a stronger one saves 90 MB, but
+then unpacking takes a minute longer.
 
 **For strangers** there is a version without online play. It is built without `data/online.json`, so the
 address of the server is not in it, and the menu only offers PVE and Local PVP. `LICENSES.txt` has to

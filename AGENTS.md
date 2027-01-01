@@ -21,7 +21,8 @@ it. `tools/tests.py` finds the right one with `--godot <path>` or in the variabl
   instead.
 - No directives such as `@warning_ignore`, `# noqa` or `# type: ignore`. Fix the cause.
 - Do not edit any `.md` file, `quality/`, `tasks/` or `.claude/`. Your own chat summaries in `chat hist/` are the exception.
-- Do not change `config/version` in `project.godot`, and no numbers in `data/` unless the task names them.
+- Do not change `config/version` in `project.godot` unless the task names the new version, which only the user decides, and
+  no numbers in `data/` unless the task names them.
 - Do not commit, push, or open pull requests.
 - Do not add a dependency unless the task names it.
 - Never weaken, skip or delete a test or a check to make it pass.

@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="ChessWar"
-config/version="0.0.3"
+config/version="0.0.4"
 run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 boot_splash/bg_color=Color(0.86, 0.82, 0.71, 1)
