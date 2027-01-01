@@ -95,18 +95,26 @@ func test_an_undone_turn_is_taken_out_and_counted() -> void:
 	l.back_to(1)
 	eq([l.moves.size(), l.undone], [1, 1], "one move is left")
 
+func ends_match(s: GameState, a: Dictionary) -> bool:
+	var c := s.clone_light()
+	c.apply(a)
+	return c.winner != -1 or c.is_draw
+
 func test_a_whole_match_can_be_played_again_from_its_log() -> void:
 	for pair in [[IRON, ELD], [DRG, AET], [AET, ELD]]:
 		var x := started(pair[0], pair[1], 11)
 		var s: GameState = x[0]
+		var l: MatchLog = x[1]
 		var r := RandomNumberGenerator.new()
 		r.seed = 4
 		for i in 220:
 			if s.winner != -1 or s.is_draw:
 				break
 			var all := s.actions()
-			note(s, x[1], {"t": "end"} if all.is_empty() or r.randf() < 0.12 else all[r.randi() % all.size()])
-		var report: Dictionary = JSON.parse_string(JSON.stringify(x[1].report(s)))
+			if l.moves.size() < 80:
+				all = all.filter(func(a): return not ends_match(s, a))
+			note(s, l, {"t": "end"} if all.is_empty() or r.randf() < 0.12 else all[r.randi() % all.size()])
+		var report: Dictionary = JSON.parse_string(JSON.stringify(l.report(s)))
 		var again := GameState.new_match(report.sides.map(func(p): return p.faction), report.sides.map(func(p): return p.deck), int(report.seed))
 		var refused := 0
 		for m in report.moves:

@@ -49,5 +49,6 @@ so run it after every step of the work. Before a commit all tests run anyway.
 | Before every commit | all tests: `python tools/tests.py` |
 | Before every upload and pull request | `python tools/gate.py` |
 | After a change of rules, cards or abilities | `python tools/sim/balance.py check` |
+| After a change of rules, cards, abilities, deck lists or the computer player | `python tools/sim/balance.py goal --games 200`: every deck wins 45 to 55 % on every level |
 | After every build | one match in the finished `ChessWar.exe`, with pictures of what is new |
 | After an update of the server | one online match, and `python tools/matches.py` shows it |

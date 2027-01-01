@@ -69,6 +69,7 @@ func test_every_mandatory_test_exists() -> void:
 	var all := Notes.mandatory()
 	yes(all.size() > 20, "there are some: %d" % all.size())
 	for t in all:
+		yes(String(t[0]).ends_with(".gd"), "%s is a Godot test" % [t])
 		yes(Notes.has_test(t), "%s exists" % [t])
 	for row in Notes.section(Notes.MANDATORY, "Mandatory functions"):
 		yes(not Notes.tests_in(row).is_empty(), "a test guards %s" % Notes.number(row))
@@ -142,6 +143,34 @@ func test_broken_card_lists_are_rejected() -> void:
 	yes(not card_problems([missing_test]).is_empty(), "missing test is rejected")
 	var valid := "```\n## B001: template\n```\n\n## B001: x\n\n- Status: open\n\n## B002: y\n\n- Status: fixed\n- Tests: `test_notes.gd` `test_every_mandatory_test_exists`\n"
 	eq(card_problems([valid]), [], "valid card list passes")
+
+func test_python_tests_in_notes_are_checked() -> void:
+	var mixed_py_first := "- Tests: `test_balance.py` `test_goal_constant`, `test_notes.gd` `test_every_mandatory_test_exists`"
+	eq(
+		Notes.tests_in(mixed_py_first),
+		[["test_balance.py", "test_goal_constant"], ["test_notes.gd", "test_every_mandatory_test_exists"]],
+		"a line with a Python test and a Godot test gives both with the right file",
+	)
+	var mixed_gd_first := "- Tests: `test_notes.gd` `test_every_mandatory_test_exists`, `test_balance.py`"
+	eq(
+		Notes.tests_in(mixed_gd_first),
+		[["test_notes.gd", "test_every_mandatory_test_exists"], ["test_balance.py", ""]],
+		"a line with a Godot test and a Python file gives both with the right file",
+	)
+	var existing_py_file := "## B001: x\n\n- Status: fixed\n- Tests: `test_balance.py`\n"
+	eq(card_problems([existing_py_file]), [], "fixed card with existing Python file passes")
+	var existing_py_test := "## B001: x\n\n- Status: fixed\n- Tests: `test_balance.py` `test_goal_constant`\n"
+	eq(card_problems([existing_py_test]), [], "fixed card with existing Python test passes")
+	var missing_py_file := "## B001: x\n\n- Status: fixed\n- Tests: `test_no_such_file.py`\n"
+	yes(
+		card_problems([missing_py_file]).any(func(p): return p.contains("does not exist")),
+		"fixed card with missing Python file is rejected",
+	)
+	var missing_py_test := "## B001: x\n\n- Status: fixed\n- Tests: `test_balance.py` `test_does_not_exist`\n"
+	yes(
+		card_problems([missing_py_test]).any(func(p): return p.contains("does not exist")),
+		"fixed card with missing Python test is rejected",
+	)
 
 func test_every_picture_of_the_page_can_be_taken_again() -> void:
 	var film := FileAccess.get_file_as_string("res://tools/film.gd")

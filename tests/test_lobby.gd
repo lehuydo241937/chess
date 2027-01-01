@@ -242,16 +242,28 @@ func test_only_the_one_whose_turn_it_is_may_act() -> void:
 	yes(last(p[0]).has("state"), "whoever is refused gets the match as it is")
 
 func test_a_trap_is_not_told_to_the_enemy() -> void:
-	var p := pair()
-	var s := real()
-	s.add_hero(0, "Rook", "Tanker", sq("d4"))
-	s.players[0].hand = ["spike_trap"]
-	s.players[0].mana = 9
-	act(p[0], {"t": "card", "card": "spike_trap", "to": sq("d4")})
-	eq(last(p[0]).action.card, "spike_trap", "their own")
-	eq(last(p[1]).action.card, "", "a card, face down")
-	no("spike_trap" in str(last(p[1])), "not a word about it: %s" % str(last(p[1]).events))
-	eq(Wire.open(last(p[1]).state).players[0].hidden_traps, 1, "but that there is one")
+	var seen := {}
+	for attempt in 64:
+		var p := pair()
+		var s := real()
+		var enemy := s.players[1]
+		if not seen.has(enemy.style):
+			seen[enemy.style] = true
+			enemy.hand = enemy.hand.filter(func(c): return c != "spike_trap")
+			enemy.deck = enemy.deck.filter(func(c): return c != "spike_trap")
+			enemy.discard = enemy.discard.filter(func(c): return c != "spike_trap")
+			s.add_hero(0, "Rook", "Tanker", sq("d4"))
+			s.players[0].hand = ["spike_trap"]
+			s.players[0].mana = 9
+			act(p[0], {"t": "card", "card": "spike_trap", "to": sq("d4")})
+			eq(last(p[0]).action.card, "spike_trap", "their own")
+			eq(last(p[1]).action.card, "", "a card, face down")
+			no("spike_trap" in str(last(p[1])), "not a word about it: %s" % str(last(p[1]).events))
+			eq(Wire.open(last(p[1]).state).players[0].hidden_traps, 1, "but that there is one")
+		lobby.hear(p[0], {"t": "quit"})
+		if seen.size() == 2:
+			break
+	yes(seen.has("Technology Advancing") and seen.has("Wings and Claws"), "both enemy decks were tested")
 
 func test_a_whole_match_by_chance() -> void:
 	var p := pair()

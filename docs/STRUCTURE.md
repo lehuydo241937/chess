@@ -287,8 +287,8 @@ fast <config> wild  <pairing> <seed> <steps>
 ```
 
 `trace` writes out every step of one match, `wild` the same with random actions; `balance.py check` hands
-both to `check.gd`. Matches of `match.gd` that are longer than `last turn` (40) go to whoever is ahead on points,
-which favours decks that hold on to their pieces.
+both to `check.gd`. `balance.py goal` fails if a deck wins less than 45 or more than 55 % on one of the three levels. Matches of `match.gd` that are longer than `last turn` (40)
+go to whoever is ahead on points, which favours decks that hold on to their pieces.
 
 `tools/gate.py` is the one command before an upload: no comments, the card lists are in order and the check of every red
 card passes, then all tests. `.githooks/pre-push` runs it on this PC, `.github/workflows/pr-gate.yml` on GitHub.

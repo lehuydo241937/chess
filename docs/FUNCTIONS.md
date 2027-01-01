@@ -401,9 +401,9 @@ which tests watch it. The code follows this note. `docs/STRUCTURE.md` says how t
 
 ### Balance
 - **What:** Win rates of all decks.
-- **Does:** Plays thousands of matches with a copy of the rules in C++, and compares that copy with the game first.
+- **Does:** Plays thousands of matches with a copy of the rules in C++. `check` compares that copy with the game, `goal` plays all three levels and fails if a deck wins less than 45 or more than 55 %. Without `--threads` it uses half of the processor.
 - **Where:** `tools/sim/balance.py`; `tools/sim/fast.cpp`; `tools/sim/check.gd`; `tools/sim/match.gd`
-- **Tests:** none, `balance.py check` compares it with the game
+- **Tests:** `test_balance.py`; `balance.py check` compares the copy with the game
 
 ### Gate
 - **What:** One command that says whether something may be uploaded.

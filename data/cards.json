@@ -59,12 +59,12 @@
 			"Technology Advancing": {
 				"hero": "iron_bishop_archer",
 				"text": "Slow and strong. Bishop heroes research, and all your heroes get better.",
-				"cards": {"rite_supporter": 1, "rite_archer": 5, "rite_fighter": 3, "rite_tanker": 2, "blueprints": 3, "dimension": 1, "insight": 1, "aegis": 1, "mend": 2, "longscope": 1, "minefield": 1, "royal_switch": 1, "counter_sigil": 1, "plate_armor": 1, "conscription": 1}
+				"cards": {"rite_supporter": 2, "rite_archer": 5, "rite_fighter": 2, "rite_tanker": 2, "blueprints": 4, "dimension": 1, "insight": 1, "aegis": 1, "mend": 2, "longscope": 1, "minefield": 1, "royal_switch": 1, "plate_armor": 1, "spike_trap": 1}
 			},
 			"Stim Mania": {
 				"hero": "iron_queen_fighter",
 				"text": "Fast and risky. Load one Fighter with items and strike early.",
-				"cards": {"rite_supporter": 1, "rite_archer": 3, "rite_fighter": 4, "rite_tanker": 1, "overdrive": 4, "iron_sword": 2, "jump_jets": 2, "rune_might": 1, "war_cry": 1, "haste": 1, "mend": 1, "conscription": 1, "spike_trap": 1, "dimension": 1, "plate_armor": 1}
+				"cards": {"rite_supporter": 1, "rite_archer": 3, "rite_fighter": 3, "rite_tanker": 2, "overdrive": 4, "iron_sword": 2, "jump_jets": 1, "rune_might": 1, "war_cry": 1, "mend": 2, "conscription": 1, "spike_trap": 2, "dimension": 1, "plate_armor": 1}
 			}
 		},
 		"Eldritch Pact": {
@@ -83,7 +83,7 @@
 			"Wings and Claws": {
 				"hero": "dragon",
 				"text": "Guard the King's egg for 6 turns. What hatches is the strongest piece of the game.",
-				"cards": {"rite_supporter": 4, "rite_archer": 2, "rite_fighter": 2, "rite_tanker": 2, "egg_wings": 2, "incubate": 2, "wyrmfire": 2, "aegis": 1, "backdraft": 1, "royal_switch": 1, "counter_sigil": 1, "dragonscale": 1, "dimension": 1, "insight": 2, "mend": 1}
+				"cards": {"rite_supporter": 3, "rite_archer": 2, "rite_fighter": 2, "rite_tanker": 3, "egg_wings": 2, "incubate": 2, "wyrmfire": 2, "aegis": 1, "backdraft": 1, "royal_switch": 1, "counter_sigil": 1, "dragonscale": 1, "dimension": 1, "insight": 2, "haste": 1}
 			},
 			"The Eye and the Dragon Fist": {
 				"hero": "dragoneye",

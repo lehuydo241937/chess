@@ -112,7 +112,8 @@ with `--no-verify`. It needs Godot 4.6 in the variable `GODOT`.
 ## An update, step by step
 
 1. Leave the version in `project.godot` as it is, unless the user has named a new one.
-2. The tasks are done and checked. `python tools/gate.py` passes; after a change of the rules also `balance.py check`.
+2. The tasks are done and checked. `python tools/gate.py` passes; after a change of the rules also `balance.py check`, after a
+   change of rules, cards, abilities, deck lists or the computer player `balance.py goal --games 200`.
    The notes are up to date: `FUNCTIONS.md`, the two card lists, `MANDATORY.md`.
 3. Build both versions and the zip (`README.md`, "Building the game").
 4. Take the screenshots or recordings from the finished build (`tools/film.gd`, `tools/gif.py`; how: `docs/STRUCTURE.md`).

@@ -22,6 +22,7 @@ number counts at once; a changed rule has to be changed in fast.cpp as well.
   python tools/sim/balance.py --games 400 --level 2
   python tools/sim/balance.py --set card.infest.cost=2 --set "deck.The Virus.infest=2"
   python tools/sim/balance.py --level 0 --set "easy.The Virus=4"
+  python tools/sim/balance.py goal                 all three levels, fails outside 45 to 55 %
   python tools/sim/balance.py check                is fast.cpp still the same game?
 """
 ROOT = HERE.parents[1]
@@ -29,6 +30,7 @@ BUILD = Path(tempfile.gettempdir()) / "chess-war-sim"
 EXE = BUILD / "fast.exe"
 FACTIONS = ["Iron Sovereignty", "Eldritch Pact", "Dragon Soul", "Aether-Mech"]
 LEVELS = ["Easy", "Normal", "Hard"]
+GOAL = (45.0, 55.0)
 
 
 def build():
@@ -115,9 +117,13 @@ def write(changes=()):
     return path, names
 
 
+def default_threads():
+    return max(1, (os.cpu_count() or 1) // 2)
+
+
 def play(changes=(), games=100, level=1, seed=1, threads=None, only=-1):
     path, names = write(changes)
-    threads = threads or max(1, (os.cpu_count() or 4) - 6)
+    threads = threads or default_threads()
     out = subprocess.run([str(EXE), str(path), "play", str(games), str(seed), str(level), str(threads), str(only)],
                          capture_output=True, text=True, check=True)
     path.unlink()
@@ -133,6 +139,36 @@ def rates(rows, n=8):
         parts[a].append((won + drawn / 2) / total)
         parts[b].append((lost + drawn / 2) / total)
     return [sum(p) / len(p) if p else math.nan for p in parts]
+
+
+def outside(rates, names, goal=GOAL):
+    low, high = goal
+    bad = []
+    for name, rate in zip(names, rates):
+        if math.isnan(rate):
+            bad.append((name, math.nan))
+            continue
+        percent = round(100 * rate, 1)
+        if percent < low or percent > high:
+            bad.append((name, percent))
+    return bad
+
+
+def goal(changes=(), games=100, seed=1, threads=None):
+    threads = threads or default_threads()
+    failed = False
+    for level in range(len(LEVELS)):
+        rows, names = play(changes, games, level, seed, threads)
+        print(LEVELS[level], end=": ")
+        report(rows, names)
+        bad = outside(rates(rows, len(names)), names)
+        if bad:
+            failed = True
+            for name, percent in bad:
+                print(f"OUTSIDE: {name} {percent:.1f} %")
+        else:
+            print(f"All decks are between {GOAL[0]:.1f} and {GOAL[1]:.1f} %.")
+    return 1 if failed else 0
 
 
 def report(rows, names):
@@ -205,9 +241,9 @@ def check(godot, wild, thought):
     return 1 if bad or same != len(jobs) else 0
 
 
-if __name__ == "__main__":
+def main(argv=None):
     p = argparse.ArgumentParser(description=ABOUT, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", nargs="?", default="play", choices=["play", "check"])
+    p.add_argument("what", nargs="?", default="play", choices=["play", "goal", "check"])
     p.add_argument("--games", type=int, default=100, help="matches per pairing and side (56 of these)")
     p.add_argument("--level", type=int, default=1, help="0 Easy, 1 Normal, 2 Hard")
     p.add_argument("--seed", type=int, default=1)
@@ -216,10 +252,17 @@ if __name__ == "__main__":
     p.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
     p.add_argument("--wild", type=int, default=64, help="check: matches with random actions")
     p.add_argument("--thought", type=int, default=8, help="check: matches in which the real computer player is asked too")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     build()
     if a.what == "check":
-        sys.exit(check(a.godot, a.wild, a.thought))
+        return check(a.godot, a.wild, a.thought)
+    if a.what == "goal":
+        return goal(a.set, a.games, a.seed, a.threads)
     rows, names = play(a.set, a.games, a.level, a.seed, a.threads)
     print(LEVELS[a.level], end=": ")
     report(rows, names)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

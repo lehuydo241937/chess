@@ -111,6 +111,7 @@ something is wrong. The last one plays computer against computer for 60 seconds 
 ```
 python tools/sim/balance.py --games 100
 python tools/sim/balance.py --games 100 --set skill.railgun.power=3 --set "deck.The Virus.infest=2"
+python tools/sim/balance.py goal --games 200
 python tools/sim/balance.py check
 ```
 
@@ -123,6 +124,10 @@ compiler once, by default `zig c++`; name another one in the variable `CXX`, and
 Every deck plays every other one equally often from both sides, and a draw counts as half a
 win. With `--games 100` a deck plays 1400 matches, and chance alone still moves it by up to
 2.6 points, so do not tune by smaller differences.
+
+`goal` plays all three levels and fails if a deck wins less than 45 or more than 55 %. Run it after every change of a
+card, an ability, a hero or the computer player. With `--games 200` that takes about a quarter of an hour. Plug in the charger
+of a laptop first. Without `--threads` the tool uses half of the processor.
 
 After a change to `scripts/view/models.gd` run `test_models` without `--headless` as well:
 the graphics card takes part in loading models, and only then would a freeze show.

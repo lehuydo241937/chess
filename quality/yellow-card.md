@@ -375,6 +375,16 @@ where `Cause` or `Repair` is missing, it had not been written down.
 
 - Times seen: 1
 - Dates: 2027-01-01
-- Status: open
+- Status: fixed
 - Cause: since B046 is repaired, the computer uses Stim Pack well, and it shows how strong the ability is: Stim Mania wins too often on both levels, Technology Advancing on Normal, Wings and Claws too seldom. Another cause than B001.
-- Repair: open. The numbers in `data/skills.json` and `data/cards.json` are for the user to decide, and changing them locks out everybody with the public version until there is a new one.
+- Repair: new card lists for these three decks in `data/cards.json`, and new numbers for them in `EASY_NOISE`. Now every deck wins 46.5 to 53.6 % on all three levels (11200 matches each). `python tools/sim/balance.py goal` fails with the old lists and passes with the new ones. No rule, cost or card text has changed. Everybody with other deck lists is refused by the server.
+- Tests: `test_balance.py`
+
+## B049: Two tests fail as soon as the cards of a deck change, although the game is right
+
+- Times seen: 1
+- Dates: 2027-01-01
+- Status: fixed
+- Cause: `test_a_trap_is_not_told_to_the_enemy` looked for the name of the trap in everything the enemy is told, also in the enemy's own deck and hand. Since Technology Advancing has a Spike Trap itself, it failed whenever that deck was the enemy. In 60 matches the part about the other player never named the trap. `test_a_whole_match_can_be_played_again_from_its_log` wanted more than 60 moves from a match by chance, which now ends after 48.
+- Repair: the first test takes the Spike Traps out of the enemy's own cards and checks both decks as the enemy; in the second the player by chance does not end the match in the first 80 moves. Both failed before with the new card lists.
+- Tests: `test_lobby.gd` `test_a_trap_is_not_told_to_the_enemy`, `test_match_log.gd` `test_a_whole_match_can_be_played_again_from_its_log`

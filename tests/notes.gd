@@ -17,7 +17,7 @@ static func tests_in(line: String) -> Array:
 	var out: Array = []
 	var file := ""
 	for word in quoted(line):
-		if word.begins_with("test_") and word.ends_with(".gd"):
+		if word.begins_with("test_") and (word.ends_with(".gd") or word.ends_with(".py")):
 			file = word
 			out.append([file, ""])
 		elif word.begins_with("test_") and file != "":
@@ -45,8 +45,10 @@ static func number(row: String) -> String:
 	return row.split("|")[1].strip_edges()
 
 static func has_test(t: Array) -> bool:
-	var file := "res://tests/" + String(t[0])
-	return FileAccess.file_exists(file) and (t[1] == "" or FileAccess.get_file_as_string(file).contains("func %s(" % t[1]))
+	var file := String(t[0])
+	var path := "res://tests/" + file
+	var kind := "def" if file.ends_with(".py") else "func"
+	return FileAccess.file_exists(path) and (t[1] == "" or FileAccess.get_file_as_string(path).contains("%s %s(" % [kind, t[1]]))
 
 static func cards_from_text(text: String) -> Dictionary:
 	var out: Array = []
